@@ -1,0 +1,54 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/api/v1/orgs/acme/projects/shop/threat-rules/r-Rgx7Kq2XpAb2",
+    "body": {
+      "token": "threat_check_token_test"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "default": false,
+      "description": "One IP getting many server errors.",
+      "enabled": true,
+      "labels": {
+        "en": {
+          "description": "One IP getting many server errors.",
+          "name": "5xx from one IP"
+        },
+        "es": {
+          "description": "Una IP que recibe muchos errores del servidor.",
+          "name": "5xx desde una IP"
+        }
+      },
+      "name": "5xx from one IP",
+      "paused": false,
+      "ref": "r-Rgx7Kq2XpAb2",
+      "sentence": "Sign-ins where outcome is failed, counted per account over 5 minutes: a detection at 5 or more.",
+      "severity": "high",
+      "spec": {
+        "group_by": [
+          "account"
+        ],
+        "kind": "threshold",
+        "measure": {
+          "fn": "count"
+        },
+        "severity": "high",
+        "source": "sign_ins",
+        "threshold": 5,
+        "version": 1,
+        "where": [
+          {
+            "field": "outcome",
+            "op": "eq",
+            "value": "failed"
+          }
+        ],
+        "window": 300
+      },
+      "text": "5 or more failed sign-ins for one account in 5 minutes."
+    }
+  }
+}

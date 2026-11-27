@@ -1,0 +1,57 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/orgs/acme/projects/shop/threat-rules/d-probing",
+    "body": {
+      "enabled": false
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "default": true,
+      "description": "Requests for paths attackers try first, like .env or wp-admin.",
+      "enabled": false,
+      "labels": {
+        "en": {
+          "description": "Requests for paths attackers try first, like .env or wp-admin.",
+          "name": "Probing known paths"
+        },
+        "es": {
+          "description": "Solicitudes a rutas que se prueban primero en un ataque, como .env o wp-admin.",
+          "name": "Sondeo de rutas conocidas"
+        }
+      },
+      "name": "Probing known paths",
+      "paused": false,
+      "ref": "d-probing",
+      "sentence": "Requests where path contains any of /.env, /.git/, /wp-admin, /wp-login.php, /phpmyadmin, ../, /etc/passwd, per IP.",
+      "severity": "medium",
+      "spec": {
+        "group_by": [
+          "ip"
+        ],
+        "kind": "match",
+        "severity": "medium",
+        "source": "requests",
+        "version": 1,
+        "where": [
+          {
+            "field": "path",
+            "op": "contains_any",
+            "value": [
+              "/.env",
+              "/.git/",
+              "/wp-admin",
+              "/wp-login.php",
+              "/phpmyadmin",
+              "../",
+              "/etc/passwd"
+            ]
+          }
+        ]
+      },
+      "text": null
+    }
+  }
+}

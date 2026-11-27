@@ -1,0 +1,94 @@
+# collector use: a default organization and project for this Collector.
+env COLLECTOR_TOKEN=cltp_test_token_laptop
+fake-collector project.get.ok orgs.get.ok me.ok issues.list.empty
+
+exits 0 chroma collector use
+stdout '^No default on http://127\.0\.0\.1:\d+\.$'
+stderr 'chroma collector use <org>\[/<project>\]'
+
+# It's checked against Collector, then stored.
+exits 0 chroma collector use acme/shop
+stdout '^Commands on http://127\.0\.0\.1:\d+ now use acme/shop\.$'
+grep '"project": "shop"' config/chroma/collector.json
+
+exits 0 chroma collector use
+stdout '^acme/shop \(from chroma collector use\)$'
+
+# Two organizations, yet nothing to say: the default answers.
+exits 0 chroma collector issues list nothing matches this
+stdout 'No unresolved issues'
+
+exits 0 chroma whoami
+stdout '^Using: acme/shop \(from chroma collector use\)$'
+
+# The environment and flags win, and say so.
+env COLLECTOR_PROJECT=api
+exits 0 chroma collector use
+stdout '^acme/api \(acme from chroma collector use, api from COLLECTOR_PROJECT\)$'
+exits 0 chroma collector use --org beta
+stdout '^beta/api \(beta from --org, api from COLLECTOR_PROJECT\)$'
+env COLLECTOR_PROJECT=
+
+# A project file, found from below, beats chroma collector use; --org beats it.
+exec mkdir -p repo/web/src
+cp chroma.toml repo/.chroma.toml
+cd repo/web/src
+exits 0 chroma collector use
+stdout '^acme/docs \(from .*[/\\]repo[/\\]\.chroma\.toml\)$'
+exits 0 chroma whoami
+stdout '^Using: acme/docs \(from .*\.chroma\.toml\)$'
+exits 0 chroma collector use --org beta
+stdout '^beta \(from --org\)$'
+
+# use --here writes one, checked against Collector first.
+cd $WORK/repo/web
+exits 0 chroma collector use --here acme/shop
+stdout '^Commands in .*web now use acme/shop: \.chroma\.toml written; commit it\.$'
+stderr 'it wins over chroma collector use'
+grep '^\[collector\]$' .chroma.toml
+grep '^org = "acme"$' .chroma.toml
+grep '^project = "shop"$' .chroma.toml
+cd src
+exits 0 chroma collector use
+stdout '^acme/shop \(from .*[/\\]web[/\\]\.chroma\.toml\)$'
+
+# Without an argument, it writes what commands use now.
+cd $WORK/repo
+exits 0 chroma collector use --here --project shop
+grep '^project = "shop"$' .chroma.toml
+
+exits 0 chroma collector use --here --clear
+stdout '^Removed \[collector\] from .*\.chroma\.toml\.$'
+! grep '\[collector\]' .chroma.toml
+grep '^\[hkr\]$' .chroma.toml
+exits 0 chroma collector use --here --clear
+stdout '^No \[collector\] in .*\.chroma\.toml\.$'
+
+# A broken one is a usage mistake that names the file.
+cp $WORK/broken.toml .chroma.toml
+exits 2 chroma collector issues list
+stderr '\.chroma\.toml: line 2: unknown key "team"'
+rm .chroma.toml
+cd $WORK
+
+exits 0 chroma collector use acme
+stdout 'now use acme\.$'
+
+exits 2 chroma collector use acme/shop/x
+stderr 'expected <org> or <org>/<project>'
+
+exits 0 chroma collector use --clear
+stdout '^No default on'
+! grep acme config/chroma/collector.json
+
+-- chroma.toml --
+# Committed.
+[hkr]
+org = "vora"
+
+[collector]
+org = "acme"
+project = "docs"
+-- broken.toml --
+[collector]
+team = "acme"

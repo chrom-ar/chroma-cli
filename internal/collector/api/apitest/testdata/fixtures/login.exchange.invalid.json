@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/login/exchange",
+    "body": {
+      "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+      "subject_token": "not-a-token",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:access_token"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "invalid_grant"
+    }
+  }
+}

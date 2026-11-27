@@ -1,0 +1,61 @@
+# A denied or expired sign-in exits 3 and stores nothing.
+fake-auth access_denied
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-collector -issuer $AUTH_URL chroma_auth.discovery.ok
+exits 3 chroma login
+stderr '^error: the sign-in was denied in the browser$'
+! exists config/chroma/tokens.json
+
+fake-auth authorization_pending expired_token
+env CHROMA_AUTH_URL=$AUTH_URL
+exits 3 chroma login
+stderr 'error: the code expired before it was approved; run chroma login again'
+! exists config/chroma/tokens.json
+
+# A Collector that trusts another issuer never gets an access token.
+fake-auth -on collector -access auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-collector -issuer https://elsewhere.example chroma_auth.discovery.ok
+exits 1 chroma login
+stderr 'signs in through https://elsewhere\.example, not http://127\.0\.0\.1:\d+'
+! grep cltp_ config/chroma/tokens.json
+
+# An access token traded already: exit 3, nothing stored for Collector.
+fake-auth -on collector -access auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-collector -issuer $AUTH_URL chroma_auth.discovery.ok login.exchange.replayed
+exits 3 chroma login
+stderr 'the sign-in expired or was already used; run chroma login again'
+! grep cltp_ config/chroma/tokens.json
+
+# Collector off for the organization approved: skipped, not a failure,
+# unless it was asked for by name.
+fake-auth -access auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-collector -issuer $AUTH_URL chroma_auth.discovery.ok
+exits 0 chroma login
+stderr '^Collector isn''t on for the organization you approved; skipped\.$'
+exits 1 chroma login collector
+stderr 'collector isn''t on for the organization you approved'
+
+# A Collector that doesn't sign in through auth is too old.
+fake-collector chroma_auth.discovery.not_found
+exits 1 chroma login collector
+stderr 'is too old for chroma'
+
+# Usage mistakes.
+exits 2 chroma login --url http://x
+stderr '--url needs a product: chroma login collector --url <url>'
+exits 2 chroma login frobnicate
+stderr 'unknown product "frobnicate": use collector'
+exits 2 chroma collector login
+stderr '^error: sign-in moved: run chroma login$'
+exits 2 chroma collector whoami
+stderr '^error: sign-in moved: run chroma whoami$'
+exits 2 chroma collector logout
+stderr '^error: sign-in moved: run chroma logout$'
+
+# An http:// auth that isn't this machine is refused.
+env CHROMA_AUTH_URL=http://auth.example
+exits 1 chroma login
+stderr 'http://auth\.example must use https'

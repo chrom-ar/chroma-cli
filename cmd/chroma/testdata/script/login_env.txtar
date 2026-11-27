@@ -1,0 +1,15 @@
+# COLLECTOR_TOKEN wins over the token chroma login stores, and login says so.
+fake-auth -on collector -access auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-collector -issuer $AUTH_URL chroma_auth.discovery.ok login.exchange.ok me.ok
+env COLLECTOR_TOKEN=cltp_env
+exits 0 chroma login
+stderr 'COLLECTOR_TOKEN overrides the stored token for every command\.'
+! stderr cltp_env
+
+# Even when Collector is skipped.
+fake-auth -access auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-collector -issuer $AUTH_URL chroma_auth.discovery.ok
+exits 0 chroma login
+stderr 'COLLECTOR_TOKEN overrides the stored token for every command\.'

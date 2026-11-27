@@ -1,0 +1,54 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/threat-rules/check",
+    "body": {
+      "text": "Two or more failed sign-ins for one account in 5 minutes"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "description": "One IP getting many server errors.",
+      "labels": {
+        "en": {
+          "description": "One IP getting many server errors.",
+          "name": "5xx from one IP"
+        },
+        "es": {
+          "description": "Una IP que recibe muchos errores del servidor.",
+          "name": "5xx desde una IP"
+        }
+      },
+      "messages": 1,
+      "model": "claude-sonnet-5-5",
+      "name": "5xx from one IP",
+      "preview": null,
+      "sentence": "Sign-ins where outcome is failed, counted per account over 5 minutes: a detection at 2 or more.",
+      "spec": {
+        "group_by": [
+          "account"
+        ],
+        "kind": "threshold",
+        "measure": {
+          "fn": "count"
+        },
+        "severity": "high",
+        "source": "sign_ins",
+        "threshold": 2,
+        "version": 1,
+        "where": [
+          {
+            "field": "outcome",
+            "op": "eq",
+            "value": "failed"
+          }
+        ],
+        "window": 300
+      },
+      "status": "ok",
+      "text": "2 or more failed sign-ins for one account in 5 minutes.",
+      "token": "threat_check_token_test"
+    }
+  }
+}

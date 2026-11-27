@@ -1,0 +1,274 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/projects/shop/threat-rules"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "default": true,
+          "description": "Many failed sign-ins for one account: someone may be guessing its password.",
+          "enabled": true,
+          "labels": {
+            "en": {
+              "description": "Many failed sign-ins for one account: someone may be guessing its password.",
+              "name": "Brute force on one account"
+            },
+            "es": {
+              "description": "Muchos inicios de sesión fallidos en una cuenta: alguien podría estar adivinando su contraseña.",
+              "name": "Fuerza bruta contra una cuenta"
+            }
+          },
+          "name": "Brute force on one account",
+          "paused": false,
+          "ref": "d-account-brute-force",
+          "sentence": "Sign-ins where outcome is failed, counted per account over 5 minutes: a detection at 10 or more.",
+          "severity": "high",
+          "spec": {
+            "group_by": [
+              "account"
+            ],
+            "kind": "threshold",
+            "measure": {
+              "fn": "count"
+            },
+            "severity": "high",
+            "source": "sign_ins",
+            "threshold": 10,
+            "version": 1,
+            "where": [
+              {
+                "field": "outcome",
+                "op": "eq",
+                "value": "failed"
+              }
+            ],
+            "window": 300
+          },
+          "text": null
+        },
+        {
+          "default": true,
+          "description": "One IP failing to sign in to several accounts: a sign of credential stuffing.",
+          "enabled": true,
+          "labels": {
+            "en": {
+              "description": "One IP failing to sign in to several accounts: a sign of credential stuffing.",
+              "name": "One IP trying many accounts"
+            },
+            "es": {
+              "description": "Una IP que no logra iniciar sesión en varias cuentas: señal de relleno de credenciales.",
+              "name": "Una IP que prueba muchas cuentas"
+            }
+          },
+          "name": "One IP trying many accounts",
+          "paused": false,
+          "ref": "d-ip-many-accounts",
+          "sentence": "Sign-ins where outcome is failed: different accounts per IP over 10 minutes, a detection at 5 or more.",
+          "severity": "high",
+          "spec": {
+            "group_by": [
+              "ip"
+            ],
+            "kind": "threshold",
+            "measure": {
+              "field": "account",
+              "fn": "count_distinct"
+            },
+            "severity": "high",
+            "source": "sign_ins",
+            "threshold": 5,
+            "version": 1,
+            "where": [
+              {
+                "field": "outcome",
+                "op": "eq",
+                "value": "failed"
+              }
+            ],
+            "window": 600
+          },
+          "text": null
+        },
+        {
+          "default": true,
+          "description": "One IP hitting many paths that don't exist: someone mapping the application.",
+          "enabled": true,
+          "labels": {
+            "en": {
+              "description": "One IP hitting many paths that don't exist: someone mapping the application.",
+              "name": "Scanning"
+            },
+            "es": {
+              "description": "Una IP que pide muchas rutas inexistentes: alguien está mapeando la aplicación.",
+              "name": "Escaneo"
+            }
+          },
+          "name": "Scanning",
+          "paused": false,
+          "ref": "d-scanning",
+          "sentence": "Requests where status is 404: different paths per IP over 1 minute, a detection at 30 or more.",
+          "severity": "medium",
+          "spec": {
+            "group_by": [
+              "ip"
+            ],
+            "kind": "threshold",
+            "measure": {
+              "field": "path",
+              "fn": "count_distinct"
+            },
+            "severity": "medium",
+            "source": "requests",
+            "threshold": 30,
+            "version": 1,
+            "where": [
+              {
+                "field": "status",
+                "op": "eq",
+                "value": 404
+              }
+            ],
+            "window": 60
+          },
+          "text": null
+        },
+        {
+          "default": true,
+          "description": "Requests for paths attackers try first, like .env or wp-admin.",
+          "enabled": true,
+          "labels": {
+            "en": {
+              "description": "Requests for paths attackers try first, like .env or wp-admin.",
+              "name": "Probing known paths"
+            },
+            "es": {
+              "description": "Solicitudes a rutas que se prueban primero en un ataque, como .env o wp-admin.",
+              "name": "Sondeo de rutas conocidas"
+            }
+          },
+          "name": "Probing known paths",
+          "paused": false,
+          "ref": "d-probing",
+          "sentence": "Requests where path contains any of /.env, /.git/, /wp-admin, /wp-login.php, /phpmyadmin, ../, /etc/passwd, per IP.",
+          "severity": "medium",
+          "spec": {
+            "group_by": [
+              "ip"
+            ],
+            "kind": "match",
+            "severity": "medium",
+            "source": "requests",
+            "version": 1,
+            "where": [
+              {
+                "field": "path",
+                "op": "contains_any",
+                "value": [
+                  "/.env",
+                  "/.git/",
+                  "/wp-admin",
+                  "/wp-login.php",
+                  "/phpmyadmin",
+                  "../",
+                  "/etc/passwd"
+                ]
+              }
+            ]
+          },
+          "text": null
+        },
+        {
+          "default": true,
+          "description": "Many 401 and 403 responses to one IP: someone trying what they can't reach.",
+          "enabled": true,
+          "labels": {
+            "en": {
+              "description": "Many 401 and 403 responses to one IP: someone trying what they can't reach.",
+              "name": "Burst of forbidden responses"
+            },
+            "es": {
+              "description": "Muchas respuestas 401 y 403 a una misma IP: alguien intenta entrar donde no tiene acceso.",
+              "name": "Ráfaga de respuestas prohibidas"
+            }
+          },
+          "name": "Burst of forbidden responses",
+          "paused": false,
+          "ref": "d-forbidden-burst",
+          "sentence": "Requests where status is one of 401, 403, counted per IP over 5 minutes: a detection at 50 or more.",
+          "severity": "medium",
+          "spec": {
+            "group_by": [
+              "ip"
+            ],
+            "kind": "threshold",
+            "measure": {
+              "fn": "count"
+            },
+            "severity": "medium",
+            "source": "requests",
+            "threshold": 50,
+            "version": 1,
+            "where": [
+              {
+                "field": "status",
+                "op": "in",
+                "value": [
+                  401,
+                  403
+                ]
+              }
+            ],
+            "window": 300
+          },
+          "text": null
+        },
+        {
+          "default": false,
+          "description": "Someone may be guessing an account's password.",
+          "enabled": true,
+          "labels": {
+            "en": {
+              "description": "Someone may be guessing an account's password.",
+              "name": "Failed sign-ins on one account"
+            },
+            "es": {
+              "description": "Alguien podría estar adivinando la contraseña de una cuenta.",
+              "name": "Inicios fallidos en una cuenta"
+            }
+          },
+          "name": "Failed sign-ins on one account",
+          "paused": false,
+          "ref": "r-Rgx7Kq2XpAb2",
+          "sentence": "Sign-ins where outcome is failed, counted per account over 5 minutes: a detection at 2 or more.",
+          "severity": "high",
+          "spec": {
+            "group_by": [
+              "account"
+            ],
+            "kind": "threshold",
+            "measure": {
+              "fn": "count"
+            },
+            "severity": "high",
+            "source": "sign_ins",
+            "threshold": 2,
+            "version": 1,
+            "where": [
+              {
+                "field": "outcome",
+                "op": "eq",
+                "value": "failed"
+              }
+            ],
+            "window": 300
+          },
+          "text": "Two or more failed sign-ins for one account in 5 minutes"
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

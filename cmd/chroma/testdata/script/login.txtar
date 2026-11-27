@@ -1,0 +1,50 @@
+# chroma login: one browser approval at auth, then a token for every
+# product. The code and URL go to stderr; the device code, the refresh
+# and access tokens never show; the tokens are stored (in a file here:
+# tests have no keychain).
+fake-auth -on collector -access auth_access_token_test authorization_pending slow_down ok
+fake-collector -issuer $AUTH_URL chroma_auth.discovery.ok login.exchange.ok me.ok me.ok me.ok me.token.delete.ok
+env CHROMA_AUTH_URL=$AUTH_URL
+exits 0 chroma login
+stdout '^Signed in to Chroma at http://127\.0\.0\.1:\d+\.$'
+stdout '^Signed in to Collector at http://127\.0\.0\.1:\d+ as ada@example.com \(token "laptop", write access\)\.$'
+stderr '^First copy your one-time code: WDJB-MJHT$'
+stderr '^Then open http://127\.0\.0\.1:\d+/device and enter it\.$'
+stderr '^You''re in 2 organizations\. Pick one: chroma collector use <org>\[/<project>\]$'
+stderr 'No keychain found: tokens are kept in .*tokens\.json, readable only by you\.'
+! stderr dc_test_device
+! stdout 'rt_test|auth_access_token_test|cltp_'
+! stderr 'rt_test|auth_access_token_test|cltp_'
+! exists browser.log
+grep cltp_test_token_exchange config/chroma/tokens.json
+grep '"auth http://127' config/chroma/tokens.json
+grep '"collector": \{' config/chroma/config.json
+
+# Signed in: whoami works without COLLECTOR_URL, from the config.
+env COLLECTOR_URL=
+exits 0 chroma whoami
+stdout '^ada@example.com \(Ada Lovelace\) on Collector at http://127\.0\.0\.1:\d+$'
+stdout '^Token "laptop": write access$'
+stdout '^ORGANIZATION  NAME    ROLE$'
+stdout '^acme          Acme    owner$'
+! stderr .
+
+# --json prints each product's /me as is, by product.
+exits 0 chroma whoami --json
+stdout '^  "collector": \{'
+stdout '"access": "write"'
+
+# logout revokes Collector's token and the sign-in, and forgets both.
+exits 0 chroma logout
+stdout '^Signed out of Collector at http://127\.0\.0\.1:\d+\.$'
+stdout '^Signed out of Chroma at http://127\.0\.0\.1:\d+\.$'
+! grep cltp_ config/chroma/tokens.json
+! grep 'auth http' config/chroma/tokens.json
+
+exits 0 chroma logout
+stdout '^Not signed in to Chroma at http://127\.0\.0\.1:\d+\.$'
+
+exits 3 chroma whoami
+stderr '^error: not signed in to http://127\.0\.0\.1:\d+\.$'
+stderr '^run: chroma login \(or set COLLECTOR_TOKEN\)$'
+! stdout .

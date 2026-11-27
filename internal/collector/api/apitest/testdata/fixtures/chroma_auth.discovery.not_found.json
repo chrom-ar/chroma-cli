@@ -1,0 +1,12 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/.well-known/chroma-auth"
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "error": "not_found"
+    }
+  }
+}

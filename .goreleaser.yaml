@@ -1,0 +1,78 @@
+# Releases (run by .github/workflows/release.yml when a v* tag is pushed).
+# Check locally with: make release-check (and make release-snapshot).
+version: 2
+
+project_name: chroma
+
+before:
+  hooks:
+    - go mod tidy -diff
+
+builds:
+  - id: chroma
+    main: ./cmd/chroma
+    binary: chroma
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{.Version}} -X main.commit={{.ShortCommit}} -X main.date={{.Date}}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    goos: [darwin, linux, windows]
+    goarch: [amd64, arm64]
+
+archives:
+  - id: chroma
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    # Stable names, so releases/latest/download/<name> always works.
+    name_template: "chroma_{{ .Os }}_{{ .Arch }}"
+    files:
+      - README.md
+      - CHANGELOG.md
+
+checksum:
+  name_template: checksums.txt
+
+nfpms:
+  - id: chroma
+    package_name: chroma
+    vendor: Chroma
+    homepage: https://github.com/chrom-ar/chroma-cli
+    maintainer: Chroma <admin@chrom.ar>
+    description: "Chroma from the terminal: Collector's issues, logs, projects and source maps."
+    license: MIT
+    formats: [deb, rpm, apk]
+    file_name_template: "chroma_{{ .Os }}_{{ .Arch }}{{ .ConventionalExtension }}"
+    bindir: /usr/bin
+
+homebrew_casks:
+  - name: chroma
+    repository:
+      owner: chrom-ar
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    homepage: https://github.com/chrom-ar/chroma-cli
+    description: "Chroma from the terminal: Collector's issues, logs, projects and source maps"
+    commit_author:
+      name: chroma-bot
+      email: admin@chrom.ar
+    hooks:
+      post:
+        # Release binaries are not notarized; let macOS run them.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/chroma"]
+          end
+
+changelog:
+  # Release notes come from CHANGELOG.md, written for the people who use chroma.
+  disable: true
+
+release:
+  github:
+    owner: chrom-ar
+    name: chroma-cli

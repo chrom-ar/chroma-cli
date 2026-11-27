@@ -1,0 +1,12 @@
+# A product command with no token of its own gets one from the sign-in.
+fake-auth -on collector -access auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-collector -issuer $AUTH_URL chroma_auth.discovery.ok login.exchange.ok me.ok me.ok me.token.delete.ok login.exchange.ok me.ok projects.list.ok
+exits 0 chroma login
+exits 0 chroma logout collector
+stdout '^Signed out of Collector at http://127\.0\.0\.1:\d+\.$'
+! grep cltp_ config/chroma/tokens.json
+grep 'auth http' config/chroma/tokens.json
+
+exits 0 chroma collector projects list --org acme
+grep cltp_test_token_exchange config/chroma/tokens.json
