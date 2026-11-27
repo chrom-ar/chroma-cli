@@ -39,14 +39,16 @@ checksum:
 
 nfpms:
   - id: chroma
-    package_name: chroma
+    # Not "chroma": Debian, Ubuntu and Fedora ship a puzzle game by that
+    # name, at a higher version, so apt and dnf would install it instead.
+    package_name: chroma-cli
     vendor: Chroma
     homepage: https://github.com/chrom-ar/chroma-cli
     maintainer: Chroma <admin@chrom.ar>
     description: "Chroma from the terminal: Collector's issues, logs, projects and source maps."
     license: MIT
     formats: [deb, rpm, apk]
-    file_name_template: "chroma_{{ .Os }}_{{ .Arch }}{{ .ConventionalExtension }}"
+    file_name_template: "{{ .PackageName }}_{{ .Os }}_{{ .Arch }}{{ .ConventionalExtension }}"
     bindir: /usr/bin
 
 homebrew_casks:

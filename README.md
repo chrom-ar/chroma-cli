@@ -35,18 +35,18 @@ On Debian, Ubuntu and derivatives, add Chroma's apt repository once, and
 ```sh
 curl -fsSL https://packages.chrom.ar/chroma.gpg | sudo tee /usr/share/keyrings/chroma.gpg >/dev/null
 echo "deb [signed-by=/usr/share/keyrings/chroma.gpg] https://packages.chrom.ar/apt stable main" | sudo tee /etc/apt/sources.list.d/chroma.list
-sudo apt update && sudo apt install chroma
+sudo apt update && sudo apt install chroma-cli
 ```
 
 On Fedora, RHEL and CentOS Stream (`sudo dnf upgrade` brings new releases):
 
 ```sh
 sudo curl -fsSLo /etc/yum.repos.d/chroma.repo https://packages.chrom.ar/rpm/chroma.repo
-sudo dnf install chroma
+sudo dnf install chroma-cli
 ```
 
 On openSUSE, `sudo zypper addrepo https://packages.chrom.ar/rpm/chroma.repo`
-and `sudo zypper install chroma`. Packages and repositories are signed;
+and `sudo zypper install chroma-cli`. Packages and repositories are signed;
 see [chrom-ar/packages](https://github.com/chrom-ar/packages).
 
 Every release also has archives and `.deb`, `.rpm` and `.apk` packages for
