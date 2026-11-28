@@ -8,8 +8,8 @@
     "body": {
       "error": {
         "code": "terms_not_accepted",
-        "message": "An admin of this organization must accept HKr's terms in force in the web app: http://hkr.test/terms/accept",
-        "url": "http://hkr.test/terms/accept"
+        "message": "An admin of this organization must accept HKr's terms in force in the web app: http://hkr.test/",
+        "url": "http://hkr.test/"
       }
     }
   }
