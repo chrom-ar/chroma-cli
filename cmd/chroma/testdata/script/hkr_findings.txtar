@@ -3,9 +3,9 @@ env HKR_TOKEN=hkrp_test_token_laptop
 env HKR_ORG=acme
 fake-hkr findings.list.ok findings.list.filtered findings.list.empty
 exits 0 chroma hkr findings list
-stdout '^ID            SEVERITY  STATUS     DOMAIN            TITLE$'
-stdout '^FndHigh7Kq2X  high      confirmed  shop\.example\.com  Orders of other customers readable by id$'
-stdout '^FndLow8Mn3Yq  low       confirmed  shop\.example\.com  Reflected XSS in search$'
+stdout '^ID            SEVERITY  STATUS     EVIDENCE  DOMAIN            TITLE$'
+stdout '^FndHigh7Kq2X  high      confirmed  pending   shop\.example\.com  Orders of other customers readable by id$'
+stdout '^FndLow8Mn3Yq  low       confirmed  pending   shop\.example\.com  Reflected XSS in search$'
 ! stderr .
 
 # --severity is a minimum: high means high and critical.
@@ -34,6 +34,9 @@ exits 0 chroma hkr findings show FndHigh7Kq2X
 stdout '^F-01  Orders of other customers readable by id$'
 stdout '^Severity  high \(CVSS 7\.5, CVSS:3\.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N\)$'
 stdout '^Status    confirmed$'
+stdout '^Evidence  check pending$'
+! stdout '^Proof'
+! stdout '^EVIDENCE QUOTES'
 stdout '^Domain    Shop \(shop\.example\.com\)$'
 stdout '^Target    api\.shop\.example\.com$'
 stdout '^URL       http://127\.0\.0\.1:\d+/findings/FndHigh7Kq2X$'
@@ -57,7 +60,7 @@ stderr 'isn''t a finding id or a finding URL'
 -- finding.md --
 # F-01 — Orders of other customers readable by id
 
-**high** · confirmed · CVSS 7.5 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N)
+**high** · confirmed · evidence check pending · CVSS 7.5 (CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N)
 
 ## Affected
 

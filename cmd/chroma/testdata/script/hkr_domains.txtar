@@ -12,6 +12,7 @@ stdout '^Shop  shop\.example\.com$'
 stdout '^Status    draft: not verified, not attested$'
 stdout '^Open      1 high, 1 low$'
 stdout '^Limits    the preset''s$'
+stdout '^Pace      balanced \(about 5 requests a second per host\)$'
 stdout '^URL       http://127\.0\.0\.1:\d+/domains/DomShop7Kq2X$'
 stderr '^Next: chroma hkr domains verify shop\.example\.com$'
 

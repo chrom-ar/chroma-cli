@@ -34,6 +34,9 @@ type Finding struct {
 	ConfirmedAt    string     `json:"confirmed_at"`
 	UpdatedAt      string     `json:"updated_at"`
 	URL            string     `json:"url"`
+	// VerificationState is HKr reading the saved evidence itself: verified,
+	// unverified, not_assessed, blocked, pending, or "" never confirmed.
+	VerificationState string `json:"verification_state"`
 
 	Locale                string    `json:"locale"`
 	Summary               string    `json:"summary"`
@@ -45,6 +48,12 @@ type Finding struct {
 	FirstSeenScan         *ScanRef  `json:"first_seen_scan"`
 	LastSeenScan          *ScanRef  `json:"last_seen_scan"`
 	Accepted              *Accepted `json:"accepted"`
+
+	PoE                   *int     `json:"poe"`         // The agent's proof-of-exploitation level, 0 to 4.
+	ProofBasis            string   `json:"proof_basis"` // executed_live, executed_lab, static_unexecuted.
+	EvidenceQuotes        []string `json:"evidence_quotes"`
+	VerificationReason    string   `json:"verification_reason"`
+	VerificationCheckedAt string   `json:"verification_checked_at"`
 
 	Raw json.RawMessage `json:"-"` // As HKr sent it.
 }

@@ -112,9 +112,10 @@ func newFindingsListCmd(a *app) *cobra.Command {
 func findingsTable(fs []api.Finding) string {
 	rows := make([][]string, 0, len(fs))
 	for _, f := range fs {
-		rows = append(rows, []string{f.ID, f.Severity, f.Status, render.Safe(f.Domain.RootDomain), render.Safe(render.Clip(f.Title, 80))})
+		rows = append(rows, []string{f.ID, f.Severity, f.Status, evidenceState(f.VerificationState),
+			render.Safe(f.Domain.RootDomain), render.Safe(render.Clip(f.Title, 80))})
 	}
-	return render.Table([]string{"ID", "SEVERITY", "STATUS", "DOMAIN", "TITLE"}, rows)
+	return render.Table([]string{"ID", "SEVERITY", "STATUS", "EVIDENCE", "DOMAIN", "TITLE"}, rows)
 }
 
 // finding is a signed-in client, the organization, and the finding id
@@ -199,6 +200,8 @@ func (a *app) findingText(f *api.Finding) string {
 		}
 	}
 	line("Status", status)
+	line("Evidence", a.evidenceText(f))
+	line("Proof", proofText(f))
 	line("Class", f.Class)
 	line("Domain", fmt.Sprintf("%s (%s)", f.Domain.Name, f.Domain.RootDomain))
 	line("Target", f.Target)
@@ -210,6 +213,12 @@ func (a *app) findingText(f *api.Finding) string {
 			fmt.Fprintf(&b, "  %s\n", render.Safe(s.URL))
 		}
 		fmt.Fprintf(&b, "  Confirm with: chroma hkr findings mark-fixed %s\n", f.ID)
+	}
+	if len(f.EvidenceQuotes) > 0 {
+		b.WriteString("\nEVIDENCE QUOTES\n")
+		for _, q := range f.EvidenceQuotes {
+			fmt.Fprintf(&b, "> %s\n", render.Safe(q))
+		}
 	}
 	for _, s := range []struct{ title, text string }{
 		{"AFFECTED", f.Affected},
@@ -287,4 +296,86 @@ func newFindingsAcceptCmd(a *app) *cobra.Command {
 	}
 	c.Flags().StringVar(&reason, "reason", "", "why the organization lives with this risk (required)")
 	return c
+}
+
+// evidenceState is HKr's check of a finding's evidence, in a word or two:
+// "—" for a finding never confirmed, an unknown state as is.
+func evidenceState(state string) string {
+	switch state {
+	case "":
+		return "—"
+	case "unverified":
+		return "not verified"
+	case "not_assessed":
+		return "not assessed"
+	case "blocked":
+		return "unreachable"
+	}
+	return render.Safe(state)
+}
+
+// evidenceText is the check, why it came out so, and when it ran.
+func (a *app) evidenceText(f *api.Finding) string {
+	switch f.VerificationState {
+	case "":
+		return ""
+	case "pending":
+		return "check pending"
+	}
+	text := evidenceState(f.VerificationState)
+	if f.VerificationReason != "" {
+		text += ": " + evidenceReason(f.VerificationReason)
+	}
+	if f.VerificationCheckedAt != "" {
+		text += " (checked " + render.Time(f.VerificationCheckedAt, a.env.Location, "2 Jan 2006 15:04") + ")"
+	}
+	return text
+}
+
+// evidenceReason is why the check came out as it did; an unknown reason
+// as is.
+func evidenceReason(reason string) string {
+	switch reason {
+	case "quotes_found":
+		return "every quote turned up in the saved evidence"
+	case "quote_missing":
+		return "a quote isn't in the saved evidence"
+	case "no_quotes":
+		return "the agent gave no quotes to look for"
+	case "proof_too_weak":
+		return "the proof claimed falls short of data, credentials or code execution"
+	case "no_evidence":
+		return "no evidence was saved"
+	case "binary_evidence":
+		return "part of the evidence isn't text"
+	case "unreadable_evidence":
+		return "part of the evidence couldn't be decoded"
+	case "beyond_read_cap":
+		return "the evidence is longer than HKr reads"
+	case "storage_unreachable":
+		return "HKr couldn't reach the saved evidence"
+	case "predates_check":
+		return "confirmed before HKr checked evidence"
+	}
+	return render.Safe(reason)
+}
+
+// proofText is the agent's proof: its level and how it says it ran it.
+func proofText(f *api.Finding) string {
+	var parts []string
+	if f.PoE != nil {
+		parts = append(parts, fmt.Sprintf("level %d of 4", *f.PoE))
+	}
+	switch f.ProofBasis {
+	case "":
+	case "executed_live":
+		parts = append(parts, "run live against the target")
+	case "executed_lab":
+		parts = append(parts, "run in a lab copy")
+	case "static_unexecuted":
+		parts = append(parts, "read from the code, not run")
+	default:
+		parts = append(parts, render.Safe(f.ProofBasis))
+	}
+	return strings.Join(parts, ", ")
 }

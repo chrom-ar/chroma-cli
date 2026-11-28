@@ -29,7 +29,8 @@
           "target": "api.shop.example.com",
           "title": "Orders of other customers readable by id",
           "updated_at": "2026-11-18T12:00:00Z",
-          "url": "http://hkr.test/findings/FndHigh7Kq2X"
+          "url": "http://hkr.test/findings/FndHigh7Kq2X",
+          "verification_state": "pending"
         },
         {
           "class": "xss-reflected",
@@ -53,7 +54,8 @@
           "target": null,
           "title": "Reflected XSS in search",
           "updated_at": "2026-11-18T12:00:00Z",
-          "url": "http://hkr.test/findings/FndLow8Mn3Yq"
+          "url": "http://hkr.test/findings/FndLow8Mn3Yq",
+          "verification_state": "pending"
         }
       ],
       "next_cursor": null

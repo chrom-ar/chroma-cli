@@ -18,6 +18,7 @@
       "max_duration_seconds": null,
       "max_spend_usd": null,
       "name": "Blog",
+      "noise_profile": "balanced",
       "open_findings": {
         "critical": 0,
         "high": 0,

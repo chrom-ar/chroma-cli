@@ -163,6 +163,9 @@ func newDomainsShowCmd(a *app) *cobra.Command {
 			line("Scope", d.ScopeBreadth)
 			line("Open", openText(d.OpenFindings))
 			line("Limits", limitsText(d))
+			if d.NoiseProfile != "" {
+				line("Pace", render.Safe(d.NoiseProfile)+paceAbout(d.NoiseProfile))
+			}
 			if d.LastScan != nil {
 				line("Last scan", fmt.Sprintf("%d, %s %s", d.LastScan.Number, d.LastScan.Status,
 					render.Time(d.LastScan.FinishedAt, a.env.Location, "2 Jan 2006 15:04")))
@@ -517,7 +520,7 @@ func addLimitsFlags(c *cobra.Command, preset, spend, duration *string) {
 }
 
 func newDomainsLimitsCmd(a *app) *cobra.Command {
-	var preset, spend, duration string
+	var preset, spend, duration, pace string
 	c := &cobra.Command{
 		Use:   "limits <domain>",
 		Short: "Show, or set, the default limits of a domain's scans",
@@ -529,14 +532,24 @@ func newDomainsLimitsCmd(a *app) *cobra.Command {
 			"  until_critical    on its count of highs; with no ceiling, the\n" +
 			"                    organization's balance is the limit\n" +
 			"--max-duration (like 4h or 90m) adds a time limit; there's none by\n" +
-			"default.",
+			"default. --noise-profile is the pace toward the target: quiet (about 2\n" +
+			"requests a second per host), balanced (5, the default) or aggressive\n" +
+			"(20); none of them permits denial of service. A scan already working\n" +
+			"keeps its pace until it next resumes.",
 		Example: "  chroma hkr domains limits shop.example.com\n" +
-			"  chroma hkr domains limits shop.example.com --preset deep_run --max-spend 60",
+			"  chroma hkr domains limits shop.example.com --preset deep_run --max-spend 60\n" +
+			"  chroma hkr domains limits shop.example.com --noise-profile quiet",
 		Args: argsBetween(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			body, err := limitsBody(preset, spend, duration)
 			if err != nil {
 				return err
+			}
+			if pace != "" {
+				if paceAbout(pace) == "" {
+					return usageError{fmt.Errorf("invalid --noise-profile %q: quiet, balanced or aggressive", pace)}
+				}
+				body["noise_profile"] = pace
 			}
 			ctx := cmd.Context()
 			cl, org, id, err := a.inDomain(ctx, args[0])
@@ -562,10 +575,28 @@ func newDomainsLimitsCmd(a *app) *cobra.Command {
 			if text == "the preset's" {
 				text = "the preset's limits"
 			}
+			if d.NoiseProfile != "" {
+				text += "; " + render.Safe(d.NoiseProfile) + " pace" + paceAbout(d.NoiseProfile)
+			}
 			a.out("Scans of %s: %s.", render.Safe(d.RootDomain), text)
 			return nil
 		},
 	}
 	addLimitsFlags(c, &preset, &spend, &duration)
+	c.Flags().StringVar(&pace, "noise-profile", "", "the pace toward the target: quiet, balanced or aggressive")
 	return c
+}
+
+// paceAbout is what a noise profile means, as " (about …)"; "" for one
+// chroma doesn't know.
+func paceAbout(profile string) string {
+	switch profile {
+	case "quiet":
+		return " (about 2 requests a second per host)"
+	case "balanced":
+		return " (about 5 requests a second per host)"
+	case "aggressive":
+		return " (about 20 requests a second per host)"
+	}
+	return ""
 }

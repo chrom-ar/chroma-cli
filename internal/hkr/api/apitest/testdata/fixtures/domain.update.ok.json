@@ -5,6 +5,7 @@
     "body": {
       "max_duration_seconds": 14400,
       "max_spend_usd": "60",
+      "noise_profile": "quiet",
       "preset_key": "deep_run"
     }
   },
@@ -19,6 +20,7 @@
       "max_duration_seconds": 14400,
       "max_spend_usd": "60.00",
       "name": "Shop",
+      "noise_profile": "quiet",
       "open_findings": {
         "critical": 0,
         "high": 1,

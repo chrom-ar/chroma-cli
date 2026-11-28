@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomShop7Kq2X/scans"
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "window_not_open",
+        "message": "This domain's authorized testing window hasn't opened yet."
+      }
+    }
+  }
+}

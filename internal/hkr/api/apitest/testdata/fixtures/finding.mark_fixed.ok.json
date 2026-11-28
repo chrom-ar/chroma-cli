@@ -27,7 +27,8 @@
       "target": "api.shop.example.com",
       "title": "Orders of other customers readable by id",
       "updated_at": "2026-11-18T12:00:00Z",
-      "url": "http://hkr.test/findings/FndHigh7Kq2X"
+      "url": "http://hkr.test/findings/FndHigh7Kq2X",
+      "verification_state": null
     }
   }
 }

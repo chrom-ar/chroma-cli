@@ -67,8 +67,10 @@ stderr 'already recorded'
 
 # limits shows, or sets, the defaults for its scans.
 fake-hkr domain.update.ok domain.update.invalid
-exits 0 chroma hkr domains limits DomShop7Kq2X --preset deep_run --max-spend 60 --max-duration 4h
-stdout '^Scans of shop\.example\.com: deep_run, up to \$60\.00, up to 4h\.$'
+exits 0 chroma hkr domains limits DomShop7Kq2X --preset deep_run --max-spend 60 --max-duration 4h --noise-profile quiet
+stdout '^Scans of shop\.example\.com: deep_run, up to \$60\.00, up to 4h; quiet pace \(about 2 requests a second per host\)\.$'
+exits 2 chroma hkr domains limits DomShop7Kq2X --noise-profile loud
+stderr 'invalid --noise-profile "loud": quiet, balanced or aggressive'
 exits 1 chroma hkr domains limits DomShop7Kq2X --preset huge
 stderr '^  preset_key: is invalid$'
 exits 2 chroma hkr domains limits DomShop7Kq2X --max-duration soon
@@ -76,4 +78,4 @@ stderr 'invalid --max-duration "soon"'
 
 fake-hkr domain.get.ok
 exits 0 chroma hkr domains limits DomShop7Kq2X
-stdout '^Scans of shop\.example\.com: the preset''s limits\.$'
+stdout '^Scans of shop\.example\.com: the preset''s limits; balanced pace \(about 5 requests a second per host\)\.$'

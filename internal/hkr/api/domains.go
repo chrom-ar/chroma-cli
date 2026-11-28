@@ -19,6 +19,7 @@ type Domain struct {
 	PresetKey          string         `json:"preset_key"`
 	MaxSpendUSD        string         `json:"max_spend_usd"`
 	MaxDurationSeconds int            `json:"max_duration_seconds"`
+	NoiseProfile       string         `json:"noise_profile"` // The pace toward the target: quiet, balanced, aggressive.
 	OpenFindings       map[string]int `json:"open_findings"`
 	LastScan           *ScanSummary   `json:"last_scan"`
 	CreatedAt          string         `json:"created_at"`

@@ -2,6 +2,19 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr domains limits --noise-profile quiet|balanced|aggressive`
+  sets the pace a domain's scans keep toward the target: about 2, 5 (the
+  default) or 20 requests a second per host. `domains show` and `limits`
+  show it.
+- `chroma hkr findings list` has an EVIDENCE column, and `findings show`
+  shows HKr's own check of the finding's evidence: whether it's verified
+  and why, when it ran, the agent's proof level and how it ran it, and
+  the quotes HKr looked for.
+- A scan HKr wound down at the end of the domain's testing window says
+  so, as does one that found what it was booked for.
+
 ## 0.4.0
 
 - `chroma login --agent` asks for an agent's token: the approval asks "Is

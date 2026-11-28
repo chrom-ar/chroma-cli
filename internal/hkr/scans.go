@@ -319,6 +319,10 @@ func completionText(code string) string {
 		return "past the time limit you set"
 	case "window_closed":
 		return "finished at the end of its working hours"
+	case "testing_window_closed":
+		return "wound down when the domain's testing window ended, report and findings kept"
+	case "evidence_found":
+		return "found what it was booked for"
 	}
 	return render.Safe(code)
 }
