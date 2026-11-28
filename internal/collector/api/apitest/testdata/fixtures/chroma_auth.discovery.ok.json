@@ -6,7 +6,7 @@
   "response": {
     "status": 200,
     "body": {
-      "client_id": "collector-cli",
+      "client_id": "chroma",
       "issuer": "http://auth.test"
     }
   }

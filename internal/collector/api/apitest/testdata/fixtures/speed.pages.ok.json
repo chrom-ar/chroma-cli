@@ -10,7 +10,7 @@
         {
           "inp": null,
           "inp_samples": 0,
-          "lcp": 5200,
+          "lcp": 5355.230866440172,
           "lcp_samples": 1,
           "nav": null,
           "nav_samples": 0,
@@ -19,9 +19,9 @@
           "views": 1
         },
         {
-          "inp": 150,
+          "inp": 155.20255366365058,
           "inp_samples": 2,
-          "lcp": 2600,
+          "lcp": 2638.4534083574836,
           "lcp_samples": 2,
           "nav": null,
           "nav_samples": 0,

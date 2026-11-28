@@ -6,7 +6,7 @@
   "response": {
     "status": 200,
     "body": {
-      "client_id": "hkr-cli",
+      "client_id": "chroma",
       "issuer": "https://auth.chrom.ar"
     }
   }
