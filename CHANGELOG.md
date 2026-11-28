@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.2.0
 
 `chroma` replaces the `hkr` CLI too.
 
