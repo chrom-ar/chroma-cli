@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.5.0
 
 - `chroma hkr domains limits --noise-profile quiet|balanced|aggressive`
   sets the pace a domain's scans keep toward the target: about 2, 5 (the
