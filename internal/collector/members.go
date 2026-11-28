@@ -116,7 +116,7 @@ func (a *app) each(ctx context.Context, args []string, do func(arg string) ([]by
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			a.reportError(fmt.Errorf("%s: %w", render.Safe(arg), err))
+			a.reportError(ctx, fmt.Errorf("%s: %w", render.Safe(arg), err))
 			if exitCode(err) == exit.Auth {
 				code = exit.Auth
 			} else if code != exit.Auth {

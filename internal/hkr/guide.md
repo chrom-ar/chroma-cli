@@ -74,6 +74,21 @@ An agent stops and asks the person for these:
 - **Spending**: `chroma hkr scans start`, `chroma hkr findings fix`, a schedule or a
   fix level ask first. Pass `--yes` only when the person said so.
 
+## When the token can't
+
+When a command fails because of the token's own limits (it's read-only,
+it was made without setup changes, or it only sees another organization),
+chroma exits 3 and lists every fix. Under `--json`, the error's `fixes`
+say who can take each one:
+
+- `"by": "agent"`: take it yourself (unsetting `HKR_TOKEN`, when the
+  token `chroma login` keeps can do it), then run the command again.
+- `"by": "person"`: stop, and show the person the command (`run`) or
+  the page (`url`) it names.
+
+Never choose a token's access for the person: they pick it when they
+approve.
+
 ## Then, day to day
 
 ```sh

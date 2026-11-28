@@ -9,6 +9,7 @@ import (
 
 	"github.com/chrom-ar/chroma-cli/internal/auth"
 	"github.com/chrom-ar/chroma-cli/internal/channel"
+	"github.com/chrom-ar/chroma-cli/internal/core"
 	"github.com/chrom-ar/chroma-cli/internal/exit"
 	"github.com/chrom-ar/chroma-cli/internal/hkr/api"
 	"github.com/chrom-ar/chroma-cli/internal/hkr/follow"
@@ -47,16 +48,21 @@ func classify(err error) (int, string) {
 		return code, kind // Nothing, or reported already.
 	}
 	var (
-		ue     usageError
-		ae     authError
-		ns     notSignedIn
-		apiErr *api.Error
+		ue      usageError
+		ae      authError
+		ns      notSignedIn
+		apiErr  *api.Error
+		refused *core.Refused
 	)
 	switch {
 	case errors.As(err, &ue), errors.Is(err, target.ErrAmbiguous), errors.Is(err, target.ErrBadRef):
 		return ExitUsage, "usage"
 	case termsNotAccepted(err):
 		return ExitAuth, "terms_not_accepted"
+	case errors.As(err, &refused):
+		// A narrowed token's 404 is the token's doing, like a read-only one's 403.
+		_, kind := classify(refused.Err)
+		return ExitAuth, kind
 	case errors.As(err, &ns), errors.Is(err, channel.ErrRevoked):
 		return ExitAuth, "unauthorized"
 	case errors.As(err, &ae):
@@ -116,10 +122,6 @@ func (a *app) hint(err error) string {
 		return "run: chroma login (or set HKR_TOKEN)"
 	case errors.Is(err, api.ErrUnauthorized), errors.As(err, new(authError)):
 		return "run: chroma login"
-	case errors.As(err, &apiErr) && apiErr.Code == "setup_scope":
-		return "this token can't change setup: run chroma login and keep Setup changes on"
-	case errors.Is(err, api.ErrReadOnly):
-		return "this token is read-only; create one with write access, or run: chroma login"
 	case errors.Is(err, target.ErrAmbiguous):
 		return "or set a default for this HKr: chroma hkr use <org>"
 	case errors.As(err, &apiErr) && apiErr.Code == "insufficient_balance":
@@ -154,9 +156,18 @@ func (a *app) toExit(err error) error {
 		return err
 	}
 	e := &exit.Err{Code: code, Kind: kind, Hint: a.hint(err), Err: err}
-	var apiErr *api.Error
+	var (
+		apiErr  *api.Error
+		refused *core.Refused
+	)
 	if errors.As(err, &apiErr) {
 		e.Fields, e.URL = apiErr.Fields, apiErr.URL
+	}
+	switch {
+	case errors.As(err, &refused):
+		e.Hint, e.Fixes = refused.Hint(), refused.Fixes()
+	case kind == "forbidden" && e.Hint != "":
+		e.Fixes, e.Hint = []exit.Fix{{Do: e.Hint, By: exit.ByPerson}}, ""
 	}
 	return e
 }
@@ -169,7 +180,7 @@ func wrapErrors(c *cobra.Command, a *app) {
 			if a.renewed(cmd.Context(), err) {
 				err = run(cmd, args)
 			}
-			return a.toExit(err)
+			return a.toExit(a.limits(cmd.Context(), err))
 		}
 	}
 	if check := c.Args; check != nil {

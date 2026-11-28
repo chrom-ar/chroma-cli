@@ -12,17 +12,11 @@ import (
 )
 
 // A token without the setup toggle is refused like a read-only one: exit
-// 3, and how to get one that can.
+// 3. Its fixes are TestRefusedFixes' and hkr_repos_set's.
 func TestSetupScopeIsAnAuthError(t *testing.T) {
 	err := &api.Error{Status: http.StatusForbidden, Code: "setup_scope", Message: "This token can't change setup. Make one with setup changes on."}
 	if got := exitCode(err); got != ExitAuth {
 		t.Errorf("exit = %d, want %d", got, ExitAuth)
-	}
-	var stderr bytes.Buffer
-	a := newTestApp(Env{Stderr: &stderr})
-	a.reportError(err)
-	if !strings.Contains(stderr.String(), "this token can't change setup: run chroma login and keep Setup changes on\n") {
-		t.Errorf("stderr = %q", stderr.String())
 	}
 }
 
@@ -31,8 +25,8 @@ func TestSetupScopeIsAnAuthError(t *testing.T) {
 // the person can.
 func TestTermsNotAcceptedIsAnAuthError(t *testing.T) {
 	for name, err := range map[string]error{
-		"api":    &api.Error{Status: http.StatusForbidden, Code: "terms_not_accepted", Message: "Accept HKr's terms first: http://hkr.test/terms/accept", URL: "http://hkr.test/terms/accept"},
-		"join":   &channel.JoinError{Code: "terms_not_accepted", Message: "Accept HKr's terms first: http://hkr.test/terms/accept"},
+		"api":    &api.Error{Status: http.StatusForbidden, Code: "terms_not_accepted", Message: "Accept HKr's terms first: http://hkr.test/", URL: "http://hkr.test/"},
+		"join":   &channel.JoinError{Code: "terms_not_accepted", Message: "Accept HKr's terms first: http://hkr.test/"},
 		"stream": &follow.AccessLostError{Code: "terms_not_accepted"},
 	} {
 		t.Run(name, func(t *testing.T) {

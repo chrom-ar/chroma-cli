@@ -10,6 +10,7 @@ import (
 	"github.com/chrom-ar/chroma-cli/internal/auth"
 	"github.com/chrom-ar/chroma-cli/internal/collector/api"
 	"github.com/chrom-ar/chroma-cli/internal/collector/target"
+	"github.com/chrom-ar/chroma-cli/internal/core"
 	"github.com/chrom-ar/chroma-cli/internal/exit"
 )
 
@@ -35,13 +36,18 @@ func classify(err error) (int, string) {
 		return code, kind // Nothing, or reported already.
 	}
 	var (
-		ue     usageError
-		ae     authError
-		fe     failure
-		ns     notSignedIn
-		apiErr *api.Error
+		ue      usageError
+		ae      authError
+		fe      failure
+		ns      notSignedIn
+		apiErr  *api.Error
+		refused *core.Refused
 	)
 	switch {
+	case errors.As(err, &refused):
+		// A narrowed token's 404 is the token's doing, like a read-only one's 403.
+		_, kind := classify(refused.Err)
+		return exit.Auth, kind
 	case errors.As(err, &fe):
 		_, kind := classify(fe.err)
 		if kind == "usage" {
@@ -84,8 +90,6 @@ func (a *app) hint(err error) string {
 		return "run: chroma login (or set COLLECTOR_TOKEN)"
 	case errors.Is(err, api.ErrUnauthorized), errors.As(err, new(authError)):
 		return "run: chroma login"
-	case errors.Is(err, api.ErrReadOnly):
-		return "this token is read-only; create one with write access, or run: chroma login"
 	case errors.Is(err, target.ErrAmbiguous):
 		return "or set a default for this Collector: chroma collector use <org>[/<project>]"
 	case errors.As(err, &apiErr) && apiErr.Code == "forbidden":
@@ -108,12 +112,21 @@ func (a *app) toExit(err error) error {
 	if kind == "" {
 		return err
 	}
-	var apiErr *api.Error
-	var fields map[string][]string
+	e := &exit.Err{Code: code, Kind: kind, Hint: a.hint(err), Err: err}
+	var (
+		apiErr  *api.Error
+		refused *core.Refused
+	)
 	if errors.As(err, &apiErr) {
-		fields = apiErr.Fields
+		e.Fields = apiErr.Fields
 	}
-	return &exit.Err{Code: code, Kind: kind, Fields: fields, Hint: a.hint(err), Err: err}
+	switch {
+	case errors.As(err, &refused):
+		e.Hint, e.Fixes = refused.Hint(), refused.Fixes()
+	case kind == "forbidden" && e.Hint != "":
+		e.Fixes, e.Hint = []exit.Fix{{Do: e.Hint, By: exit.ByPerson}}, ""
+	}
+	return e
 }
 
 // wrapErrors makes every command under c report through toExit.
@@ -124,7 +137,7 @@ func wrapErrors(c *cobra.Command, a *app) {
 			if a.renewed(cmd.Context(), err) {
 				err = run(cmd, args)
 			}
-			return a.toExit(err)
+			return a.toExit(a.limits(cmd.Context(), err))
 		}
 	}
 	if check := c.Args; check != nil {
@@ -136,8 +149,8 @@ func wrapErrors(c *cobra.Command, a *app) {
 }
 
 // reportError reports err now, for commands that go on after one fails.
-func (a *app) reportError(err error) {
-	exit.Report(a.env.Stderr, a.rt.Flags.JSON, a.toExit(err), "chroma collector --help")
+func (a *app) reportError(ctx context.Context, err error) {
+	exit.Report(a.env.Stderr, a.rt.Flags.JSON, a.toExit(a.limits(ctx, err)), "chroma collector --help")
 }
 
 func exitCode(err error) int {

@@ -186,6 +186,19 @@ func (rt *Runtime) productToken(ctx context.Context, p Product, url string) (sec
 	if t := strings.TrimSpace(rt.Env.Getenv(p.TokenEnv())); t != "" {
 		return secret.Token(t), nil, nil
 	}
+	return rt.kept(ctx, p, url)
+}
+
+// KeptToken is the token chroma login keeps for p at url, or a new one
+// from the sign-in, whatever p's TokenEnv says: what the command would
+// use with that variable unset.
+func (rt *Runtime) KeptToken(ctx context.Context, p Product, url string) (secret.Token, error) {
+	tok, _, err := rt.kept(ctx, p, url)
+	return tok, err
+}
+
+// kept is productToken without p's TokenEnv.
+func (rt *Runtime) kept(ctx context.Context, p Product, url string) (secret.Token, *Account, error) {
 	cfg, store, err := rt.Config()
 	if err != nil {
 		return "", nil, err

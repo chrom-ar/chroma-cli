@@ -54,7 +54,9 @@ stderr '^  name: can''t be blank$'
 fake-collector projects.create.read_only
 exits 3 chroma collector projects create Docs
 stderr '^error: This token is read-only\.$'
-stderr 'this token is read-only; create one with write access'
+stderr '^It''s the token in COLLECTOR_TOKEN\.$'
+stderr '^  - set COLLECTOR_TOKEN to a token with write access, made at http://127\.0\.0\.1:\d+/users/settings$'
+stderr '^  - run chroma login, which the person approves with "Read only" off; then unset COLLECTOR_TOKEN$'
 
 -- list.txt --
 SLUG  NAME  PLATFORMS  UNRESOLVED  CREATED

@@ -30,8 +30,24 @@ type Err struct {
 	Fields map[string][]string // Validation errors, by field.
 	Hint   string              // What to do next, printed after the error.
 	URL    string              // A page the server named (where to accept terms); JSON only.
+	Fixes  []Fix               // Every way to get past it, printed after the hint.
 	Err    error
 }
+
+// Fix is one way past a failure. By says who can take it, so an agent
+// takes its own and stops to ask the person for the rest.
+type Fix struct {
+	Do  string `json:"do"`            // What to do, as a person reads it.
+	Run string `json:"run,omitempty"` // The command it runs, when it's one.
+	URL string `json:"url,omitempty"` // The page it happens on, when it's one.
+	By  string `json:"by"`            // ByAgent or ByPerson.
+}
+
+// Who can take a Fix.
+const (
+	ByAgent  = "agent"  // Anyone running chroma, an agent too.
+	ByPerson = "person" // Only the person: an approval, a page signed in to, a choice that's theirs.
+)
 
 func (e *Err) Error() string { return e.Err.Error() }
 func (e *Err) Unwrap() error { return e.Err }
@@ -75,10 +91,13 @@ func Report(w io.Writer, asJSON bool, err error, usageHelp string) {
 		return
 	}
 	var e *Err
-	var fields map[string][]string
+	var (
+		fields map[string][]string
+		fixes  []Fix
+	)
 	hint, page := "", ""
 	if errors.As(err, &e) {
-		fields, hint, page = e.Fields, e.Hint, e.URL
+		fields, hint, page, fixes = e.Fields, e.Hint, e.URL, e.Fixes
 	}
 	msg := render.Safe(err.Error())
 	if asJSON {
@@ -88,6 +107,12 @@ func Report(w io.Writer, asJSON bool, err error, usageHelp string) {
 		}
 		if page != "" {
 			out["url"] = render.Safe(page)
+		}
+		if hint != "" {
+			out["hint"] = hint
+		}
+		if len(fixes) > 0 {
+			out["fixes"] = fixes
 		}
 		b, _ := json.Marshal(map[string]any{"error": out})
 		fmt.Fprintf(w, "%s\n", b)
@@ -99,6 +124,15 @@ func Report(w io.Writer, asJSON bool, err error, usageHelp string) {
 	}
 	if hint != "" {
 		fmt.Fprintln(w, hint)
+	}
+	switch {
+	case len(fixes) == 1:
+		fmt.Fprintln(w, render.Safe(fixes[0].Do))
+	case len(fixes) > 1:
+		fmt.Fprintln(w, "To fix it, any of:")
+		for _, f := range fixes {
+			fmt.Fprintf(w, "  - %s\n", render.Safe(f.Do))
+		}
 	}
 	if kind == "usage" {
 		fmt.Fprintf(w, "Run %s for usage.\n", usageHelp)

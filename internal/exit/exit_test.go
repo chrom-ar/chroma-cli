@@ -53,7 +53,7 @@ func TestReportText(t *testing.T) {
 func TestReportJSON(t *testing.T) {
 	var b bytes.Buffer
 	Report(&b, true, validation(), "chroma --help")
-	want := `{"error":{"code":"validation","fields":{"name":["is taken"],"slug":["is too short","is reserved"]},"message":"the project wasn't saved"}}` + "\n"
+	want := `{"error":{"code":"validation","fields":{"name":["is taken"],"slug":["is too short","is reserved"]},"hint":"run: x","message":"the project wasn't saved"}}` + "\n"
 	if b.String() != want {
 		t.Errorf("Report wrote\n%s\nwant\n%s", b.String(), want)
 	}
@@ -93,5 +93,42 @@ func TestReportJSONCarriesURL(t *testing.T) {
 	Report(&b, true, &Err{Code: Auth, Kind: "terms_not_accepted", URL: "https://hkr.test/terms", Err: errors.New("terms")}, "chroma --help")
 	if !strings.Contains(b.String(), `"url":"https://hkr.test/terms"`) {
 		t.Errorf("JSON error = %s, want the url", b.String())
+	}
+}
+
+// Fixes are listed after the error, every one of them, so a person or an
+// agent can pick; one fix alone is just a line.
+func TestReportTextListsFixes(t *testing.T) {
+	var b bytes.Buffer
+	Report(&b, false, &Err{Code: Auth, Kind: "read_only", Err: errors.New("This token is read-only."), Fixes: []Fix{
+		{Do: "unset HKR_TOKEN: the token chroma login keeps can do this", By: ByAgent},
+		{Do: "set HKR_TOKEN to a token with write access, made at http://hkr.test/users/settings", URL: "http://hkr.test/users/settings", By: ByPerson},
+	}}, "chroma --help")
+	want := "error: This token is read-only.\n" +
+		"To fix it, any of:\n" +
+		"  - unset HKR_TOKEN: the token chroma login keeps can do this\n" +
+		"  - set HKR_TOKEN to a token with write access, made at http://hkr.test/users/settings\n"
+	if b.String() != want {
+		t.Errorf("got %q, want %q", b.String(), want)
+	}
+
+	b.Reset()
+	Report(&b, false, &Err{Code: Error, Kind: "forbidden", Err: errors.New("Only admins can."), Fixes: []Fix{{Do: "ask an admin of acme", By: ByPerson}}}, "chroma --help")
+	if want := "error: Only admins can.\nask an admin of acme\n"; b.String() != want {
+		t.Errorf("got %q, want %q", b.String(), want)
+	}
+}
+
+// Under --json the hint and the fixes are there too, with who can do
+// each, so an agent can act on its own ones and ask for the rest.
+func TestReportJSONCarriesHintAndFixes(t *testing.T) {
+	var b bytes.Buffer
+	Report(&b, true, &Err{Code: Auth, Kind: "read_only", Hint: "HKR_TOKEN only sees acme.", Err: errors.New("read-only"), Fixes: []Fix{
+		{Do: "unset HKR_TOKEN", By: ByAgent},
+		{Do: "run chroma login", Run: "chroma login", By: ByPerson},
+	}}, "chroma --help")
+	want := `{"error":{"code":"read_only","fixes":[{"do":"unset HKR_TOKEN","by":"agent"},{"do":"run chroma login","run":"chroma login","by":"person"}],"hint":"HKR_TOKEN only sees acme.","message":"read-only"}}` + "\n"
+	if b.String() != want {
+		t.Errorf("got %s, want %s", b.String(), want)
 	}
 }

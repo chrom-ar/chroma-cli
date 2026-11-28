@@ -29,4 +29,4 @@ fake-hkr finding.accept.read_only
 env HKR_TOKEN=hkrp_test_token_read
 exits 3 chroma hkr findings accept FndHigh7Kq2X --reason Fine
 stderr '^error: This token is read-only\.$'
-stderr 'create one with write access'
+stderr '^  - set HKR_TOKEN to a token with write access, made at http://127\.0\.0\.1:\d+/users/settings$'

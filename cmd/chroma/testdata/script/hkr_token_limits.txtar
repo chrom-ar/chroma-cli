@@ -1,0 +1,35 @@
+# A refusal the token's limits caused lists every way past them, and who
+# can take each: an agent takes its own, and asks the person the rest.
+
+# HKR_TOKEN is read-only, and nobody signed in: a token from the settings
+# page, or a new approval.
+fake-hkr finding.accept.read_only
+env HKR_TOKEN=hkrp_test_token_read
+env HKR_ORG=acme
+exits 3 chroma hkr findings accept FndHigh7Kq2X --reason Fine
+stderr '^error: This token is read-only\.$'
+stderr '^It''s the token in HKR_TOKEN\.$'
+stderr '^To fix it, any of:$'
+stderr '^  - set HKR_TOKEN to a token with write access, made at http://127\.0\.0\.1:\d+/users/settings$'
+stderr '^  - run chroma login, which the person approves with "Read only" off; then unset HKR_TOKEN$'
+! stderr 'unset HKR_TOKEN:'
+
+# The same under --json, with who can take each fix.
+exits 3 chroma hkr findings accept FndHigh7Kq2X --reason Fine --json
+stderr '"code":"read_only"'
+stderr '"hint":"It''s the token in HKR_TOKEN\."'
+stderr '\{"do":"set HKR_TOKEN to a token with write access, made at http://127\.0\.0\.1:\d+/users/settings","url":"http://127\.0\.0\.1:\d+/users/settings","by":"person"\}'
+stderr '\{"do":"run chroma login, which the person approves with \\"Read only\\" off; then unset HKR_TOKEN","run":"chroma login","by":"person"\}'
+! stdout .
+
+# Signed in as well, with a token that can write: unsetting HKR_TOKEN is
+# the fix an agent takes alone, and it comes first.
+fake-auth -on hkr -access hkr=eyJ_auth_access_token ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-hkr -issuer $AUTH_URL chroma_auth.ok login.exchange.ok me.ok finding.accept.read_only
+exits 0 chroma login hkr
+exits 3 chroma hkr findings accept FndHigh7Kq2X --reason Fine
+stderr '^To fix it, any of:\n  - unset HKR_TOKEN: the token chroma login keeps can do this\n'
+exits 3 chroma hkr findings accept FndHigh7Kq2X --reason Fine --json
+stderr '\{"do":"unset HKR_TOKEN: the token chroma login keeps can do this","by":"agent"\}'
+! stderr 'hkrp_|eyJ_'

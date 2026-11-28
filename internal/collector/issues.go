@@ -439,7 +439,7 @@ func (a *app) patchEach(ctx context.Context, refs []string, body map[string]any,
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			a.reportError(fmt.Errorf("%s: %w", render.Safe(ref), err))
+			a.reportError(ctx, fmt.Errorf("%s: %w", render.Safe(ref), err))
 			c := exitCode(err)
 			switch {
 			case c == exit.Auth:

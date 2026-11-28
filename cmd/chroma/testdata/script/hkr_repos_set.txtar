@@ -29,4 +29,6 @@ stderr 'nothing to change'
 fake-hkr repo.update.setup_scope
 env HKR_TOKEN=hkrp_test_token_laptop
 exits 3 chroma hkr repos set RepWeb7Kq2Xp --fix-level high --yes
-stderr '^this token can''t change setup: run chroma login and keep Setup changes on$'
+stderr '^It''s the token in HKR_TOKEN\.$'
+stderr '^  - set HKR_TOKEN to a token made with Setup changes on, made at http://127\.0\.0\.1:\d+/users/settings$'
+stderr '^  - run chroma login, which the person approves with "Read only" off and "Setup changes" on; then unset HKR_TOKEN$'

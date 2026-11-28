@@ -2,6 +2,21 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- When a token's own limits stop a command (it's read-only, it was made
+  without setup changes, or it only sees another organization), chroma
+  says so and lists every way past them: a new approval with the right
+  toggles, a token from the product's settings page, or, when the token
+  comes from `HKR_TOKEN` or `COLLECTOR_TOKEN` and the one `chroma login`
+  keeps can do it, unsetting the variable.
+- A token narrowed to another organization now exits 3, like a
+  read-only one, instead of 1 with a bare "not found".
+- `--json` errors carry the hint, and `fixes`: each with what to do and
+  whether an agent can take it alone (`"by": "agent"`) or only the person
+  can (`"by": "person"`), with the command or page it involves.
+  `chroma hkr guide` tells agents how to use them.
+
 ## 0.2.0
 
 `chroma` replaces the `hkr` CLI too.

@@ -18,7 +18,7 @@ stderr '^run: chroma login$'
 
 # Under --json, the error is one JSON object on stderr.
 exits 3 chroma whoami --json
-stderr '^\{"error":\{"code":"unauthorized","message":"Esta credencial'
+stderr '^\{"error":\{"code":"unauthorized","hint":"run: chroma login","message":"Esta credencial'
 ! stdout .
 
 # --lang must be en or es.
