@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.4.0
 
 - `chroma login --agent` asks for an agent's token: the approval asks "Is
   this for an agent?" with Yes pre-selected, and the person can change
