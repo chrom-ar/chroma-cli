@@ -16,6 +16,7 @@
       ],
       "token": {
         "access": "read",
+        "agent": false,
         "name": "ci",
         "organization": "acme",
         "setup": false

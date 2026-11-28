@@ -1,0 +1,22 @@
+# An agent's token (HKr's token.agent): chroma writes its help for the
+# agent using it.
+
+# Signing in: the guide comes first.
+fake-auth -on hkr -access hkr=eyJ_auth_access_token ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-hkr -issuer $AUTH_URL chroma_auth.ok login.exchange.ok me.agent finding.accept.read_only
+exits 0 chroma login hkr --agent
+stdout '\(token "agent", write access, for an agent\)\.$'
+stderr '^Next: chroma hkr guide$'
+exits 0 chroma whoami hkr
+stdout '^Token "agent": write access, for an agent'
+
+# A refusal: the person's fixes are worded for the agent to ask, and a
+# new approval asks for an agent's token again.
+env HKR_ORG=acme
+exits 3 chroma hkr findings accept FndHigh7Kq2X --reason Fine
+stderr '^  - ask the person to: run chroma login --agent, which the person approves with "Read only" off$'
+exits 3 chroma hkr findings accept FndHigh7Kq2X --reason Fine --json
+stderr '"agent":true'
+stderr '"run":"chroma login --agent"'
+! stderr 'hkrp_|eyJ_'

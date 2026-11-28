@@ -22,6 +22,7 @@
       ],
       "token": {
         "access": "write",
+        "agent": false,
         "name": "laptop",
         "organization": null,
         "setup": false
