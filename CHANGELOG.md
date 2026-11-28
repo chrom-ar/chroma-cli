@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.3.0
 
 - When a token's own limits stop a command (it's read-only, it was made
   without setup changes, or it only sees another organization), chroma
