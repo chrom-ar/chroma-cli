@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/login/exchange",
+    "body": {
+      "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+      "subject_token": "eyJ_auth_access_token",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:access_token"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "access_token": "hkrp_test_token_exchange",
+      "issued_token_type": "urn:ietf:params:oauth:token-type:access_token",
+      "token": "hkrp_test_token_exchange",
+      "token_type": "Bearer",
+      "user": {
+        "email": "ada@example.com",
+        "id": "UsrAda7Kq2Xp",
+        "last_name": "Lovelace",
+        "name": "Ada"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomShop7Kq2X/scans"
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "public_body_unauthorized",
+        "message": "This organization is a public body: scans start once Chroma Labs approves its authorization (clause 11.3). An admin uploads it in the web app."
+      }
+    }
+  }
+}

@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/chrom-ar/chroma-cli/internal/channel"
+	"github.com/chrom-ar/chroma-cli/internal/channel/channeltest"
 	"github.com/chrom-ar/chroma-cli/internal/collector/api"
-	"github.com/chrom-ar/chroma-cli/internal/collector/channel"
-	"github.com/chrom-ar/chroma-cli/internal/collector/channel/channeltest"
 	"github.com/chrom-ar/chroma-cli/internal/collector/follow"
 )
 
@@ -155,14 +155,14 @@ func noLeaks(t *testing.T) {
 }
 
 // dialer dials url with the test's own HTTP client.
-func dialer(t *testing.T, url string) func(context.Context, func(channel.Records)) (*channel.Conn, error) {
+func dialer(t *testing.T, url string) func(context.Context, func(channel.Push)) (*channel.Conn, error) {
 	t.Helper()
 	tr := &http.Transport{}
 	t.Cleanup(tr.CloseIdleConnections)
-	return func(ctx context.Context, onRecords func(channel.Records)) (*channel.Conn, error) {
+	return func(ctx context.Context, onPush func(channel.Push)) (*channel.Conn, error) {
 		return channel.Dial(ctx, channel.Options{
 			URL: url, Token: token, HTTPClient: &http.Client{Transport: tr},
-			ConnectTimeout: wait, JoinTimeout: wait, OnRecords: onRecords,
+			ConnectTimeout: wait, JoinTimeout: wait, OnPush: onPush,
 		})
 	}
 }
@@ -557,7 +557,7 @@ func TestStopWhileConnecting(t *testing.T) {
 	noLeaks(t)
 	dialing := make(chan struct{})
 	r := start(t, "http://127.0.0.1:1", pages(page{}), func(o *follow.Options) {
-		o.Dial = func(ctx context.Context, _ func(channel.Records)) (*channel.Conn, error) {
+		o.Dial = func(ctx context.Context, _ func(channel.Push)) (*channel.Conn, error) {
 			close(dialing)
 			<-ctx.Done()
 			return nil, ctx.Err()
@@ -647,8 +647,9 @@ func TestOnceOpenedRetriesForeverWithCappedBackoff(t *testing.T) {
 	var mu sync.Mutex
 	dials := 0
 	real := dialer(t, srv.URL)
-	r := start(t, srv.URL, pages(page{}), func(o *follow.Options) {
-		o.Dial = func(ctx context.Context, on func(channel.Records)) (*channel.Conn, error) {
+	f := pages(page{})
+	r := start(t, srv.URL, f, func(o *follow.Options) {
+		o.Dial = func(ctx context.Context, on func(channel.Push)) (*channel.Conn, error) {
 			mu.Lock()
 			dials++
 			first := dials == 1
@@ -660,6 +661,9 @@ func TestOnceOpenedRetriesForeverWithCappedBackoff(t *testing.T) {
 		}
 	})
 	waitJoins(t, srv, 1)
+	// The backlog is read only once the join's reply has arrived: dropping
+	// before that would be a socket that never opened.
+	eventually(t, "the backlog", func() bool { return len(f.Calls()) == 1 })
 	srv.Drop()
 	eventually(t, "8 backoffs", func() bool { return len(r.Retries()) >= 8 })
 	if err := r.stop(time.Second); !errors.Is(err, context.Canceled) {

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,6 +20,7 @@ import (
 
 	"github.com/chrom-ar/chroma-cli/internal/auth/authtest"
 	"github.com/chrom-ar/chroma-cli/internal/collector/api/apitest"
+	hkrtest "github.com/chrom-ar/chroma-cli/internal/hkr/api/apitest"
 )
 
 // TestMain makes the test binary also act as chroma for the scripts.
@@ -58,12 +61,16 @@ func TestScripts(t *testing.T) {
 			env.Setenv("HOME", filepath.Join(env.WorkDir, "home"))
 			env.Setenv("XDG_CONFIG_HOME", "")
 			env.Setenv("CHROMA_NO_UPDATE_NOTIFIER", "1")
+			// Never a real product: a script that wants one starts its fake.
+			env.Setenv("COLLECTOR_URL", "http://127.0.0.1:1")
+			env.Setenv("HKR_URL", "http://127.0.0.1:1")
 			return nil
 		},
 		Cmds: map[string]func(ts *testscript.TestScript, neg bool, args []string){
 			"exits":          exits,
 			"fake-collector": fakeCollector,
 			"fake-auth":      fakeAuth,
+			"fake-hkr":       fakeHKr,
 			"fixture-body":   fixtureBody,
 		},
 	})
@@ -139,15 +146,61 @@ func fakeCollector(ts *testscript.TestScript, neg bool, args []string) {
 	ts.Defer(st.cleanup)
 }
 
+// fakeHKr starts a fake HKr answering with the named fixtures and points
+// HKR_URL at it ($HKR in scripts):
+//
+//	fake-hkr -issuer $AUTH_URL chroma_auth.ok login.exchange.ok me.ok
+//
+// -issuer names the auth that the discovery fixture's issuer
+// (https://auth.chrom.ar, as HKr records it) becomes. -storage <file>
+// also starts the storage evidence downloads redirect to, answering with
+// that file, and fails the script if a token reaches it.
+func fakeHKr(ts *testscript.TestScript, neg bool, args []string) {
+	issuer, storage := "", ""
+	for len(args) >= 2 && (args[0] == "-issuer" || args[0] == "-storage") {
+		if args[0] == "-issuer" {
+			issuer = args[1]
+		} else {
+			storage = args[1]
+		}
+		args = args[2:]
+	}
+	if neg || len(args) == 0 {
+		ts.Fatalf("usage: fake-hkr [-issuer <url>] [-storage <file>] <fixture>...")
+	}
+	st := &scriptT{ts: ts}
+	srv := hkrtest.NewServer(st, args...)
+	if issuer != "" {
+		srv.RewriteOrigin("https://auth.chrom.ar", issuer)
+	}
+	if storage != "" {
+		body := []byte(ts.ReadFile(storage))
+		files := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") != "" {
+				st.Errorf("storage: the token was sent to it")
+				w.WriteHeader(http.StatusForbidden)
+				return
+			}
+			_, _ = w.Write(body)
+		}))
+		ts.Defer(files.Close)
+		srv.RewriteOrigin(hkrtest.StorageOrigin, files.URL)
+	}
+	ts.Setenv("HKR_URL", srv.URL)
+	ts.Setenv("HKR", srv.URL)
+	ts.Defer(st.cleanup)
+}
+
 // fakeAuth starts a fake auth.chrom.ar and sets $AUTH_URL:
 //
 //	fake-auth -on collector -access auth_access_token_test authorization_pending ok
 //
-// -on names a product the approved organization has on; the rest are
-// the device poll outcomes, in order (authtest.Options).
+// -on names a product the approved organization has on; -access the
+// access token auth issues, for every product or for the one named; the
+// rest are the device poll outcomes, in order (authtest.Options).
 func fakeAuth(ts *testscript.TestScript, neg bool, args []string) {
 	if neg {
-		ts.Fatalf("usage: fake-auth [-on <product>]... [-access <token>] <poll outcome>...")
+		ts.Fatalf("usage: fake-auth [-on <product>]... [-access [<product>=]<token>]... <poll outcome>...")
 	}
 	var opts authtest.Options
 	for len(args) >= 2 && strings.HasPrefix(args[0], "-") {
@@ -155,7 +208,14 @@ func fakeAuth(ts *testscript.TestScript, neg bool, args []string) {
 		case "-on":
 			opts.Resources = append(opts.Resources, args[1])
 		case "-access":
-			opts.AccessToken = args[1]
+			if product, tok, ok := strings.Cut(args[1], "="); ok {
+				if opts.AccessTokens == nil {
+					opts.AccessTokens = map[string]string{}
+				}
+				opts.AccessTokens[product] = tok
+			} else {
+				opts.AccessToken = args[1]
+			}
 		default:
 			ts.Fatalf("fake-auth: unknown flag %s", args[0])
 		}

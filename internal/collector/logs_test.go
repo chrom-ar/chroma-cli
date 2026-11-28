@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/chrom-ar/chroma-cli/internal/collector/channel/channeltest"
+	"github.com/chrom-ar/chroma-cli/internal/channel/channeltest"
 	"github.com/chrom-ar/chroma-cli/internal/exit"
 )
 

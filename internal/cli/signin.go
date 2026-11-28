@@ -15,27 +15,28 @@ import (
 	"github.com/chrom-ar/chroma-cli/internal/collector"
 	"github.com/chrom-ar/chroma-cli/internal/core"
 	"github.com/chrom-ar/chroma-cli/internal/exit"
+	"github.com/chrom-ar/chroma-cli/internal/hkr"
 	"github.com/chrom-ar/chroma-cli/internal/render"
 )
 
 // products are the products chroma knows, in the order it signs in.
-func products() []core.Product { return []core.Product{collector.Product{}} }
+func products() []core.Product { return []core.Product{collector.Product{}, hkr.Product{}} }
 
 // chosen are the products named in args, or all of them. With url set,
 // exactly one must be named.
-func chosen(cmd string, args []string, url string) ([]core.Product, error) {
+func (r *root) chosen(cmd string, args []string, url string) ([]core.Product, error) {
 	if len(args) == 0 {
 		if url != "" {
 			return nil, exit.UsageErr(fmt.Errorf("--url needs a product: chroma %s collector --url <url>", cmd))
 		}
-		return products(), nil
+		return r.products, nil
 	}
-	for _, p := range products() {
+	for _, p := range r.products {
 		if p.Name() == args[0] {
 			return []core.Product{p}, nil
 		}
 	}
-	all := products()
+	all := r.products
 	names := make([]string, len(all))
 	for i, p := range all {
 		names[i] = p.Name()
@@ -68,7 +69,7 @@ func (r *root) loginCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			rt := r.rt
-			chosen, err := chosen("login", args, productURL)
+			chosen, err := r.chosen("login", args, productURL)
 			if err != nil {
 				return err
 			}
@@ -92,26 +93,32 @@ func (r *root) loginCmd() *cobra.Command {
 				}
 				rt.Out("Signed in to Chroma at %s.", issuer)
 			}
+			fails, worked := failures{r: r}, 0
 			for _, p := range chosen {
 				u, err := p.URL(rt, productURL)
-				if err != nil {
-					return err
+				var account core.Account
+				if err == nil {
+					_, account, err = rt.Issue(ctx, p, u)
 				}
-				_, account, err := rt.Issue(ctx, p, u)
 				if errors.Is(err, auth.ErrNotForProduct) && len(args) == 0 {
 					rt.Progress("%s isn't on for the organization you approved; skipped.", p.Title())
 					continue
 				}
 				if err != nil {
-					return err
+					fails.add(p, err)
+					continue
 				}
+				worked++
 				rt.Out("Signed in to %s at %s as %s (token %q, %s).", p.Title(), u,
 					render.Safe(account.Email), render.Safe(account.TokenName), account.Access)
 				for _, step := range account.Next {
 					rt.Progress("%s", step)
 				}
 			}
-			return nil
+			if err := fails.alone(worked); err != nil {
+				return err
+			}
+			return fails.report()
 		},
 	}
 	c.Flags().StringVar(&productURL, "url", "", "the product's URL (with a product; default: its environment, the last sign-in)")
@@ -156,19 +163,22 @@ func (r *root) logoutCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			rt := r.rt
-			chosen, err := chosen("logout", args, productURL)
+			chosen, err := r.chosen("logout", args, productURL)
 			if err != nil {
 				return err
 			}
+			fails := failures{r: r}
 			for _, p := range chosen {
 				urls, err := r.signedInURLs(p, productURL)
 				if err != nil {
-					return err
+					fails.add(p, err)
+					continue
 				}
 				for _, u := range urls {
 					forgot, err := rt.ForgetProduct(ctx, p, u)
 					if err != nil {
-						return err
+						fails.add(p, err)
+						continue
 					}
 					if forgot {
 						rt.Out("Signed out of %s at %s.", p.Title(), u)
@@ -179,7 +189,10 @@ func (r *root) logoutCmd() *cobra.Command {
 				}
 			}
 			if len(args) > 0 {
-				return nil
+				if err := fails.alone(0); err != nil {
+					return err
+				}
+				return fails.report()
 			}
 			issuer, err := rt.Issuer()
 			if err != nil {
@@ -194,7 +207,7 @@ func (r *root) logoutCmd() *cobra.Command {
 			} else {
 				rt.Out("Not signed in to Chroma at %s.", issuer)
 			}
-			return nil
+			return fails.report()
 		},
 	}
 	c.Flags().StringVar(&productURL, "url", "", "the product's URL (with a product)")
@@ -212,34 +225,47 @@ func (r *root) whoamiCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
 			rt := r.rt
-			chosen, err := chosen("whoami", args, productURL)
+			chosen, err := r.chosen("whoami", args, productURL)
 			if err != nil {
 				return err
 			}
 			raw := map[string]json.RawMessage{}
 			var text bytes.Buffer
 			var signedOut error
+			fails, shown := failures{r: r}, 0
 			for _, p := range chosen {
 				u, err := p.URL(rt, productURL)
-				if err != nil {
-					return err
+				var account core.Account
+				if err == nil {
+					account, err = r.account(ctx, p, u)
 				}
-				account, err := r.account(ctx, p, u)
-				if errors.Is(err, core.ErrNotSignedIn) {
+				if errors.Is(err, core.ErrNotSignedIn) || errors.Is(err, core.ErrUnknownURL) {
 					raw[p.Name()] = json.RawMessage("null")
-					signedOut = &exit.Err{Code: exit.Auth, Kind: "unauthorized", Err: notSignedIn{u},
-						Hint: fmt.Sprintf("run: chroma login (or set %s)", p.TokenEnv())}
+					if signedOut == nil {
+						signedOut = signedOutErr(err, p, u)
+					}
 					continue
 				}
+				if errors.Is(err, auth.ErrNotForProduct) && len(args) == 0 {
+					continue
+				}
+				if err == nil {
+					if shown > 0 {
+						text.WriteByte('\n')
+					}
+					err = account.Show(&text)
+				}
 				if err != nil {
-					return err
+					fails.add(p, err)
+					continue
 				}
 				raw[p.Name()] = account.Raw
-				if err := account.Show(&text); err != nil {
-					return err
-				}
+				shown++
 			}
-			if signedOut != nil && text.Len() == 0 {
+			if err := fails.alone(shown); err != nil {
+				return err
+			}
+			if signedOut != nil && shown == 0 && len(fails.errs) == 0 {
 				return signedOut
 			}
 			if rt.Flags.JSON {
@@ -247,10 +273,15 @@ func (r *root) whoamiCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				return render.JSON(rt.Env.Stdout, b)
+				if err := render.JSON(rt.Env.Stdout, b); err != nil {
+					return err
+				}
+				return fails.report()
 			}
-			_, err = rt.Env.Stdout.Write(text.Bytes())
-			return err
+			if _, err := rt.Env.Stdout.Write(text.Bytes()); err != nil {
+				return err
+			}
+			return fails.report()
 		},
 	}
 	c.Flags().StringVar(&productURL, "url", "", "the product's URL (with a product)")
@@ -292,3 +323,53 @@ func (r *root) signedInURLs(p core.Product, given string) ([]string, error) {
 type notSignedIn struct{ url string }
 
 func (e notSignedIn) Error() string { return fmt.Sprintf("not signed in to %s.", e.url) }
+
+// failures lets one product fail without stopping the others.
+type failures struct {
+	r    *root
+	errs []error
+}
+
+func (f *failures) add(p core.Product, err error) {
+	f.errs = append(f.errs, fmt.Errorf("%s: %w", p.Title(), err))
+}
+
+// alone is the one failure, as is, when no product worked: then it's as
+// if that product were the only one, with its own exit code and hint.
+func (f *failures) alone(worked int) error {
+	if worked == 0 && len(f.errs) == 1 {
+		return errors.Unwrap(f.errs[0])
+	}
+	return nil
+}
+
+// report warns of each failure, with its hint, and fails the command if
+// there was any: the others went through, so it's not an error of the
+// whole command. Under --json each is an error object, as scripts expect.
+func (f *failures) report() error {
+	if len(f.errs) == 0 {
+		return nil
+	}
+	rt := f.r.rt
+	for _, err := range f.errs {
+		if rt.Flags.JSON {
+			exit.Report(rt.Env.Stderr, true, err, "chroma --help")
+			continue
+		}
+		rt.Warn("%s", render.Safe(err.Error()))
+		if e := new(exit.Err); errors.As(err, &e) && e.Hint != "" {
+			fmt.Fprintln(rt.Env.Stderr, e.Hint)
+		}
+	}
+	return exit.Silent(exit.Error)
+}
+
+// signedOutErr is why p at url has no account: err when it says so
+// itself (a URL never signed in to), else that there's no sign-in.
+func signedOutErr(err error, p core.Product, url string) error {
+	if errors.As(err, new(*exit.Err)) {
+		return err
+	}
+	return &exit.Err{Code: exit.Auth, Kind: "unauthorized", Err: notSignedIn{url},
+		Hint: fmt.Sprintf("run: chroma login (or set %s)", p.TokenEnv())}
+}

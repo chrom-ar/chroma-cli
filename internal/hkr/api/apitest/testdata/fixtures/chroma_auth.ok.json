@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/.well-known/chroma-auth"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "client_id": "hkr-cli",
+      "issuer": "https://auth.chrom.ar"
+    }
+  }
+}

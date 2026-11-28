@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -82,5 +83,15 @@ func TestReportSaysNothingWhenInterruptedOrSilent(t *testing.T) {
 		if b.Len() != 0 {
 			t.Errorf("Report(%v) wrote %q", err, b.String())
 		}
+	}
+}
+
+// A URL the server gave (where to accept terms, say) is in the JSON
+// error, so an agent can show it without parsing the message.
+func TestReportJSONCarriesURL(t *testing.T) {
+	var b strings.Builder
+	Report(&b, true, &Err{Code: Auth, Kind: "terms_not_accepted", URL: "https://hkr.test/terms", Err: errors.New("terms")}, "chroma --help")
+	if !strings.Contains(b.String(), `"url":"https://hkr.test/terms"`) {
+		t.Errorf("JSON error = %s, want the url", b.String())
 	}
 }

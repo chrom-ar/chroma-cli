@@ -1,0 +1,39 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/repos/RepWeb7Kq2Xp/reviews"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "branch": "main",
+          "comments": 1,
+          "commit_sha": "a3f21c9d8e7b6a5f4c3d2e1b0a9f8e7d6c5b4a39",
+          "created_at": "2026-11-18T12:00:00Z",
+          "finished_at": "2026-11-18T12:00:00Z",
+          "headline": "Adds a search handler that builds SQL from the query string.",
+          "id": "RevPush7Kq2X",
+          "may_fix": [
+            {
+              "id": "FndSecu7Kq2X",
+              "ref": "F-01",
+              "severity": "medium",
+              "state": "open",
+              "title": "Session cookie without Secure"
+            }
+          ],
+          "pull_request_number": null,
+          "reason": null,
+          "repository_id": "RepWeb7Kq2Xp",
+          "started_at": "2026-11-18T12:00:00Z",
+          "status": "completed",
+          "summary": "One SQL injection in the search handler.",
+          "url": "http://hkr.test/code/RepWeb7Kq2Xp/reviews/RevPush7Kq2X"
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

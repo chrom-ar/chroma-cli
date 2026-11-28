@@ -1,0 +1,31 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/domains/DomShop7Kq2X/schedules"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "created_at": "2026-11-18T12:00:00Z",
+          "day_of_month": null,
+          "domain_id": "DomShop7Kq2X",
+          "id": "SchWeek7Kq2X",
+          "interval": 1,
+          "max_duration_seconds": null,
+          "max_spend_usd": "60.00",
+          "next_at": "2026-11-18T12:00:00Z",
+          "paused": false,
+          "period": "week",
+          "preset_key": null,
+          "time": "03:00",
+          "time_zone": "America/Argentina/Buenos_Aires",
+          "weekday": "mon",
+          "working_hours": []
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

@@ -13,7 +13,7 @@ import (
 // Help says chroma everywhere: every example is a command to copy, and
 // none names the old CLI or an environment Collector doesn't have.
 func TestEveryCommandHasChromaExample(t *testing.T) {
-	root := (&root{rt: core.NewRuntime(Env{})}).command()
+	root := (&root{rt: core.NewRuntime(Env{}), products: products()}).command()
 	var walk func(c *cobra.Command)
 	walk = func(c *cobra.Command) {
 		if c.Hidden || c.Name() == "help" || c.Name() == "completion" {

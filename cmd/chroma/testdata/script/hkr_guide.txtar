@@ -1,0 +1,10 @@
+# chroma hkr guide: how to set HKr up, for a person or their agent. Offline.
+exits 0 chroma hkr guide
+stdout '^# Setting HKr up$'
+stdout 'chroma hkr status --json'
+stdout '^chroma login  '
+! stdout '\-\-setup'
+! stderr .
+stdout 'an admin of the organization accepts them$'
+stdout '^  once, for everyone, at the URL it gives'
+! stdout 'ask the person to open'

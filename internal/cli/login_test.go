@@ -12,7 +12,9 @@ import (
 
 	"github.com/chrom-ar/chroma-cli/internal/auth"
 	"github.com/chrom-ar/chroma-cli/internal/auth/authtest"
+	"github.com/chrom-ar/chroma-cli/internal/collector"
 	"github.com/chrom-ar/chroma-cli/internal/collector/api/apitest"
+	"github.com/chrom-ar/chroma-cli/internal/core"
 	"github.com/chrom-ar/chroma-cli/internal/secret"
 )
 
@@ -23,6 +25,8 @@ type machine struct {
 	dir       string
 	issuer    *authtest.Issuer
 	collector *apitest.Server
+	// products are the ones this chroma knows: Collector alone, unless set.
+	products []core.Product
 }
 
 func newMachine(t *testing.T, opts authtest.Options, fixtures ...string) *machine {
@@ -59,15 +63,44 @@ func (m *machine) signedInOnly() {
 
 func (m *machine) run(ctx context.Context, sleep func(context.Context, time.Duration) error, args ...string) (code int, stderr string) {
 	var errs bytes.Buffer
-	vars := map[string]string{"CHROMA_AUTH_URL": m.issuer.URL(), "COLLECTOR_URL": m.collector.URL}
-	code = Run(ctx, args, Env{
+	vars := m.vars()
+	code = runWith(ctx, args, Env{
 		Stderr:    &errs,
 		Getenv:    func(k string) string { return vars[k] },
 		ConfigDir: m.dir,
 		Sleep:     sleep,
-	})
+	}, m.productList())
 	return code, errs.String()
 }
+
+// runOut is run, keeping stdout too.
+func (m *machine) runOut(ctx context.Context, args ...string) (code int, stdout, stderr string) {
+	var out, errs bytes.Buffer
+	vars := m.vars()
+	code = runWith(ctx, args, Env{
+		Stdout:    &out,
+		Stderr:    &errs,
+		Getenv:    func(k string) string { return vars[k] },
+		ConfigDir: m.dir,
+		Sleep:     instant,
+	}, m.productList())
+	return code, out.String(), errs.String()
+}
+
+func (m *machine) productList() []core.Product {
+	if m.products != nil {
+		return m.products
+	}
+	return []core.Product{collector.Product{}}
+}
+
+// vars is the environment: this machine's auth and Collector, and no
+// real HKr.
+func (m *machine) vars() map[string]string {
+	return map[string]string{"CHROMA_AUTH_URL": m.issuer.URL(), "COLLECTOR_URL": m.collector.URL, "HKR_URL": "http://127.0.0.1:1"}
+}
+
+func (m *machine) configPath() string { return filepath.Join(m.dir, "chroma", "config.json") }
 
 func instant(ctx context.Context, _ time.Duration) error { return ctx.Err() }
 

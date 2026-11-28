@@ -26,8 +26,12 @@ type Build = core.Build
 // Run executes the command line args (without the program name) and
 // returns the process exit code.
 func Run(ctx context.Context, args []string, env Env) int {
+	return runWith(ctx, args, env, products())
+}
+
+func runWith(ctx context.Context, args []string, env Env, products []core.Product) int {
 	rt := core.NewRuntime(env)
-	r := &root{rt: rt}
+	r := &root{rt: rt, products: products}
 	code := core.Execute(ctx, r.command(), args, rt)
 	r.updateNotice(ctx)
 	return code
@@ -40,10 +44,12 @@ agents and CI.
 Output is for people by default; --json prints the product's JSON as is.
 
 Exit codes: 0 done, 1 refused or failed, 2 wrong usage, 3 not signed
-in, a revoked token, or a read-only token asked to change something.`
+in, a revoked token, or a read-only token asked to change something;
+chroma hkr scans follow adds 4.`
 
 type root struct {
-	rt *core.Runtime
+	rt       *core.Runtime
+	products []core.Product // In the order chroma signs in.
 	// noNotice: the command said whether there's a newer chroma already.
 	noNotice bool
 }
@@ -56,7 +62,8 @@ func (r *root) command() *cobra.Command {
 		Long:  long,
 		Example: "  chroma login\n" +
 			"  chroma collector issues list --env prod\n" +
-			"  chroma collector logs --request F3xAbCdEfGh --markdown",
+			"  chroma collector logs --request F3xAbCdEfGh --markdown\n" +
+			"  chroma hkr findings list --severity high",
 		Version: fmt.Sprintf("%s (commit %s, built %s)",
 			rt.Env.Build.Version, rt.Env.Build.Commit, rt.Env.Build.Date),
 		SilenceErrors: true,
@@ -99,7 +106,7 @@ func (r *root) command() *cobra.Command {
 		}
 	}
 	add("start", r.loginCmd(), r.logoutCmd(), r.whoamiCmd())
-	for _, p := range products() {
+	for _, p := range r.products {
 		add("products", p.Command(rt))
 	}
 	add("more", r.versionCmd())

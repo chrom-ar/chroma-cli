@@ -1,0 +1,19 @@
+# HKR_TOKEN beats any sign-in, for HKr's commands and whoami.
+fake-hkr findings.list.ok me.ok
+env HKR_TOKEN=hkrp_test_env
+exits 0 chroma hkr findings list --org acme
+stdout '^FndHigh7Kq2X +high'
+exits 0 chroma whoami hkr
+stdout '^Token "laptop" from HKR_TOKEN: write access$'
+! stdout hkrp_test_env
+! stderr hkrp_test_env
+
+# Signed in as well: login and logout say HKR_TOKEN still wins.
+fake-auth -on hkr -access hkr=eyJ_auth_access_token ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-hkr -issuer $AUTH_URL chroma_auth.ok login.exchange.ok me.ok me.token.delete.ok
+exits 0 chroma login hkr
+stderr 'HKR_TOKEN overrides the stored token for every command\.'
+exits 0 chroma logout hkr
+stderr 'HKR_TOKEN is still set: unset it to stop using that token\.'
+! stderr hkrp_test_env

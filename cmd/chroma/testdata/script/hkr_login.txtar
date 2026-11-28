@@ -1,0 +1,23 @@
+# chroma login signs in to HKr too when the organization has it on: one
+# approval, HKr's own token, its account line and next step. Collector,
+# off for this organization, is skipped without a word to it.
+fake-auth -on hkr -access hkr=eyJ_auth_access_token ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-hkr -issuer $AUTH_URL chroma_auth.ok login.exchange.ok me.ok
+exits 0 chroma login
+stdout '^Signed in to HKr at http://127\.0\.0\.1:\d+ as ada@example.com \(token "laptop", write access\)\.$'
+stderr '^Collector isn''t on for the organization you approved; skipped\.$'
+stderr '^You''re in 2 organizations\. Pick one: chroma hkr use <org>$'
+! stdout 'hkrp_|eyJ_'
+! stderr 'hkrp_|eyJ_'
+grep '"hkrp_test_token_exchange"' config/chroma/tokens.json
+grep '"hkr": \{' config/chroma/config.json
+
+# whoami shows HKr; Collector, never signed in to here, is null.
+exits 0 chroma whoami
+stdout '^ada@example.com \(Ada Lovelace\) on HKr at http://127\.0\.0\.1:\d+$'
+stdout '^Token "laptop": write access$'
+stdout '^acme  +Acme  +admin$'
+exits 0 chroma whoami --json
+stdout '"hkr": \{'
+stdout '"collector": null'

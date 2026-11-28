@@ -1,0 +1,203 @@
+package hkr
+
+import (
+	"context"
+	"errors"
+	"net/http"
+
+	"github.com/spf13/cobra"
+
+	"github.com/chrom-ar/chroma-cli/internal/auth"
+	"github.com/chrom-ar/chroma-cli/internal/channel"
+	"github.com/chrom-ar/chroma-cli/internal/exit"
+	"github.com/chrom-ar/chroma-cli/internal/hkr/api"
+	"github.com/chrom-ar/chroma-cli/internal/hkr/follow"
+	"github.com/chrom-ar/chroma-cli/internal/hkr/target"
+)
+
+// Exit codes. They are a public contract: scripts and agents branch on
+// them. HKr adds one to chroma's.
+const (
+	ExitOK    = exit.OK
+	ExitError = exit.Error
+	ExitUsage = exit.Usage
+	ExitAuth  = exit.Auth
+	ExitScan  = 4 // scans follow: the scan failed or was cancelled, or --fail-on matched.
+)
+
+// usageError marks an error caused by how the command was invoked.
+type usageError struct{ err error }
+
+func (e usageError) Error() string { return e.err.Error() }
+func (e usageError) Unwrap() error { return e.err }
+
+// authError marks an error that means the token can't be used: exit 3.
+type authError struct{ err error }
+
+func (e authError) Error() string { return e.err.Error() }
+func (e authError) Unwrap() error { return e.err }
+
+// classify picks the exit code and the JSON error code for err.
+func classify(err error) (int, string) {
+	var ee *exit.Err
+	if errors.As(err, &ee) {
+		return ee.Code, ee.Kind
+	}
+	if code, kind := exit.Classify(err); kind == "" {
+		return code, kind // Nothing, or reported already.
+	}
+	var (
+		ue     usageError
+		ae     authError
+		ns     notSignedIn
+		apiErr *api.Error
+	)
+	switch {
+	case errors.As(err, &ue), errors.Is(err, target.ErrAmbiguous), errors.Is(err, target.ErrBadRef):
+		return ExitUsage, "usage"
+	case termsNotAccepted(err):
+		return ExitAuth, "terms_not_accepted"
+	case errors.As(err, &ns), errors.Is(err, channel.ErrRevoked):
+		return ExitAuth, "unauthorized"
+	case errors.As(err, &ae):
+		return ExitAuth, "unauthorized"
+	case errors.Is(err, auth.ErrDenied):
+		return ExitAuth, "access_denied"
+	case errors.Is(err, auth.ErrExpired):
+		return ExitAuth, "expired_token"
+	case errors.As(err, &apiErr):
+		switch {
+		case apiErr.Status == http.StatusUnauthorized,
+			apiErr.Code == "read_only", apiErr.Code == "setup_scope", apiErr.Code == "access_denied", apiErr.Code == "expired_token":
+			return ExitAuth, apiErr.Code
+		case apiErr.Status == http.StatusBadRequest:
+			return ExitUsage, apiErr.Code
+		}
+		return ExitError, apiErr.Code
+	case errors.Is(err, context.Canceled):
+		return ExitError, "interrupted"
+	}
+	return ExitError, "error"
+}
+
+func exitCode(err error) int {
+	code, _ := classify(err)
+	return code
+}
+
+// termsNotAccepted is HKr refusing until its terms are accepted, which
+// happens in the web app: chroma never accepts for anyone.
+func termsNotAccepted(err error) bool {
+	var (
+		apiErr *api.Error
+		je     *channel.JoinError
+		lost   *follow.AccessLostError
+	)
+	const code = "terms_not_accepted"
+	return errors.As(err, &apiErr) && apiErr.Code == code ||
+		errors.As(err, &je) && je.Code == code ||
+		errors.As(err, &lost) && lost.Code == code
+}
+
+// hint is what to do next, when there's something to say.
+func (a *app) hint(err error) string {
+	var (
+		ns     notSignedIn
+		apiErr *api.Error
+	)
+	switch {
+	case termsNotAccepted(err):
+		// From terms 2.0 the organization accepts, once, through an admin.
+		if a.org != "" {
+			return "an admin of " + a.org + " accepts them in the web app; then run this again"
+		}
+		return "an admin of the organization accepts them in the web app; then run this again"
+	case errors.As(err, &ns):
+		return "run: chroma login (or set HKR_TOKEN)"
+	case errors.Is(err, api.ErrUnauthorized), errors.As(err, new(authError)):
+		return "run: chroma login"
+	case errors.As(err, &apiErr) && apiErr.Code == "setup_scope":
+		return "this token can't change setup: run chroma login and keep Setup changes on"
+	case errors.Is(err, api.ErrReadOnly):
+		return "this token is read-only; create one with write access, or run: chroma login"
+	case errors.Is(err, target.ErrAmbiguous):
+		return "or set a default for this HKr: chroma hkr use <org>"
+	case errors.As(err, &apiErr) && apiErr.Code == "insufficient_balance":
+		if a.session != nil {
+			return "add credit: " + a.session.url + "/organization/billing"
+		}
+		return "add credit in HKr, under Organization › Billing"
+	case errors.As(err, &apiErr) && apiErr.Code == "not_verified" && a.domainArg != "":
+		return "run: chroma hkr domains verify " + a.domainArg
+	case errors.As(err, &apiErr) && apiErr.Code == "not_attested" && a.domainArg != "":
+		return "run: chroma hkr domains attest " + a.domainArg + " --name '<your full name>'"
+	case errors.As(err, &apiErr) && apiErr.Code == "run_already_active" && a.domainArg != "":
+		return "see it: chroma hkr scans show " + a.domainArg
+	case errors.As(err, &apiErr) && apiErr.Code == "forbidden":
+		if a.org != "" {
+			return "ask an admin of " + a.org
+		}
+		return "ask an admin of the organization"
+	}
+	return ""
+}
+
+// toExit turns an HKr failure into what chroma reports: its exit code,
+// its JSON error code, the fields a validation error names, the page
+// HKr named, and what to do next.
+func (a *app) toExit(err error) error {
+	if errors.As(err, new(*exit.Err)) {
+		return err // Reported as chroma's core put it, hint and all.
+	}
+	code, kind := classify(err)
+	if kind == "" {
+		return err
+	}
+	e := &exit.Err{Code: code, Kind: kind, Hint: a.hint(err), Err: err}
+	var apiErr *api.Error
+	if errors.As(err, &apiErr) {
+		e.Fields, e.URL = apiErr.Fields, apiErr.URL
+	}
+	return e
+}
+
+// wrapErrors makes every command under c report through toExit.
+func wrapErrors(c *cobra.Command, a *app) {
+	if run := c.RunE; run != nil {
+		c.RunE = func(cmd *cobra.Command, args []string) error {
+			err := run(cmd, args)
+			if a.renewed(cmd.Context(), err) {
+				err = run(cmd, args)
+			}
+			return a.toExit(err)
+		}
+	}
+	if check := c.Args; check != nil {
+		c.Args = func(cmd *cobra.Command, args []string) error { return a.toExit(check(cmd, args)) }
+	}
+	for _, sub := range c.Commands() {
+		wrapErrors(sub, a)
+	}
+}
+
+// reportError reports err now, for commands that go on after one fails.
+func (a *app) reportError(err error) {
+	exit.Report(a.env.Stderr, a.rt.Flags.JSON, a.toExit(err), "chroma hkr --help")
+}
+
+// renewed replaces a kept token HKr refused (revoked in its settings)
+// with one from the sign-in, so the command can run again: only while
+// nothing it sent went through, since a command of several requests
+// (scans start --follow) would otherwise start a second scan.
+func (a *app) renewed(ctx context.Context, err error) bool {
+	if !errors.Is(err, api.ErrUnauthorized) || a.session == nil || a.session.fromEnv || a.renewing || a.writes.Done() {
+		return false
+	}
+	a.renewing = true
+	renewed, renewErr := a.rt.Renew(ctx, Product{}, a.session.url)
+	if renewErr != nil || !renewed {
+		return false
+	}
+	a.session = nil
+	return true
+}

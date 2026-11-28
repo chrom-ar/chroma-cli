@@ -20,6 +20,10 @@ import (
 // ErrNotSignedIn means there's no sign-in to get a product token from.
 var ErrNotSignedIn = errors.New("not signed in")
 
+// ErrUnknownURL is a product URL chroma never signed in to, so it gets
+// no token unasked.
+var ErrUnknownURL = errors.New("a URL never signed in to")
+
 // Issuer is the auth in use: --auth-url, CHROMA_AUTH_URL, the one last
 // signed in to, or auth.chrom.ar.
 func (rt *Runtime) Issuer() (string, error) {
@@ -208,7 +212,7 @@ func (rt *Runtime) productToken(ctx context.Context, p Product, url string) (sec
 	// signed in to before, or the default one, gets one unasked.
 	if url != p.DefaultURL() && !cfg.KnowsProductURL(p.Name(), url) {
 		return "", nil, &exit.Err{Code: exit.Auth, Kind: "unauthorized",
-			Err:  fmt.Errorf("chroma hasn't signed in to %s at %s", p.Title(), url),
+			Err:  unknownURL{p.Title(), url},
 			Hint: fmt.Sprintf("run: chroma login %s --url %s", p.Name(), url)}
 	}
 	tok, account, err := rt.issue(ctx, p, url, true)
@@ -265,14 +269,6 @@ func (rt *Runtime) issue(ctx context.Context, p Product, url string, reuse bool)
 	if err != nil {
 		return "", Account{}, err
 	}
-	trusted, err := auth.Discover(ctx, rt.authHTTP(), url)
-	if err != nil {
-		return "", Account{}, err
-	}
-	if trusted != e.Issuer {
-		return "", Account{}, fmt.Errorf("%s signs in through %s, not %s; refusing to send it a sign-in",
-			url, render.Safe(trusted), e.Issuer)
-	}
 	_, store, err := rt.Config()
 	if err != nil {
 		return "", Account{}, err
@@ -293,6 +289,11 @@ func (rt *Runtime) issue(ctx context.Context, p Product, url string, reuse bool)
 		}
 		access, err := rt.refresh(ctx, e, p.Name())
 		if err != nil {
+			return notOn(p, err)
+		}
+		// Only now: a product the organization doesn't have is told apart
+		// by auth, without a word to the product.
+		if err := rt.trusts(ctx, e, p, url); err != nil {
 			return err
 		}
 		if tok, err = p.Exchange(ctx, rt, url, access); err != nil {
@@ -408,4 +409,52 @@ func asExit(err error) error {
 		return &exit.Err{Code: exit.Auth, Kind: "sign_in_ended", Err: err}
 	}
 	return err
+}
+
+// trusts checks that the product at url signs in through this issuer,
+// before an access token is sent to it.
+func (rt *Runtime) trusts(ctx context.Context, e auth.Endpoints, p Product, url string) error {
+	trusted, err := auth.Discover(ctx, rt.authHTTP(), url)
+	if errors.Is(err, auth.ErrNoAuth) {
+		return &exit.Err{Code: exit.Error, Kind: "no_auth", Err: noAuth{url, e.Issuer},
+			Hint: fmt.Sprintf("until it does, set %s to a token from %s's settings", p.TokenEnv(), p.Title())}
+	}
+	if err != nil {
+		return err
+	}
+	if trusted != e.Issuer {
+		return fmt.Errorf("%s signs in through %s, not %s; refusing to send it a sign-in",
+			url, render.Safe(trusted), e.Issuer)
+	}
+	return nil
+}
+
+// unknownURL is a product never signed in to at url.
+type unknownURL struct{ title, url string }
+
+func (e unknownURL) Error() string {
+	return fmt.Sprintf("chroma hasn't signed in to %s at %s", e.title, e.url)
+}
+
+func (unknownURL) Is(target error) bool { return target == ErrUnknownURL }
+
+// noAuth is a product that doesn't sign in through this issuer yet: not
+// switched to auth, rather than too old for chroma.
+type noAuth struct{ url, issuer string }
+
+func (e noAuth) Error() string {
+	return fmt.Sprintf("%s doesn't sign in through %s yet", e.url, e.issuer)
+}
+
+func (noAuth) Is(target error) bool { return target == auth.ErrNoAuth }
+
+// notOn names p when the organization approved doesn't have it on, and
+// says how to get it; other errors pass as they are.
+func notOn(p Product, err error) error {
+	if !errors.Is(err, auth.ErrNotForProduct) {
+		return err
+	}
+	return &exit.Err{Code: exit.Error, Kind: "invalid_target",
+		Err:  fmt.Errorf("%s %w", p.Title(), auth.ErrNotForProduct),
+		Hint: fmt.Sprintf("run chroma login and approve an organization that has %s on", p.Title())}
 }

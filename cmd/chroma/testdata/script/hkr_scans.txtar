@@ -1,0 +1,47 @@
+# chroma hkr scans list and show: a domain's scans, by number.
+env HKR_TOKEN=hkrp_test_token_laptop
+env HKR_ORG=acme
+fake-hkr scans.list.ok scan.get.ok scan.get.latest scan.steps.ok scan.steps.next scan.get.not_found
+exits 0 chroma hkr scans list DomShop7Kq2X
+stdout '^SCAN  STATUS   PRESET      COST   STARTED            FINDINGS$'
+stdout '^1     running  first_look  \$0\.00  18 Nov 2026 12:00  0 new, 0 seen$'
+
+# show: the latest by default, with its timeline.
+exits 0 chroma hkr scans show DomShop7Kq2X
+stdout '^Scan 1 of DomShop7Kq2X: running$'
+stdout '^Limits    first_look, up to \$300\.00, no time limit$'
+stdout '^Cost      \$0\.00$'
+stdout '^Asked     Orders first\.$'
+stdout '^URL       http://127\.0\.0\.1:\d+/domains/DomShop7Kq2X/scans/1$'
+stdout '^TIMELINE$'
+stdout '^12:00  Mapped the orders API$'
+stdout '^12:00  Read another customer''s order$'
+
+exits 0 chroma hkr scans show DomShop7Kq2X 1 --json
+stdout '"number": 1'
+
+exits 1 chroma hkr scans show DomShop7Kq2X 9
+stderr 'That doesn''t exist'
+
+exits 2 chroma hkr scans show DomShop7Kq2X third
+stderr 'scan number "third": expected a number, like 3'
+
+fake-hkr scans.list.empty
+exits 0 chroma hkr scans list DomShop7Kq2X
+stdout '^No scans yet\. Start one: chroma hkr scans start DomShop7Kq2X$'
+
+# How a scan ended, and why one paused, in words.
+fake-hkr scan.get.released scan.steps.completed
+exits 0 chroma hkr scans show DomShop7Kq2X 2
+stdout '^Ended     Finished early: HKr stopped sending it back with budget left\.$'
+fake-hkr scan.get.no_progress scan.steps.ok scan.steps.next
+exits 0 chroma hkr scans show DomShop7Kq2X 1
+stdout '^Scan 1 of DomShop7Kq2X: paused \(no progress in 6 hours\)$'
+stdout '^Limits    until_critical, no spending ceiling, no time limit$'
+fake-hkr scan.get.window_closed scan.steps.completed
+exits 0 chroma hkr scans show DomShop7Kq2X 2
+stdout '^Ended     Finished at the end of its working hours\.$'
+! stdout '^Deadline'
+fake-hkr scan.get.running_window scan.steps.ok scan.steps.next
+exits 0 chroma hkr scans show DomShop7Kq2X 1
+stdout '^Deadline  18 Nov 2026 12:00, the end of its working hours$'

@@ -25,7 +25,8 @@ type app struct {
 	saved   *settings
 	// renewing: a refused token was replaced once already in this run.
 	renewing bool
-	org      string // Once known, for error hints.
+	writes   core.Writes // What this run changed, so it isn't run again after.
+	org      string      // Once known, for error hints.
 
 	fileRead bool // The project file, once looked for.
 	file     target.Given
@@ -91,7 +92,7 @@ func (a *app) newClient(url string, tok secret.Token, lang string) (*api.Client,
 		Token:      tok,
 		Lang:       lang,
 		UserAgent:  a.userAgent(),
-		HTTPClient: a.env.HTTPClient,
+		HTTPClient: a.writes.Client(a.env.HTTPClient),
 		Logger:     a.rt.Logger,
 		Sleep:      a.env.Sleep,
 	})

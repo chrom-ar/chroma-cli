@@ -28,6 +28,9 @@ type Options struct {
 	// AccessToken, when set, is every access token issued; otherwise
 	// they are at_test_<resource>_<n>.
 	AccessToken string
+	// AccessTokens, by resource, beat AccessToken: each product's fixtures
+	// expect their own.
+	AccessTokens map[string]string
 	// OnRefresh, when set, runs after a refresh token is rotated and
 	// before the answer is sent: where a client could lose the answer.
 	OnRefresh func()
@@ -261,6 +264,9 @@ func (is *Issuer) newRefresh() string {
 
 func (is *Issuer) newAccess(resource string) string {
 	is.accesses++
+	if tok, ok := is.opts.AccessTokens[resource]; ok {
+		return tok
+	}
 	if is.opts.AccessToken != "" {
 		return is.opts.AccessToken
 	}

@@ -79,7 +79,7 @@ func TestDiscover(t *testing.T) {
 func TestDiscoverOldServer(t *testing.T) {
 	srv := serve(t, 404, `{"error":"not_found"}`)
 	_, err := Discover(t.Context(), srv.Client(), srv.URL)
-	if !errors.Is(err, ErrNoAuth) || !strings.Contains(err.Error(), srv.URL+" is too old for chroma") {
+	if !errors.Is(err, ErrNoAuth) || !strings.Contains(err.Error(), srv.URL+": it doesn't sign in through auth yet") {
 		t.Errorf("err = %v, want ErrNoAuth naming the server", err)
 	}
 }

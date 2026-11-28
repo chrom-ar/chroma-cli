@@ -1,18 +1,22 @@
 # chroma
 
 Chroma from the terminal. Sign in once, then use each product under its
-own command: today that's [Collector](https://app.clt.chrom.ar) (issues,
-logs, projects, source maps). One static binary, for people, their coding
-agents and CI.
+own command: [Collector](https://app.clt.chrom.ar) (issues, logs,
+projects, source maps) and [HKr](https://app.hkr.chrom.ar) (findings in
+your domains and code, their evidence and fixes, and the scans that test
+them). One static binary, for people, their coding agents and CI.
 
 ```sh
 chroma login
 chroma collector issues list
 chroma collector issues show 2C7ZffP787kc --markdown > issue.md
+chroma hkr findings list --severity high
+chroma hkr findings show Fx7Kq2XpAb2m --markdown > finding.md
 ```
 
-> It replaces the `collector` CLI: `collector <command>` is now
-> `chroma collector <command>`, and signing in is `chroma login`.
+> It replaces the `collector` and `hkr` CLIs: `collector <command>` is
+> now `chroma collector <command>`, `hkr <command>` is
+> `chroma hkr <command>`, and signing in is `chroma login`.
 
 ## Install
 
@@ -61,35 +65,41 @@ chroma login
 
 It prints a one-time code and opens auth.chrom.ar in your browser
 (`--no-browser` skips that, e.g. over SSH). Check that the code matches,
-pick the organization and the access, approve, and this machine is signed
-in: once, for every product. chroma then gets each product's own token,
-skipping one the organization doesn't have on. A product command that
-finds no token gets one from the sign-in by itself.
+pick the organization and the access (and, for HKr, whether the token may
+make setup changes), approve, and this machine is signed in: once, for
+every product. chroma then gets each product's own token, skipping one
+the organization doesn't have on. A product command that finds no token
+gets one from the sign-in by itself. When one product fails, the others
+still sign in; chroma says which failed and exits 1.
 
 ```sh
 chroma whoami               # per product: who you are, the token's access, your organizations
 chroma login collector      # only Collector's token, from the sign-in you have
-chroma logout collector     # revoke and forget only Collector's token
+chroma logout hkr           # revoke and forget only HKr's token
 chroma logout               # revoke every token, and end the sign-in
 ```
 
-For a local Collector, `chroma login collector --url http://localhost:4020`;
-later commands use the Collector you last signed in to, until you pass
+For a local Collector, `chroma login collector --url http://localhost:4020`
+(HKr: `chroma login hkr --url http://localhost:4010`); later commands use
+the one you last signed in to, until you pass
 another `--url`. `--auth-url` (or `CHROMA_AUTH_URL`) signs in at another
 auth, for development.
 
 The sign-in and the tokens are kept in the system keychain (macOS
 Keychain, Windows Credential Manager, the Secret Service on Linux), or,
 where there's none, in a file only you can read. The sign-in lasts 30 days
-from its last use. Nothing from the `collector` CLI is carried over: sign
-in again.
+from its last use. Nothing from the `collector` or `hkr` CLIs is carried
+over: sign in again.
 
-In CI and for agents, skip `login`: create a token in Collector's user
+In CI and for agents, skip `login`: create a token in the product's user
 settings, under "Access tokens" (it can be limited to one organization and
-to read-only), and set it as `COLLECTOR_TOKEN`, with `COLLECTOR_URL` for a
-Collector other than app.clt.chrom.ar.
+to read-only), and set it as `COLLECTOR_TOKEN` or `HKR_TOKEN`, with
+`COLLECTOR_URL` or `HKR_URL` for one other than app.clt.chrom.ar or
+app.hkr.chrom.ar.
 
-## Projects and setup
+## Collector
+
+### Projects and setup
 
 ```sh
 chroma collector projects list
@@ -114,7 +124,7 @@ chroma collector projects edit web --name Storefront
 chroma collector projects mute web                 # its issue emails off, for you (unmute: back on)
 ```
 
-## Organizations and people
+### Organizations and people
 
 ```sh
 chroma collector orgs list
@@ -160,7 +170,7 @@ project = "shop"
 Other products keep their own tables in the same file;
 `chroma collector use --here` only rewrites `[collector]`.
 
-## Issues
+### Issues
 
 ```sh
 chroma collector issues list                                  # unresolved, seen this week
@@ -180,7 +190,7 @@ Filters for `issues list`: `--status unresolved|resolved|ignored`,
 in the title, message or culprit; or give it as words). An issue id alone works without
 `--org` and `--project`.
 
-## Logs
+### Logs
 
 What your servers sent: log lines, requests and sign-ins, in one timeline,
 oldest at the top.
@@ -204,7 +214,7 @@ the next), or `--all`. `--markdown` gives Collector's text for an AI.
 `--follow` reads the backlog, then streams new records until Ctrl-C. It
 reconnects by itself, filling the gap, if the connection drops.
 
-## Threats
+### Threats
 
 What the threat rules caught (an IP probing for `/.env`, many failed
 sign-ins on one account), and the rules themselves.
@@ -237,7 +247,7 @@ chroma collector threat-rules add 'Make it 30' --continue <token> --dry-run
 chroma collector threat-rules add --continue <token> --name 'Password guessing' --yes
 ```
 
-## Speed and signs of life
+### Speed and signs of life
 
 ```sh
 chroma collector speed                       # Web Vitals at p75, the slowest pages and requests
@@ -247,7 +257,7 @@ chroma collector speed request GET /api/cart
 chroma collector signals                     # when each environment's servers and browsers were last heard from
 ```
 
-## Using it with an agent
+### Using Collector with an agent
 
 `chroma collector guide` prints Collector's setup guide for AI coding agents, as
 Markdown, with no sign-in needed (`--lang es` for Spanish). Hand it to
@@ -278,7 +288,7 @@ claude "Fix the error in issue.md. When the fix is merged, run: chroma collector
   issue's page in the web app; also `open logs …`, `open speed`,
   `open settings`, and `open setup` (the DSN and how to install an SDK).
 
-## Source maps
+### Source maps
 
 Upload **before you deploy**: events from a release whose maps aren't
 uploaded yet stay minified.
@@ -347,6 +357,125 @@ stack traces, so `controllers/hello-1a2b3c4d.js` reads as
 chroma collector test --dsn "$COLLECTOR_DSN"   # sends one test event, the way a server does
 ```
 
+## HKr
+
+Which organization: `--org` (or `HKR_ORG`), else the default from
+`chroma hkr use acme`, else the only one you're in. `chroma hkr orgs list`
+lists them. When you approve `chroma login`, *setup changes* (schedules,
+repository settings and links, which can make HKr spend on its own) is
+on by default; turn it off for a token that mustn't change them.
+
+### Setting up
+
+```sh
+chroma hkr status                                   # HKr's checklist, and the next command
+chroma hkr guide                                    # the whole setup, step by step
+chroma hkr domains create shop.example.com
+chroma hkr domains verify shop.example.com          # prints a DNS TXT record to publish
+chroma hkr domains verify shop.example.com --check  # exits 1 until HKr sees it
+chroma hkr domains attest shop.example.com --name 'Ada Lovelace'
+chroma hkr domains limits shop.example.com --preset deep_run --max-spend 60
+chroma hkr repos connect github                     # an admin authorizes it in the browser
+chroma hkr links list --status proposed             # which repository deploys which host
+chroma hkr links confirm Ln2Kq2XpAb2m
+chroma hkr links add acme/web api.shop.example.com
+chroma hkr repos set acme/web --review-on-push on --watch-deps on --fix-level critical
+chroma hkr schedules create shop.example.com --every week --weekday mon --at 03:00
+chroma hkr schedules create shop.example.com --working-hours 'fri 22:00-06:00'  # launches in those hours, ends by 06:00
+```
+
+`attest` signs, in your name, that you have the owner's authorization
+to test the domain: it shows the statement and asks you to type the
+domain. Repositories, links and repository settings are for
+organization admins.
+
+### Findings
+
+```sh
+chroma hkr findings list                          # open ones, most severe first
+chroma hkr findings list --severity high --domain shop.example.com
+chroma hkr findings show Fx7Kq2XpAb2m             # or paste the finding's URL
+chroma hkr findings show Fx7Kq2XpAb2m --markdown  # HKr's finding.md, for an AI
+chroma hkr findings evidence Fx7Kq2XpAb2m         # list the files
+chroma hkr findings evidence Fx7Kq2XpAb2m F-01/request.txt -o -
+chroma hkr findings fix Fx7Kq2XpAb2m --wait       # a fix pull request (costs credit)
+chroma hkr findings mark-fixed Fx7Kq2XpAb2m       # confirm HKr's "looks fixed"
+chroma hkr findings accept Fx7Kq2XpAb2m --reason 'Only reachable from the VPN'
+chroma hkr findings reopen Fx7Kq2XpAb2m
+chroma hkr fixes show Fx2Kq2XpAb2m
+chroma hkr fixes open-pr Fx2Kq2XpAb2m
+```
+
+`--severity high` means high and critical; `high,low` means exactly
+those. `--state open|fixed|accepted|all`.
+
+### Scans
+
+```sh
+chroma hkr scans start shop.example.com --dry-run        # where it stops, the balance
+chroma hkr scans start shop.example.com --instruction 'Orders API first' --follow
+chroma hkr scans list shop.example.com
+chroma hkr scans show shop.example.com                   # the latest, with its timeline
+chroma hkr scans follow shop.example.com --fail-on high  # live, until it ends
+chroma hkr scans steer shop.example.com 'Look at the admin panel next.'
+chroma hkr scans wind-down shop.example.com
+chroma hkr scans stop shop.example.com
+chroma hkr scans resume shop.example.com
+chroma hkr domains map shop.example.com                  # what HKr mapped
+chroma hkr domains export shop.example.com > findings.md
+```
+
+A domain is named by its root domain, its name or its id; a scan by its
+number (the latest by default). Anything that spends credit says how
+much and asks, or needs `--yes`.
+
+`scans follow` prints the timeline, then steps, status changes and
+findings live, reconnecting if the connection drops. It exits 4 when the
+scan failed or was cancelled, or when `--fail-on` matches a finding it
+saw: a CI step can gate on it.
+
+### Code
+
+For organization admins:
+
+```sh
+chroma hkr repos list
+chroma hkr repos show acme/web
+chroma hkr reviews list acme/web
+chroma hkr reviews show acme/web Rv2Kq2XpAb2m
+chroma hkr deps list                                # dependency CVEs, worst first
+chroma hkr deps show Ex2Kq2XpAb2m
+chroma hkr deps fix Ex2Kq2XpAb2m                    # an upgrade pull request (costs credit)
+chroma hkr deps dismiss Ex2Kq2XpAb2m
+chroma hkr activity                                 # pushes HKr reviewed, PRs it opened, lock file reads
+chroma hkr repos activity acme/web                  # the same, for one repository
+chroma hkr activity show pull_request-Fx2Kq2XpAb2m  # one entry: a fix's test runs and patch
+```
+
+### Using HKr with an agent
+
+```sh
+chroma hkr guide > HKR.md  # what to tell the agent
+chroma hkr findings list --severity high --json
+chroma hkr findings show Fx7Kq2XpAb2m --markdown > finding.md
+claude "Fix the vulnerability in finding.md. Then run: chroma hkr scans start shop.example.com --dry-run"
+```
+
+- `chroma hkr guide` is the setup, written for an agent: the loop (`chroma hkr status
+  --json`, run the next step, `chroma hkr status --check` until it exits 0) and
+  what only the person can do (approve the login, connect a git host,
+  sign the attestation, buy credit, agree to spend).
+- Set up with `chroma login`; day to day, give the agent a
+  read-only token, or one narrowed to the organization, through
+  `HKR_TOKEN` (create one in HKr's settings, under Access tokens).
+- `--json` on any command prints HKr's JSON as is; `scans follow --json`
+  prints one event per line. Lists show one page (`--limit` up to 100,
+  then `--cursor`), or every page with `--all`. Errors under `--json` are
+  `{"error": {"code", "message"}}` on stderr.
+- Results go to stdout; hints, progress and warnings to stderr.
+- `chroma hkr open finding <id>` prints (and opens) its page in the web app;
+  `chroma hkr api <path>` makes a raw request under `/api/v1`.
+
 ## Global flags and environment
 
 | Flag | Environment | |
@@ -354,6 +483,10 @@ chroma collector test --dsn "$COLLECTOR_DSN"   # sends one test event, the way a
 | `--url` | `COLLECTOR_URL` | Which Collector. Default: the one last signed in to, else app.clt.chrom.ar |
 | `--org`, `--project` | `COLLECTOR_ORG`, `COLLECTOR_PROJECT` | Which project |
 | | `COLLECTOR_TOKEN` | A personal token; always wins over the stored one |
+| `--url` (under `hkr`) | `HKR_URL` | Which HKr. Default: the one last signed in to, else app.hkr.chrom.ar |
+| `--org` (under `hkr`) | `HKR_ORG` | Which organization |
+| | `HKR_TOKEN` | A personal token; always wins over the stored one |
+| `-y`, `--yes` (under `hkr`) | | Don't ask before spending or stopping |
 | `--auth-url` | `CHROMA_AUTH_URL` | Where to sign in. Default: auth.chrom.ar |
 | `--json` | | The product's JSON as is |
 | `--lang en\|es` | `CHROMA_LANG` | Language of the server's messages |
@@ -365,23 +498,28 @@ chroma collector test --dsn "$COLLECTOR_DSN"   # sends one test event, the way a
 
 ## Exit codes
 
-`0` done; `1` Collector refused or failed (not found, not allowed,
-validation, network); `2` a usage mistake; `3` not signed in, a rejected
-or revoked token, or a read-only token asked to change something.
-`upload` and `test` use only `0`, `1` and `2`.
+`0` done; `1` the product refused or failed (not found, not allowed,
+validation, network), or, with no product named, one product failed
+while the others worked; `2` a usage mistake; `3` not signed in, a
+rejected or revoked token, a token without the access asked for
+(read-only, or without HKr's setup changes), or HKr's terms not
+accepted yet for the organization (an admin accepts them in the web
+app; chroma never does). Collector's `upload` and `test` use only `0`,
+`1` and `2`. `4` is HKr's `scans follow` (and `scans start --follow`):
+the scan failed or was cancelled, or `--fail-on` matched.
 
 ## Development
 
 ```sh
 make check          # gofmt, tidy, vet, staticcheck, golangci-lint, tests, govulncheck, cross-builds
 make build          # bin/chroma
-make fixtures-check # the API fixtures match Collector's (../clt)
+make fixtures-check # the API fixtures match Collector's (../clt) and HKr's (../../vora/hkr)
 make fixtures-sync  # copy them over
 make update         # latest dependencies and tools, then make check
 make release        # tag the next patch version (BUMP=minor|major, or V=1.2.3); CI publishes
 ```
 
-The tests run against a fake auth and a fake Collector built from
-fixtures that Collector renders from its real controllers.
+The tests run against a fake auth and fake products built from fixtures
+that Collector and HKr render from their real controllers.
 `go test -tags live ./cmd/chroma` drives the binary against a local
 Collector (see `cmd/chroma/live_test.go`).

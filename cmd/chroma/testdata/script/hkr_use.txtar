@@ -1,0 +1,31 @@
+# chroma hkr use: a default organization for this HKr.
+env HKR_TOKEN=hkrp_test_token_laptop
+fake-hkr orgs.get.ok orgs.get.not_found me.ok
+
+exits 0 chroma hkr use
+stdout '^No default on http://127\.0\.0\.1:\d+\.$'
+stderr 'chroma hkr use <org>$'
+
+# It's checked against HKr, then stored.
+exits 0 chroma hkr use acme
+stdout '^Commands on http://127\.0\.0\.1:\d+ now use acme\.$'
+stderr '--org and HKR_ORG still win\.'
+grep '"org": "acme"' config/chroma/hkr.json
+
+exits 0 chroma hkr use
+stdout '^acme$'
+
+exits 0 chroma whoami hkr
+stdout '^Default: acme$'
+
+# One HKr can't see isn't stored.
+exits 1 chroma hkr use nope
+stderr '^error: That doesn''t exist, or this token can''t see it\.$'
+grep '"org": "acme"' config/chroma/hkr.json
+
+exits 2 chroma hkr use acme/shop
+stderr 'expected an organization''s slug'
+
+exits 0 chroma hkr use --clear
+stdout '^No default on'
+! grep acme config/chroma/hkr.json

@@ -19,7 +19,7 @@ const DefaultIssuer = "https://auth.chrom.ar"
 const ClientID = "chroma"
 
 // ErrNoAuth means a product doesn't sign people in through auth.
-var ErrNoAuth = errors.New("it doesn't sign in through auth.chrom.ar")
+var ErrNoAuth = errors.New("it doesn't sign in through auth yet")
 
 // Endpoints are the issuer's, from its OpenID metadata.
 type Endpoints struct {
@@ -87,7 +87,7 @@ func Discover(ctx context.Context, h *http.Client, productURL string) (string, e
 	err := getJSON(ctx, h, u, &d)
 	var e *oauthError
 	if errors.As(err, &e) && e.Status == http.StatusNotFound {
-		return "", fmt.Errorf("%s is too old for chroma: %w", productURL, ErrNoAuth)
+		return "", fmt.Errorf("%s: %w", productURL, ErrNoAuth)
 	}
 	if err != nil {
 		return "", err

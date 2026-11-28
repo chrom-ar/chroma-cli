@@ -36,12 +36,17 @@ fake-collector -issuer $AUTH_URL chroma_auth.discovery.ok
 exits 0 chroma login
 stderr '^Collector isn''t on for the organization you approved; skipped\.$'
 exits 1 chroma login collector
-stderr 'collector isn''t on for the organization you approved'
+stderr '^error: Collector isn''t on for the organization you approved$'
+stderr '^run chroma login and approve an organization that has Collector on$'
 
-# A Collector that doesn't sign in through auth is too old.
+# A Collector that doesn't sign in through auth yet says so, and what to
+# do meanwhile.
+fake-auth -on collector -access auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
 fake-collector chroma_auth.discovery.not_found
 exits 1 chroma login collector
-stderr 'is too old for chroma'
+stderr 'doesn''t sign in through http://127\.0\.0\.1:\d+ yet$'
+stderr 'until it does, set COLLECTOR_TOKEN to a token from Collector''s settings'
 
 # Usage mistakes.
 exits 2 chroma login --url http://x

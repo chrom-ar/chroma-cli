@@ -1,0 +1,38 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/activity",
+    "query": {
+      "running": "true"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "at": "2026-11-18T12:00:00Z",
+          "dependency": null,
+          "finding": {
+            "id": "FndRedi7Kq2X",
+            "ref": "F-08",
+            "title": "Open redirect after sign-in"
+          },
+          "fix_id": "FixRunn7Kq2X",
+          "id": "pull_request-FixRunn7Kq2X",
+          "kind": "pull_request",
+          "number": null,
+          "pull_request_url": null,
+          "repository": {
+            "full_name": "acme/web",
+            "id": "RepWeb7Kq2Xp"
+          },
+          "state": null,
+          "status": "running",
+          "url": "http://hkr.test/code/RepWeb7Kq2Xp/pull-requests/FixRunn7Kq2X"
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

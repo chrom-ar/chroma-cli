@@ -29,6 +29,7 @@ type Err struct {
 	Kind   string              // The JSON error code: "usage", "unauthorized", an API code...
 	Fields map[string][]string // Validation errors, by field.
 	Hint   string              // What to do next, printed after the error.
+	URL    string              // A page the server named (where to accept terms); JSON only.
 	Err    error
 }
 
@@ -75,15 +76,18 @@ func Report(w io.Writer, asJSON bool, err error, usageHelp string) {
 	}
 	var e *Err
 	var fields map[string][]string
-	hint := ""
+	hint, page := "", ""
 	if errors.As(err, &e) {
-		fields, hint = e.Fields, e.Hint
+		fields, hint, page = e.Fields, e.Hint, e.URL
 	}
 	msg := render.Safe(err.Error())
 	if asJSON {
 		out := map[string]any{"code": kind, "message": msg}
 		if len(fields) > 0 {
 			out["fields"] = fields
+		}
+		if page != "" {
+			out["url"] = render.Safe(page)
 		}
 		b, _ := json.Marshal(map[string]any{"error": out})
 		fmt.Fprintf(w, "%s\n", b)

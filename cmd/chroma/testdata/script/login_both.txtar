@@ -1,0 +1,15 @@
+# One approval signs in to every product the organization has on, each
+# traded for its own token.
+fake-auth -on collector -on hkr -access collector=auth_access_token_test -access hkr=eyJ_auth_access_token ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-collector -issuer $AUTH_URL chroma_auth.discovery.ok login.exchange.ok me.ok
+fake-hkr -issuer $AUTH_URL chroma_auth.ok login.exchange.ok me.ok
+exits 0 chroma login
+stdout '^Signed in to Collector at http://127\.0\.0\.1:\d+ as ada@example.com'
+stdout '^Signed in to HKr at http://127\.0\.0\.1:\d+ as ada@example.com'
+grep cltp_test_token_exchange config/chroma/tokens.json
+grep '"hkrp_test_token_exchange"' config/chroma/tokens.json
+
+exits 0 chroma whoami --json
+stdout '"collector": \{'
+stdout '"hkr": \{'

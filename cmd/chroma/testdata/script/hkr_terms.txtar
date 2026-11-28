@@ -1,0 +1,15 @@
+# HKr refuses an organization's commands until an admin accepts its terms
+# in force, in the web app (terms 2.0). chroma says where, exits 3, and
+# never accepts for anyone.
+env HKR_TOKEN=hkrp_test_token_laptop
+fake-hkr org.terms_not_accepted
+exits 3 chroma hkr findings list --org acme
+stderr '^error: An admin of this organization must accept HKr''s terms in force in the web app: http://127\.0\.0\.1:\d+/terms/accept$'
+stderr '^an admin of acme accepts them in the web app; then run this again$'
+! stderr 'only you'
+! stdout .
+
+exits 3 chroma hkr findings list --org acme --json
+stderr '"code":"terms_not_accepted"'
+stderr '"url":"http://127\.0\.0\.1:\d+/terms/accept"'
+! stdout .

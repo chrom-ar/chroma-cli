@@ -1,0 +1,6 @@
+# A token approved with Setup changes says so.
+fake-auth -on hkr -access hkr=eyJ_auth_access_token ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-hkr -issuer $AUTH_URL chroma_auth.ok login.exchange.ok me.setup
+exits 0 chroma login hkr
+stdout '^Signed in to HKr at http://127\.0\.0\.1:\d+ as ada@example.com \(token "agent", write access, setup changes\)\.$'

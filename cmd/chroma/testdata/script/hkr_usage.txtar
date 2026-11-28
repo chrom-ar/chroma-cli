@@ -1,0 +1,22 @@
+# Wrong usage exits 2, says what was wrong on stderr, and prints nothing
+# on stdout.
+exits 2 chroma hkr --bogus
+stderr '^error: unknown flag: --bogus$'
+stderr '^Run chroma hkr --help for usage\.$'
+! stdout .
+
+exits 2 chroma hkr bogus
+stderr '^error: unknown command "bogus" for chroma hkr$'
+! stdout .
+
+# No command: the usage on stderr, exit 2.
+exits 2 chroma hkr
+stderr 'Usage:'
+! stdout .
+
+# Help, with an example, goes to stdout.
+exits 0 chroma hkr --help
+stdout 'Usage:'
+stdout 'Examples:'
+stdout 'chroma hkr findings show'
+! stderr .

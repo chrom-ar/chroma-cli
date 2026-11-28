@@ -1,0 +1,56 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/activity/dependencies-SynLock7Kq2X"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "at": "2026-11-18T12:00:00Z",
+      "branch": "main",
+      "commit_sha": "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2",
+      "details": {
+        "projects": [
+          {
+            "components": [
+              {
+                "direct": true,
+                "ecosystem": "npm",
+                "name": "lodash",
+                "scope": "runtime",
+                "version": "4.17.20"
+              },
+              {
+                "direct": true,
+                "ecosystem": "npm",
+                "name": "lodash",
+                "scope": "runtime",
+                "version": "4.17.21"
+              }
+            ],
+            "ecosystems": [
+              "npm"
+            ],
+            "packages": 2,
+            "path": "."
+          }
+        ],
+        "started_at": "2026-11-18T12:00:00Z",
+        "unread": []
+      },
+      "entries_skipped": 0,
+      "failure_reason": null,
+      "finished_at": "2026-11-18T12:00:00Z",
+      "id": "dependencies-SynLock7Kq2X",
+      "kind": "dependencies",
+      "projects_read": 1,
+      "projects_unread": 0,
+      "repository": {
+        "full_name": "acme/web",
+        "id": "RepWeb7Kq2Xp"
+      },
+      "status": "complete",
+      "url": "http://hkr.test/code/RepWeb7Kq2Xp/reads/SynLock7Kq2X"
+    }
+  }
+}

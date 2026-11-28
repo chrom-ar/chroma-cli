@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/chrom-ar/chroma-cli/internal/channel"
 	"github.com/chrom-ar/chroma-cli/internal/collector/api"
-	"github.com/chrom-ar/chroma-cli/internal/collector/channel"
 	"github.com/chrom-ar/chroma-cli/internal/collector/follow"
 	"github.com/chrom-ar/chroma-cli/internal/render"
 )
@@ -35,7 +35,7 @@ func (a *app) followLogs(ctx context.Context, cl *api.Client, org, project strin
 	if err != nil {
 		return err
 	}
-	wsURL, err := channel.SocketURL(s.url)
+	wsURL, err := channel.SocketURL("Collector", s.url)
 	if err != nil {
 		return usageError{err}
 	}
@@ -49,10 +49,10 @@ func (a *app) followLogs(ctx context.Context, cl *api.Client, org, project strin
 	printer := a.recordPrinter(*f.filters["server"] == "")
 	err = follow.Run(ctx, follow.Options{
 		Fetch: restLogs{c: cl, path: api.ProjectPath(org, project) + "/logs"},
-		Dial: func(ctx context.Context, onRecords func(channel.Records)) (*channel.Conn, error) {
+		Dial: func(ctx context.Context, onPush func(channel.Push)) (*channel.Conn, error) {
 			return channel.Dial(ctx, channel.Options{
-				URL: s.url, Token: s.token.Reveal(), UserAgent: a.userAgent(),
-				HTTPClient: a.env.HTTPClient, OnRecords: onRecords,
+				Product: "Collector", URL: s.url, Token: s.token.Reveal(), UserAgent: a.userAgent(),
+				HTTPClient: a.env.HTTPClient, OnPush: onPush,
 			})
 		},
 		URL:     wsURL,

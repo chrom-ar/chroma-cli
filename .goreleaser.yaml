@@ -45,7 +45,7 @@ nfpms:
     vendor: Chroma
     homepage: https://github.com/chrom-ar/chroma-cli
     maintainer: Chroma <admin@chrom.ar>
-    description: "Chroma from the terminal: Collector's issues, logs, projects and source maps."
+    description: "Chroma from the terminal: Collector's issues, logs and source maps, and HKr's findings and scans."
     license: MIT
     formats: [deb, rpm, apk]
     file_name_template: "{{ .PackageName }}_{{ .Os }}_{{ .Arch }}{{ .ConventionalExtension }}"
@@ -58,7 +58,7 @@ homebrew_casks:
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
     homepage: https://github.com/chrom-ar/chroma-cli
-    description: "Chroma from the terminal: Collector's issues, logs, projects and source maps"
+    description: "Chroma from the terminal: Collector's issues, logs and source maps, and HKr's findings and scans"
     commit_author:
       name: chroma-bot
       email: admin@chrom.ar

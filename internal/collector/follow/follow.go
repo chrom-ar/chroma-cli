@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/chrom-ar/chroma-cli/internal/channel"
 	"github.com/chrom-ar/chroma-cli/internal/collector/api"
-	"github.com/chrom-ar/chroma-cli/internal/collector/channel"
 )
 
 const (
@@ -68,8 +68,8 @@ type Fetcher interface {
 type Options struct {
 	// Fetch reads records over REST.
 	Fetch Fetcher
-	// Dial opens the socket, passing onRecords as channel.Options.OnRecords.
-	Dial func(ctx context.Context, onRecords func(channel.Records)) (*channel.Conn, error)
+	// Dial opens the socket, passing onPush as channel.Options.OnPush.
+	Dial func(ctx context.Context, onPush func(channel.Push)) (*channel.Conn, error)
 	// URL names the socket in the error when it never opens.
 	URL string
 	// Topic is the channel, logs:<org>/<project>.
@@ -172,7 +172,7 @@ func (f *follower) run(ctx context.Context) error {
 // trying again is worth it, or the error that ends Run.
 func (f *follower) session(ctx context.Context) (opened bool, cause, err error) {
 	q := newQueue()
-	conn, err := f.o.Dial(ctx, q.add)
+	conn, err := f.o.Dial(ctx, OnRecords(q.add))
 	if err != nil {
 		if ctx.Err() != nil {
 			return false, nil, ctx.Err()
@@ -377,13 +377,13 @@ func retryable(err error) bool {
 // prints them, so a slow terminal never delays a heartbeat.
 type queue struct {
 	mu    sync.Mutex
-	items []channel.Records
+	items []Records
 	ready chan struct{}
 }
 
 func newQueue() *queue { return &queue{ready: make(chan struct{}, 1)} }
 
-func (q *queue) add(r channel.Records) {
+func (q *queue) add(r Records) {
 	q.mu.Lock()
 	q.items = append(q.items, r)
 	q.mu.Unlock()
@@ -393,7 +393,7 @@ func (q *queue) add(r channel.Records) {
 	}
 }
 
-func (q *queue) take() []channel.Records {
+func (q *queue) take() []Records {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	items := q.items

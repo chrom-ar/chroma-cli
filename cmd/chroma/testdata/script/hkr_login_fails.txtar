@@ -1,0 +1,18 @@
+# HKr refusing the trade (expired, already traded, or an organization it
+# can't find) is an auth failure: nothing kept, and what to do next.
+fake-auth -on hkr -access hkr=eyJ_auth_access_token ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-hkr -issuer $AUTH_URL chroma_auth.ok login.exchange.invalid_grant
+exits 3 chroma login hkr
+stderr 'HKr refused the sign-in: it expired, was already used, or names an organization HKr can''t find; run chroma login again'
+! grep hkrp_ config/chroma/tokens.json
+
+# Beside Collector, it doesn't stop Collector's sign-in.
+fake-auth -on collector -on hkr -access collector=auth_access_token_test -access hkr=eyJ_auth_access_token ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-collector -issuer $AUTH_URL chroma_auth.discovery.ok login.exchange.ok me.ok
+fake-hkr -issuer $AUTH_URL chroma_auth.ok login.exchange.invalid_grant
+exits 1 chroma login
+stdout '^Signed in to Collector at '
+stderr '^warning: HKr: HKr refused the sign-in'
+grep cltp_test_token_exchange config/chroma/tokens.json

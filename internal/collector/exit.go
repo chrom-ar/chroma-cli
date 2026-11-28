@@ -150,7 +150,7 @@ func exitCode(err error) int {
 // Collector refuses a token before changing anything, so running again
 // doesn't repeat a change.
 func (a *app) renewed(ctx context.Context, err error) bool {
-	if !errors.Is(err, api.ErrUnauthorized) || a.session == nil || a.session.fromEnv || a.renewing {
+	if !errors.Is(err, api.ErrUnauthorized) || a.session == nil || a.session.fromEnv || a.renewing || a.writes.Done() {
 		return false
 	}
 	a.renewing = true
