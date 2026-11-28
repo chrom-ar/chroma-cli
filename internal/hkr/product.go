@@ -165,13 +165,17 @@ func (a *app) showMe(w io.Writer, me *api.Me, url string, fromEnv bool) error {
 
 // nextSteps tells someone who just signed in where to go from here.
 func nextSteps(me *api.Me) []string {
+	var steps []string
+	if me.Token.Agent {
+		steps = append(steps, "Next: chroma hkr guide")
+	}
 	switch orgs := me.Organizations; len(orgs) {
 	case 0:
-		return []string{"You aren't in any organization yet: ask for an invitation, or create one in HKr."}
+		return append(steps, "You aren't in any organization yet: ask for an invitation, or create one in HKr.")
 	case 1:
-		return []string{fmt.Sprintf("You're in %s (%s). Next: chroma hkr findings list", render.Safe(orgs[0].Name), render.Safe(orgs[0].Role))}
+		return append(steps, fmt.Sprintf("You're in %s (%s). Next: chroma hkr findings list", render.Safe(orgs[0].Name), render.Safe(orgs[0].Role)))
 	default:
-		return []string{fmt.Sprintf("You're in %d organizations. Pick one: chroma hkr use <org>", len(orgs))}
+		return append(steps, fmt.Sprintf("You're in %d organizations. Pick one: chroma hkr use <org>", len(orgs)))
 	}
 }
 
@@ -183,6 +187,9 @@ func accessText(t api.TokenInfo) string {
 	}
 	if t.Setup {
 		text += ", setup changes"
+	}
+	if t.Agent {
+		text += ", for an agent"
 	}
 	return text
 }

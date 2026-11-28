@@ -46,7 +46,7 @@ func deviceLogin(t *testing.T, polls ...string) (*authtest.Issuer, *clock, strin
 	is := authtest.NewIssuer(t, authtest.Options{Polls: polls})
 	c := &clock{}
 	var shown *DeviceCode
-	tok, err := DeviceLogin(t.Context(), http.DefaultClient, endpoints(t, is), "chroma on test-host",
+	tok, err := DeviceLogin(t.Context(), http.DefaultClient, endpoints(t, is), "chroma on test-host", false,
 		func(d *DeviceCode) { shown = d }, c.sleep)
 	if shown == nil || shown.UserCode != authtest.UserCode || shown.VerificationURIComplete == "" {
 		t.Errorf("shown = %+v, want the code shown before polling", shown)
@@ -145,7 +145,7 @@ func TestDeviceLoginStopsOnCancel(t *testing.T) {
 		}
 		return ctx.Err()
 	}
-	tok, err := DeviceLogin(ctx, http.DefaultClient, endpoints(t, is), "h", func(*DeviceCode) {}, sleep)
+	tok, err := DeviceLogin(ctx, http.DefaultClient, endpoints(t, is), "h", false, func(*DeviceCode) {}, sleep)
 	if !errors.Is(err, context.Canceled) || tok != "" {
 		t.Errorf("DeviceLogin = %q, %v, want nothing and context.Canceled", tok.Reveal(), err)
 	}
@@ -154,7 +154,7 @@ func TestDeviceLoginStopsOnCancel(t *testing.T) {
 func TestDeviceLoginTrimsALongName(t *testing.T) {
 	is := authtest.NewIssuer(t, authtest.Options{})
 	name := strings.Repeat("é", 70)
-	if _, err := DeviceLogin(t.Context(), http.DefaultClient, endpoints(t, is), name, func(*DeviceCode) {}, (&clock{}).sleep); err != nil {
+	if _, err := DeviceLogin(t.Context(), http.DefaultClient, endpoints(t, is), name, false, func(*DeviceCode) {}, (&clock{}).sleep); err != nil {
 		t.Fatal(err)
 	}
 	if got := is.Requests()[1].Form["token_name"]; got != strings.Repeat("é", 60) {
@@ -166,5 +166,20 @@ func TestDeviceCodeNeverPrints(t *testing.T) {
 	d := DeviceCode{DeviceCode: "dc_test_device", UserCode: "WDJB-MJHT"}
 	if s := fmt.Sprintf("%v %+v %#v", d, d, &d); strings.Contains(s, "dc_test_device") {
 		t.Errorf("leaked: %s", s)
+	}
+}
+
+// An agent's sign-in asks auth to pre-select "Is this for an agent?";
+// anyone else's says nothing, so the toggle starts off.
+func TestDeviceLoginAsksForAnAgent(t *testing.T) {
+	for _, agent := range []bool{true, false} {
+		is := authtest.NewIssuer(t, authtest.Options{Polls: []string{"ok"}})
+		if _, err := DeviceLogin(t.Context(), http.DefaultClient, endpoints(t, is), "h", agent, func(*DeviceCode) {}, (&clock{}).sleep); err != nil {
+			t.Fatal(err)
+		}
+		got, sent := is.Requests()[1].Form["agent"]
+		if agent && got != "true" || !agent && sent {
+			t.Errorf("agent %v: the device request's agent = %q (sent %v)", agent, got, sent)
+		}
 	}
 }

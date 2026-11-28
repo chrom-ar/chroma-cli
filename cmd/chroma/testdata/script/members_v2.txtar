@@ -2,7 +2,7 @@ env COLLECTOR_TOKEN=cltp_test_token_laptop
 env COLLECTOR_ORG=acme
 
 # An email is resolved to the member's id through the list.
-fake-collector members.list.ok members.update.ok members.update.forbidden members.remove.ok members.leave.ok invitations.create.ok invitations.create.invalid
+fake-collector members.list.ok members.update.ok members.update.forbidden members.remove.ok members.leave.ok invitations.create.ok invitations.create.invalid me.ok
 exits 0 chroma collector members role bob@example.com admin
 stdout '^bob@example\.com is now admin in acme\.$'
 

@@ -35,12 +35,13 @@ type DeviceCode struct {
 }
 
 // DeviceLogin signs in with the device grant (RFC 8628) as ClientID,
-// asking auth to name the tokens tokenName. show is called once with the
-// code to approve; sleep waits between polls. It returns the sign-in's
-// refresh token.
-func DeviceLogin(ctx context.Context, h *http.Client, e Endpoints, tokenName string,
+// asking auth to name the tokens tokenName and, with agent, to pre-select
+// "Is this for an agent?" (the person can still change it). show is
+// called once with the code to approve; sleep waits between polls. It
+// returns the sign-in's refresh token.
+func DeviceLogin(ctx context.Context, h *http.Client, e Endpoints, tokenName string, agent bool,
 	show func(*DeviceCode), sleep func(context.Context, time.Duration) error) (secret.Token, error) {
-	code, err := startDevice(ctx, h, e, tokenName)
+	code, err := startDevice(ctx, h, e, tokenName, agent)
 	if err != nil {
 		return "", err
 	}
@@ -94,10 +95,13 @@ func DeviceLogin(ctx context.Context, h *http.Client, e Endpoints, tokenName str
 	}
 }
 
-func startDevice(ctx context.Context, h *http.Client, e Endpoints, tokenName string) (*DeviceCode, error) {
+func startDevice(ctx context.Context, h *http.Client, e Endpoints, tokenName string, agent bool) (*DeviceCode, error) {
 	form := url.Values{"client_id": {ClientID}}
 	if name := truncate(tokenName, maxTokenName); name != "" {
 		form.Set("token_name", name)
+	}
+	if agent {
+		form.Set("agent", "true")
 	}
 	var raw struct {
 		DeviceCode              string `json:"device_code"`

@@ -18,7 +18,7 @@ exits 0 chroma collector logs --limit 3 --json
 stdout '"next_cursor": "cursor_test_logs"'
 
 # Collector without logs, or logs down for now: exit 1 with its message.
-fake-collector logs.list.no_clickhouse
+fake-collector logs.list.no_clickhouse me.ok
 exits 1 chroma collector logs
 stderr '^error: this Collector doesn''t keep logs, or the project doesn''t exist'
 fake-collector logs.list.unavailable

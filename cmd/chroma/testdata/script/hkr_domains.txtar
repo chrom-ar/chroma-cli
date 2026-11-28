@@ -1,7 +1,7 @@
 # chroma hkr domains: list, show, map and export.
 env HKR_TOKEN=hkrp_test_token_laptop
 env HKR_ORG=acme
-fake-hkr domains.list.ok domains.list.query domain.get.ok domain.targets.ok domain.export.markdown domain.get.not_found setup.get.partial
+fake-hkr domains.list.ok domains.list.query domain.get.ok domain.targets.ok domain.export.markdown domain.get.not_found setup.get.partial me.ok
 exits 0 chroma hkr domains list
 stdout '^ID            NAME  ROOT DOMAIN       STATUS  OPEN           LAST SCAN$'
 stdout '^DomShop7Kq2X  Shop  shop\.example\.com  draft   1 high, 1 low  —$'

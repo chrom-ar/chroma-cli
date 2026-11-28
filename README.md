@@ -72,6 +72,13 @@ the organization doesn't have on. A product command that finds no token
 gets one from the sign-in by itself. When one product fails, the others
 still sign in; chroma says which failed and exits 1.
 
+An AI coding agent signs in with `chroma login --agent`. The approval
+then asks "Is this for an agent?" with Yes pre-selected, and you can
+change it. The products mark an agent's token as such. With it,
+chroma's help is written for an agent: the fixes only you can take read
+"ask the person to: …", and the next steps start at the product's guide.
+The mark is a label: it never changes what the token may do.
+
 ```sh
 chroma whoami               # per product: who you are, the token's access, your organizations
 chroma login collector      # only Collector's token, from the sign-in you have

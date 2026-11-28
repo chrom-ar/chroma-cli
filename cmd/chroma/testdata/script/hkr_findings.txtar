@@ -29,7 +29,7 @@ exits 2 chroma hkr findings list --source human
 stderr 'unknown --source "human": use scan or review'
 
 # chroma hkr findings show: by id or by the web URL.
-fake-hkr finding.get.ok finding.get.markdown finding.get.not_found
+fake-hkr finding.get.ok finding.get.markdown finding.get.not_found me.ok
 exits 0 chroma hkr findings show FndHigh7Kq2X
 stdout '^F-01  Orders of other customers readable by id$'
 stdout '^Severity  high \(CVSS 7\.5, CVSS:3\.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N\)$'

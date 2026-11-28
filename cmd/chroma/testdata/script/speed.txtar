@@ -53,7 +53,7 @@ exits 2 chroma collector speed --period year
 stderr 'period must be one of: day, week, month, quarter'
 
 # Collector without ClickHouse keeps no speed data.
-fake-collector speed.overview.no_clickhouse
+fake-collector speed.overview.no_clickhouse me.ok
 exits 1 chroma collector speed
 stderr '^error: this Collector doesn''t keep speed data, or the project doesn''t exist'
 

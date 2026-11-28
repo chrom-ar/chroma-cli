@@ -26,7 +26,7 @@ exits 2 chroma hkr repos set RepWeb7Kq2Xp
 stderr 'nothing to change'
 
 # Without setup changes on the token: exit 3, and how to get one.
-fake-hkr repo.update.setup_scope
+fake-hkr repo.update.setup_scope me.ok
 env HKR_TOKEN=hkrp_test_token_laptop
 exits 3 chroma hkr repos set RepWeb7Kq2Xp --fix-level high --yes
 stderr '^It''s the token in HKR_TOKEN\.$'

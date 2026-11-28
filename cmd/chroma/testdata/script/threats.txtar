@@ -17,7 +17,7 @@ exits 0 chroma collector threats list
 stdout '^No open threats\.$'
 
 # One detection.
-fake-collector detection.get.ok detection.get.not_found
+fake-collector detection.get.ok detection.get.not_found me.ok
 exits 0 chroma collector threats show Det7Kq2XpAb2
 stdout '^Probing known paths: ip: 203\.0\.113\.9$'
 stdout '^open · medium · fired 1 time · last measure 4$'

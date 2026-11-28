@@ -27,6 +27,7 @@ type app struct {
 	renewing bool
 	writes   core.Writes // What this run changed, so it isn't run again after.
 	org      string      // Once known, for error hints.
+	tokenMe  *tokenMe    // What Collector said of the session's token, once asked.
 
 	fileRead bool // The project file, once looked for.
 	file     target.Given
@@ -219,4 +220,23 @@ func (a *app) progress(format string, args ...any) {
 // warn writes a warning to stderr, even with --quiet.
 func (a *app) warn(format string, args ...any) {
 	fmt.Fprintf(a.env.Stderr, "warning: "+format+"\n", args...)
+}
+
+// tokenMe is GET /me for token, asked once; me is nil when Collector
+// couldn't answer. The token is kept with it because a renewal swaps the
+// session's token mid-run.
+type tokenMe struct {
+	token secret.Token
+	me    *api.Me
+}
+
+// sessionMe is what Collector says of the session's token, or false when
+// it can't be asked: several error checks need it, and one request
+// serves them all.
+func (a *app) sessionMe(ctx context.Context) (*api.Me, bool) {
+	if a.tokenMe == nil || a.tokenMe.token != a.session.token {
+		me, _ := a.me(ctx, a.session.token)
+		a.tokenMe = &tokenMe{a.session.token, me}
+	}
+	return a.tokenMe.me, a.tokenMe.me != nil
 }

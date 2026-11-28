@@ -88,8 +88,9 @@ func (rt *Runtime) SignedIn() (bool, error) {
 }
 
 // SignIn signs this machine in at auth with the device grant, and keeps
-// the sign-in; one already kept is replaced and ended.
-func (rt *Runtime) SignIn(ctx context.Context, show func(*auth.DeviceCode)) (issuer string, err error) {
+// the sign-in; one already kept is replaced and ended. agent pre-selects
+// "Is this for an agent?" at the approval.
+func (rt *Runtime) SignIn(ctx context.Context, agent bool, show func(*auth.DeviceCode)) (issuer string, err error) {
 	e, err := rt.endpoints(ctx)
 	if err != nil {
 		return "", err
@@ -98,7 +99,7 @@ func (rt *Runtime) SignIn(ctx context.Context, show func(*auth.DeviceCode)) (iss
 	if err != nil || host == "" {
 		host = "unknown"
 	}
-	refresh, err := auth.DeviceLogin(ctx, rt.authHTTP(), e, "chroma on "+host, show, rt.Env.Sleep)
+	refresh, err := auth.DeviceLogin(ctx, rt.authHTTP(), e, "chroma on "+host, agent, show, rt.Env.Sleep)
 	if err != nil {
 		return "", asExit(err)
 	}

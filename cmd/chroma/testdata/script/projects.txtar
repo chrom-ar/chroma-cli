@@ -36,7 +36,7 @@ fake-collector project.get.ok
 exits 0 chroma collector dsn shop
 stdout '^http://clt_test_key_shop@clt\.test$'
 
-fake-collector project.get.not_found
+fake-collector project.get.not_found me.ok
 exits 1 chroma collector projects show nope
 stderr '^error: That doesn''t exist, or this token can''t see it\.$'
 
@@ -51,7 +51,7 @@ exits 1 chroma collector projects create ''
 stderr '^error: Some values aren''t valid\.$'
 stderr '^  name: can''t be blank$'
 
-fake-collector projects.create.read_only
+fake-collector projects.create.read_only me.ok
 exits 3 chroma collector projects create Docs
 stderr '^error: This token is read-only\.$'
 stderr '^It''s the token in COLLECTOR_TOKEN\.$'

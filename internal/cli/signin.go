@@ -55,6 +55,7 @@ func (r *root) loginCmd() *cobra.Command {
 	var (
 		productURL string
 		noBrowser  bool
+		agent      bool
 	)
 	c := &cobra.Command{
 		Use:   "login [product]",
@@ -64,6 +65,7 @@ func (r *root) loginCmd() *cobra.Command {
 			"each product, or only the one named. Tokens are kept in the keychain,\n" +
 			"or in a file only you can read where there's none.",
 		Example: "  chroma login\n" +
+			"  chroma login --agent\n" +
 			"  chroma login collector --url http://localhost:4020 --no-browser",
 		Args: productArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -86,9 +88,13 @@ func (r *root) loginCmd() *cobra.Command {
 					rt.Warn("%s overrides the stored token for every command.", v)
 				}
 			}
-			if !signedIn || len(args) == 0 {
+			approve := !signedIn || len(args) == 0
+			if agent && !approve {
+				return exit.UsageErr(errors.New("--agent needs a new approval: run chroma login --agent, without a product"))
+			}
+			if approve {
 				open := rt.Env.StdoutIsTerminal && !noBrowser
-				if issuer, err = rt.SignIn(ctx, func(d *auth.DeviceCode) { r.showCode(d, issuer, open) }); err != nil {
+				if issuer, err = rt.SignIn(ctx, agent, func(d *auth.DeviceCode) { r.showCode(d, issuer, open) }); err != nil {
 					return err
 				}
 				rt.Out("Signed in to Chroma at %s.", issuer)
@@ -123,6 +129,7 @@ func (r *root) loginCmd() *cobra.Command {
 	}
 	c.Flags().StringVar(&productURL, "url", "", "the product's URL (with a product; default: its environment, the last sign-in)")
 	c.Flags().BoolVar(&noBrowser, "no-browser", false, "print the URL without opening a browser")
+	c.Flags().BoolVar(&agent, "agent", false, `pre-selects "Is this for an agent?" at the approval; the person can change it`)
 	c.Flags().StringVar(&r.rt.Flags.AuthURL, "auth-url", "", "where to sign in (or $CHROMA_AUTH_URL; default: "+auth.DefaultIssuer+")")
 	return c
 }

@@ -2,6 +2,20 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma login --agent` asks for an agent's token: the approval asks "Is
+  this for an agent?" with Yes pre-selected, and the person can change
+  it. With a product named and a sign-in kept it's a usage error (exit
+  2), since no approval happens.
+- With an agent's token (`token.agent` from the product), chroma's help
+  is written for an agent:
+  - the fixes only the person can take read "ask the person to: …", and
+    the new approval they suggest is `chroma login --agent`;
+  - `--json` errors carry `"agent": true`;
+  - `whoami` and the login line add "for an agent";
+  - after `chroma login`, the first step is `chroma <product> guide`.
+
 ## 0.3.0
 
 - When a token's own limits stop a command (it's read-only, it was made

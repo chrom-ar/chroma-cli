@@ -2,7 +2,7 @@
 # CVEs.
 env HKR_TOKEN=hkrp_test_token_laptop
 env HKR_ORG=acme
-fake-hkr repos.list.ok repo.get.ok repo.reviews.ok review.get.ok review.get.not_found
+fake-hkr repos.list.ok repo.get.ok repo.reviews.ok review.get.ok review.get.not_found me.ok
 exits 0 chroma hkr repos list
 stdout '^ID            REPOSITORY  PROVIDER  REVIEW ON PUSH  FIX LEVEL$'
 stdout '^RepWeb7Kq2Xp  acme/web    github    no              critical$'

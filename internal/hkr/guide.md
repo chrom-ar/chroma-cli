@@ -20,9 +20,15 @@ recurring scans possible; they never block it.
 ## Signing in
 
 ```sh
-chroma login  # opens auth.chrom.ar in the browser; the person approves
+chroma login          # opens auth.chrom.ar in the browser; the person approves
+chroma login --agent  # the same, for a coding agent: it asks for an agent's token
 chroma whoami
 ```
+
+An agent signing in runs `chroma login --agent`: the approval then asks
+"Is this for an agent?" with Yes pre-selected, and the person can change
+it. An agent's token is marked in HKr, and chroma's help is written for
+an agent.
 
 The person approves the login in their browser and picks the token's
 toggles:

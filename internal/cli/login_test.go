@@ -384,3 +384,33 @@ func TestVerboseLogsAuthRequests(t *testing.T) {
 		}
 	}
 }
+
+// chroma login --agent asks auth to pre-select "Is this for an agent?".
+func TestLoginAgentAsksAuth(t *testing.T) {
+	m := newMachine(t, authtest.Options{Polls: []string{"ok"}, Resources: []string{"collector"}, AccessToken: "auth_access_token_test"}, //nolint:gosec // G101: a fake.
+		"chroma_auth.discovery.ok", "login.exchange.ok", "me.ok")
+	if code, stderr := m.run(t.Context(), instant, "login", "--agent"); code != 0 {
+		t.Fatalf("exit %d: %s", code, stderr)
+	}
+	for _, r := range m.issuer.Requests() {
+		if r.Path == "/oauth/device_authorization" && r.Form["agent"] != "true" {
+			t.Errorf("device request = %+v, want agent=true", r.Form)
+		}
+	}
+}
+
+// With a product named and a sign-in kept there's no approval to ask it
+// at, so --agent is a usage error rather than a flag that does nothing.
+func TestLoginAgentNeedsAnApproval(t *testing.T) {
+	m := newMachine(t, authtest.Options{Resources: []string{"collector"}}, "chroma_auth.discovery.ok")
+	m.signedIn()
+	code, stderr := m.run(t.Context(), instant, "login", "collector", "--agent")
+	if code != 2 || !strings.Contains(stderr, "error: --agent needs a new approval: run chroma login --agent, without a product\n") {
+		t.Errorf("exit %d, stderr %q", code, stderr)
+	}
+	for _, r := range m.issuer.Requests() {
+		if r.Path == "/oauth/device_authorization" {
+			t.Errorf("asked auth for an approval: %+v", r)
+		}
+	}
+}

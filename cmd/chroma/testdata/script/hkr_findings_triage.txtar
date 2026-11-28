@@ -25,7 +25,7 @@ exits 1 chroma hkr findings reopen FndHigh7Kq2X
 stderr '^error: This finding isn''t accepted\.$'
 
 # A read-only token can't change anything: exit 3.
-fake-hkr finding.accept.read_only
+fake-hkr finding.accept.read_only me.ok
 env HKR_TOKEN=hkrp_test_token_read
 exits 3 chroma hkr findings accept FndHigh7Kq2X --reason Fine
 stderr '^error: This token is read-only\.$'

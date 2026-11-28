@@ -26,6 +26,7 @@ type app struct {
 	renewing  bool
 	writes    core.Writes // What this run changed, so it isn't run again after.
 	org       string      // Once known, for error hints.
+	tokenMe   *tokenMe    // What HKr said of the session's token, once asked.
 	domainArg string      // The domain as typed, for error hints.
 }
 
@@ -159,3 +160,22 @@ func (a *app) printJSON(raw []byte) error { return render.JSON(a.env.Stdout, raw
 func (a *app) out(format string, args ...any)      { a.rt.Out(format, args...) }
 func (a *app) progress(format string, args ...any) { a.rt.Progress(format, args...) }
 func (a *app) warn(format string, args ...any)     { a.rt.Warn(format, args...) }
+
+// tokenMe is GET /me for token, asked once; me is nil when HKr
+// couldn't answer. The token is kept with it because a renewal swaps the
+// session's token mid-run.
+type tokenMe struct {
+	token secret.Token
+	me    *api.Me
+}
+
+// sessionMe is what HKr says of the session's token, or false when it
+// can't be asked: several error checks need it, and one request serves
+// them all.
+func (a *app) sessionMe(ctx context.Context) (*api.Me, bool) {
+	if a.tokenMe == nil || a.tokenMe.token != a.session.token {
+		me, _ := a.me(ctx, a.session.token)
+		a.tokenMe = &tokenMe{a.session.token, me}
+	}
+	return a.tokenMe.me, a.tokenMe.me != nil
+}

@@ -21,6 +21,7 @@ type Refused struct {
 	Env      string // The product's token variable (HKR_TOKEN).
 	FromEnv  bool   // The refused token came from Env, not from chroma login.
 	KeptCan  bool   // With FromEnv: the token chroma login keeps would be let through.
+	Agent    bool   // The refused token was made for an agent: the person's fixes are for it to ask.
 	Settings string // The product's page where the person makes tokens.
 	Org      string // OtherOrg: the one organization the token sees.
 }
@@ -54,15 +55,31 @@ func (r *Refused) Fixes() []exit.Fix {
 	case OtherOrg:
 		token, approve = "a token for every organization, or for this one", `with "Only `+r.Org+`" off`
 	}
+	// An agent's new approval asks for an agent's token again, or the new
+	// tokens would lose the mark unless the person thought of it.
+	run := "chroma login"
+	if r.Agent {
+		run += " --agent"
+	}
 	set := exit.Fix{Do: "set " + r.Env + " to " + token + ", made at " + r.Settings, URL: r.Settings, By: exit.ByPerson}
-	login := exit.Fix{Do: "run chroma login, which the person approves " + approve, Run: "chroma login", By: exit.ByPerson}
-	if !r.FromEnv {
-		return []exit.Fix{login, set}
-	}
-	login.Do += "; then unset " + r.Env
+	login := exit.Fix{Do: "run " + run + ", which the person approves " + approve, Run: run, By: exit.ByPerson}
 	var fixes []exit.Fix
-	if r.KeptCan {
-		fixes = append(fixes, exit.Fix{Do: "unset " + r.Env + ": the token chroma login keeps can do this", By: exit.ByAgent})
+	switch {
+	case !r.FromEnv:
+		fixes = []exit.Fix{login, set}
+	case r.KeptCan:
+		login.Do += "; then unset " + r.Env
+		fixes = []exit.Fix{{Do: "unset " + r.Env + ": the token chroma login keeps can do this", By: exit.ByAgent}, set, login}
+	default:
+		login.Do += "; then unset " + r.Env
+		fixes = []exit.Fix{set, login}
 	}
-	return append(fixes, set, login)
+	if r.Agent {
+		for i := range fixes {
+			if fixes[i].By == exit.ByPerson {
+				fixes[i].Do = "ask the person to: " + fixes[i].Do
+			}
+		}
+	}
+	return fixes
 }

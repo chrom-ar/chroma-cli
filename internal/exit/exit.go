@@ -31,6 +31,7 @@ type Err struct {
 	Hint   string              // What to do next, printed after the error.
 	URL    string              // A page the server named (where to accept terms); JSON only.
 	Fixes  []Fix               // Every way to get past it, printed after the hint.
+	Agent  bool                // The token was made for an agent; JSON only.
 	Err    error
 }
 
@@ -94,10 +95,11 @@ func Report(w io.Writer, asJSON bool, err error, usageHelp string) {
 	var (
 		fields map[string][]string
 		fixes  []Fix
+		agent  bool
 	)
 	hint, page := "", ""
 	if errors.As(err, &e) {
-		fields, hint, page, fixes = e.Fields, e.Hint, e.URL, e.Fixes
+		fields, hint, page, fixes, agent = e.Fields, e.Hint, e.URL, e.Fixes, e.Agent
 	}
 	msg := render.Safe(err.Error())
 	if asJSON {
@@ -113,6 +115,9 @@ func Report(w io.Writer, asJSON bool, err error, usageHelp string) {
 		}
 		if len(fixes) > 0 {
 			out["fixes"] = fixes
+		}
+		if agent {
+			out["agent"] = true
 		}
 		b, _ := json.Marshal(map[string]any{"error": out})
 		fmt.Fprintf(w, "%s\n", b)

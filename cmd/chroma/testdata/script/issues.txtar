@@ -46,7 +46,7 @@ fake-collector issue.get.merged issue.get.ok
 exits 0 chroma collector issues show Mrg9Pq4ZrCd4 --org acme --project shop
 stdout '^Ecto\.NoResultsError'
 
-fake-collector issue.get.not_found
+fake-collector issue.get.not_found me.ok
 exits 1 chroma collector issues show Nope7Kq2XpAb --org acme --project shop
 stderr '^error: '
 

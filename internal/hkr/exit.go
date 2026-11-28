@@ -166,6 +166,7 @@ func (a *app) toExit(err error) error {
 	switch {
 	case errors.As(err, &refused):
 		e.Hint, e.Fixes = refused.Hint(), refused.Fixes()
+		e.Agent = refused.Agent
 	case kind == "forbidden" && e.Hint != "":
 		e.Fixes, e.Hint = []exit.Fix{{Do: e.Hint, By: exit.ByPerson}}, ""
 	}

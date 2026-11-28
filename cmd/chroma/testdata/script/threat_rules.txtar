@@ -107,7 +107,7 @@ stderr 'Default rules can''t be rewritten'
 exits 2 chroma collector threat-rules rewrite r-Rgx7Kq2XpAb2
 
 # Switching off and thresholds.
-fake-collector threat-rules.update.enabled threat-rules.update.not_found threat-rules.update.threshold
+fake-collector threat-rules.update.enabled threat-rules.update.not_found threat-rules.update.threshold me.ok
 exits 0 chroma collector threat-rules off d-probing
 stdout '^Off: d-probing Probing known paths$'
 exits 1 chroma collector threat-rules off r-Nope7Kq2XpAb

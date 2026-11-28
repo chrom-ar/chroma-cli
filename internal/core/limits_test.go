@@ -69,6 +69,16 @@ func TestRefusedFixes(t *testing.T) {
 				{Do: "set HKR_TOKEN to a token for every organization, or for this one, made at " + settings, URL: settings, By: exit.ByPerson},
 			},
 		},
+		{
+			name: "read-only, an agent's HKR_TOKEN, the kept one can",
+			r:    core.Refused{Err: refused, Limit: core.ReadOnly, Env: "HKR_TOKEN", FromEnv: true, KeptCan: true, Agent: true, Settings: settings},
+			hint: "It's the token in HKR_TOKEN.",
+			fixes: []exit.Fix{
+				{Do: "unset HKR_TOKEN: the token chroma login keeps can do this", By: exit.ByAgent},
+				{Do: "ask the person to: set HKR_TOKEN to a token with write access, made at " + settings, URL: settings, By: exit.ByPerson},
+				{Do: `ask the person to: run chroma login --agent, which the person approves with "Read only" off; then unset HKR_TOKEN`, Run: "chroma login --agent", By: exit.ByPerson},
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

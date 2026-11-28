@@ -1,7 +1,7 @@
 # chroma hkr scans list and show: a domain's scans, by number.
 env HKR_TOKEN=hkrp_test_token_laptop
 env HKR_ORG=acme
-fake-hkr scans.list.ok scan.get.ok scan.get.latest scan.steps.ok scan.steps.next scan.get.not_found
+fake-hkr scans.list.ok scan.get.ok scan.get.latest scan.steps.ok scan.steps.next scan.get.not_found me.ok
 exits 0 chroma hkr scans list DomShop7Kq2X
 stdout '^SCAN  STATUS   PRESET      COST   STARTED            FINDINGS$'
 stdout '^1     running  first_look  \$0\.00  18 Nov 2026 12:00  0 new, 0 seen$'

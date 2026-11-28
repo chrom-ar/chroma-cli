@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/chrom-ar/chroma-cli/internal/auth"
@@ -68,7 +69,7 @@ func refusal(t *testing.T, err error) *core.Refused {
 // COLLECTOR_TOKEN is read-only, and the kept token can write: unsetting it is
 // a fix an agent can take alone.
 func TestLimitsReadOnlyKeptCan(t *testing.T) {
-	srv := limitsServer(t, map[string]string{"Bearer cltp_kept": writeAll})
+	srv := limitsServer(t, map[string]string{"Bearer cltp_env": readAll, "Bearer cltp_kept": writeAll})
 	a := limitsApp(t, srv.URL, "kept")
 	r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusForbidden, Code: "read_only"}))
 	want := core.Refused{Limit: core.ReadOnly, Env: "COLLECTOR_TOKEN", FromEnv: true, KeptCan: true, Settings: srv.URL + "/users/settings"}
@@ -79,7 +80,7 @@ func TestLimitsReadOnlyKeptCan(t *testing.T) {
 
 // The kept token is read-only too: unsetting COLLECTOR_TOKEN wouldn't help.
 func TestLimitsReadOnlyKeptCant(t *testing.T) {
-	srv := limitsServer(t, map[string]string{"Bearer cltp_kept": readAll})
+	srv := limitsServer(t, map[string]string{"Bearer cltp_env": readAll, "Bearer cltp_kept": readAll})
 	a := limitsApp(t, srv.URL, "kept")
 	if r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusForbidden, Code: "read_only"})); r.KeptCan {
 		t.Error("KeptCan with a read-only kept token")
@@ -119,5 +120,66 @@ func TestLimitsNotFoundUnchecked(t *testing.T) {
 	a.org = "globex"
 	if err := a.limits(t.Context(), notFound); errors.As(err, new(*core.Refused)) {
 		t.Errorf("unreachable: got %v", err)
+	}
+}
+
+const readAgent = `{"name":"claude","access":"read","organization":null,"agent":true}`
+
+// An agent's token gets the person's fixes worded for an agent to ask.
+func TestLimitsAgentToken(t *testing.T) {
+	srv := limitsServer(t, map[string]string{"Bearer cltp_env": readAgent})
+	a := limitsApp(t, srv.URL, "")
+	r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusForbidden, Code: "read_only"}))
+	if !r.Agent {
+		t.Error("Agent false for an agent's token")
+	}
+	var e *exit.Err
+	if !errors.As(a.toExit(r), &e) || !e.Agent {
+		t.Errorf("toExit = %+v, want Agent", e)
+	}
+}
+
+// Collector unreachable for the check: the fixes still come, for a person.
+func TestLimitsAgentTokenUnreachable(t *testing.T) {
+	a := limitsApp(t, "http://127.0.0.1:1", "")
+	if r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusForbidden, Code: "read_only"})); r.Agent {
+		t.Error("Agent true without an answer")
+	}
+}
+
+// The organization check and the agent check share one GET /me.
+func TestLimitsAsksMeOnce(t *testing.T) {
+	var n atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		n.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"user":{"id":"UsrAda7Kq2Xp","email":"ada@example.com"},"organizations":[],"token":{"name":"claude","access":"read","organization":"acme","agent":true}}`))
+	}))
+	t.Cleanup(srv.Close)
+	a := limitsApp(t, srv.URL, "")
+	a.org = "globex"
+	r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusNotFound, Code: "not_found"}))
+	if r.Limit != core.OtherOrg || !r.Agent {
+		t.Errorf("got %+v", *r)
+	}
+	if got := n.Load(); got != 1 {
+		t.Errorf("%d requests to Collector, want 1", got)
+	}
+}
+
+// The answer is the token's: once a renewal swaps the token mid-run, the
+// next check asks again rather than reuse the old token's answer.
+func TestSessionMeFollowsTheToken(t *testing.T) {
+	srv := limitsServer(t, map[string]string{"Bearer cltp_old": readAll, "Bearer cltp_new": readAgent})
+	a := newTestApp(Env{})
+	a.session = &session{url: srv.URL}
+	a.session.token = "cltp_old"
+	if me, ok := a.sessionMe(t.Context()); !ok || me.Token.Agent {
+		t.Fatalf("old token: %+v, %v", me, ok)
+	}
+	a.session = &session{url: srv.URL}
+	a.session.token = "cltp_new"
+	if me, ok := a.sessionMe(t.Context()); !ok || !me.Token.Agent {
+		t.Errorf("new token: %+v, %v; want the new token's answer", me, ok)
 	}
 }

@@ -38,6 +38,7 @@ type TokenInfo struct {
 	Access       string `json:"access"`
 	Organization string `json:"organization"`
 	Setup        bool   `json:"setup"` // May change schedules, repository settings and links.
+	Agent        bool   `json:"agent"` // Made for an AI agent: a label, never a permission.
 }
 
 // Organization is one of the person's organizations, with their role

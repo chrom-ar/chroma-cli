@@ -26,13 +26,16 @@ func (a *app) limits(ctx context.Context, err error) error {
 	case apiErr.Code == "read_only":
 		r.Limit = core.ReadOnly
 	case apiErr.Status == http.StatusNotFound && a.org != "":
-		me, ok := a.me(ctx, s.token)
+		me, ok := a.sessionMe(ctx)
 		if !ok || me.Token.Organization == "" || me.Token.Organization == a.org {
 			return err
 		}
 		r.Limit, r.Org = core.OtherOrg, me.Token.Organization
 	default:
 		return err
+	}
+	if me, ok := a.sessionMe(ctx); ok {
+		r.Agent = me.Token.Agent
 	}
 	if r.FromEnv {
 		r.KeptCan = a.keptCan(ctx, r.Limit)

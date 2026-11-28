@@ -3,7 +3,7 @@
 
 # HKR_TOKEN is read-only, and nobody signed in: a token from the settings
 # page, or a new approval.
-fake-hkr finding.accept.read_only
+fake-hkr finding.accept.read_only me.ok
 env HKR_TOKEN=hkrp_test_token_read
 env HKR_ORG=acme
 exits 3 chroma hkr findings accept FndHigh7Kq2X --reason Fine

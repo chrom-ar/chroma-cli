@@ -1,0 +1,23 @@
+# An agent's token (Collector's token.agent): chroma writes its help for
+# the agent using it.
+
+# Signing in: the guide comes first, and the line pointing an agent to
+# it is left out.
+fake-auth -on collector -access auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-collector -issuer $AUTH_URL chroma_auth.discovery.ok login.exchange.ok me.agent projects.create.read_only
+exits 0 chroma login collector --agent
+stdout '\(token "agent", write access, for an agent\)\.$'
+stderr '^Next: chroma collector guide$'
+! stderr 'For an AI coding agent'
+exits 0 chroma whoami collector
+stdout '^Token "agent": write access, for an agent'
+
+# A refusal: the person's fixes are worded for the agent to ask, and a
+# new approval asks for an agent's token again.
+exits 3 chroma collector projects create Docs --org acme
+stderr '^  - ask the person to: run chroma login --agent, which the person approves with "Read only" off$'
+exits 3 chroma collector projects create Docs --org acme --json
+stderr '"agent":true'
+stderr '"run":"chroma login --agent"'
+! stderr 'cltp_|auth_access_token_test'

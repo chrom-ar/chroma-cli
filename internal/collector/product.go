@@ -110,7 +110,7 @@ func (Product) Me(ctx context.Context, rt *core.Runtime, url string, tok secret.
 	return core.Account{
 		Email:     me.User.Email,
 		TokenName: me.Token.Name,
-		Access:    accessText(me.Token.Access),
+		Access:    accessText(me.Token),
 		Raw:       raw,
 		Show:      func(w io.Writer) error { return a.showMe(w, me, url, fromEnv) },
 		Next:      nextSteps(me),
@@ -149,7 +149,7 @@ func (a *app) showMe(w io.Writer, me *api.Me, url string, fromEnv bool) error {
 	if fromEnv {
 		from = " from COLLECTOR_TOKEN"
 	}
-	fmt.Fprintln(w, render.Safe(fmt.Sprintf("Token %q%s: %s%s", me.Token.Name, from, accessText(me.Token.Access), only)))
+	fmt.Fprintln(w, render.Safe(fmt.Sprintf("Token %q%s: %s%s", me.Token.Name, from, accessText(me.Token), only)))
 	text, err := a.namedText(url)
 	if err != nil {
 		return err
@@ -170,6 +170,9 @@ func (a *app) showMe(w io.Writer, me *api.Me, url string, fromEnv bool) error {
 // nextSteps tells someone who just signed in where to go from here.
 func nextSteps(me *api.Me) []string {
 	steps := []string{}
+	if me.Token.Agent {
+		steps = append(steps, "Next: chroma collector guide")
+	}
 	switch orgs := me.Organizations; len(orgs) {
 	case 0:
 		steps = append(steps, "You aren't in any organization yet: ask for an invitation, or create one in Collector.")
@@ -178,15 +181,20 @@ func nextSteps(me *api.Me) []string {
 	default:
 		steps = append(steps, fmt.Sprintf("You're in %d organizations. Pick one: chroma collector use <org>[/<project>]", len(orgs)))
 	}
+	if me.Token.Agent {
+		return steps
+	}
 	return append(steps, "For an AI coding agent: chroma collector guide")
 }
 
-func accessText(access string) string {
-	if access == "read" {
-		return "read-only access"
+// accessText is "write access", "read-only access, for an agent" ….
+func accessText(t api.TokenInfo) string {
+	text := "write access"
+	if t.Access == "read" {
+		text = "read-only access"
 	}
-	if access == "" {
-		access = "write"
+	if t.Agent {
+		text += ", for an agent"
 	}
-	return access + " access"
+	return text
 }

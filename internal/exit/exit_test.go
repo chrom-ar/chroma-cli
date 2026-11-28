@@ -132,3 +132,15 @@ func TestReportJSONCarriesHintAndFixes(t *testing.T) {
 		t.Errorf("got %s, want %s", b.String(), want)
 	}
 }
+
+// An agent's token says so under --json, so an agent reading the error
+// knows the person-only fixes are for it to ask about.
+func TestReportJSONCarriesAgent(t *testing.T) {
+	for _, agent := range []bool{true, false} {
+		var b bytes.Buffer
+		Report(&b, true, &Err{Code: Auth, Kind: "read_only", Agent: agent, Err: errors.New("read-only")}, "chroma --help")
+		if got := strings.Contains(b.String(), `"agent":true`); got != agent {
+			t.Errorf("agent %v: %s", agent, b.String())
+		}
+	}
+}

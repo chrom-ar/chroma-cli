@@ -24,7 +24,7 @@ stdout '^18 Nov 2026 12:00  acme/web    push spike/search [0-9a-f]{12} by \S+ â†
 stdout '^18 Nov 2026 12:00  acme/web    PR #412 open, proven Â· fixes F-07$'
 
 # One entry, as the web app shows it.
-fake-hkr activity.get.delivery activity.get.pull_request activity.get.dependencies activity.get.not_found
+fake-hkr activity.get.delivery activity.get.pull_request activity.get.dependencies activity.get.not_found me.ok
 exits 0 chroma hkr activity show delivery-EvtSkip7Kq2X
 stdout '^push spike/search b4e32d0a9f8e by ana on acme/web, 18 Nov 2026 12:00$'
 stdout '^Outcome    skipped \(branch_not_watched\)$'

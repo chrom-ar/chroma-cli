@@ -4,10 +4,12 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/chrom-ar/chroma-cli/internal/auth"
 	"github.com/chrom-ar/chroma-cli/internal/core"
+	"github.com/chrom-ar/chroma-cli/internal/exit"
 	"github.com/chrom-ar/chroma-cli/internal/hkr/api"
 )
 
@@ -71,7 +73,7 @@ func refusal(t *testing.T, err error) *core.Refused {
 // HKR_TOKEN is read-only, and the kept token can write: unsetting it is
 // a fix an agent can take alone.
 func TestLimitsReadOnlyKeptCan(t *testing.T) {
-	srv := limitsServer(t, map[string]string{"Bearer hkrp_kept": writeAll})
+	srv := limitsServer(t, map[string]string{"Bearer hkrp_env": readAll, "Bearer hkrp_kept": writeAll})
 	a := limitsApp(t, srv.URL, "env", "kept")
 	r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusForbidden, Code: "read_only"}))
 	want := core.Refused{Limit: core.ReadOnly, Env: "HKR_TOKEN", FromEnv: true, KeptCan: true, Settings: srv.URL + "/users/settings"}
@@ -82,17 +84,17 @@ func TestLimitsReadOnlyKeptCan(t *testing.T) {
 
 // The kept token is read-only too: unsetting HKR_TOKEN wouldn't help.
 func TestLimitsReadOnlyKeptCant(t *testing.T) {
-	srv := limitsServer(t, map[string]string{"Bearer hkrp_kept": readAll})
+	srv := limitsServer(t, map[string]string{"Bearer hkrp_env": readAll, "Bearer hkrp_kept": readAll})
 	a := limitsApp(t, srv.URL, "env", "kept")
 	if r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusForbidden, Code: "read_only"})); r.KeptCan {
 		t.Error("KeptCan with a read-only kept token")
 	}
 }
 
-// Without setup changes on the kept token, and no HKR_TOKEN: nothing is
-// asked of HKr, the fixes are a new approval or a token from settings.
+// Without setup changes on the kept token, and no HKR_TOKEN: the fixes
+// are a new approval or a token from settings.
 func TestLimitsNoSetupKept(t *testing.T) {
-	srv := limitsServer(t, map[string]string{})
+	srv := limitsServer(t, map[string]string{"Bearer hkrp_kept": writeNoSet})
 	a := limitsApp(t, srv.URL, "", "kept")
 	r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusForbidden, Code: "setup_scope"}))
 	if r.Limit != core.NoSetup || r.FromEnv || r.KeptCan {
@@ -103,7 +105,7 @@ func TestLimitsNoSetupKept(t *testing.T) {
 // A kept token with write access but without setup changes can't fix a
 // setup refusal.
 func TestLimitsNoSetupKeptCant(t *testing.T) {
-	srv := limitsServer(t, map[string]string{"Bearer hkrp_kept": writeNoSet})
+	srv := limitsServer(t, map[string]string{"Bearer hkrp_env": writeNoSet, "Bearer hkrp_kept": writeNoSet})
 	a := limitsApp(t, srv.URL, "env", "kept")
 	if r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusForbidden, Code: "setup_scope"})); r.KeptCan {
 		t.Error("KeptCan without setup changes")
@@ -143,5 +145,66 @@ func TestLimitsNotFoundUnchecked(t *testing.T) {
 	a.org = "globex"
 	if err := a.limits(t.Context(), notFound); errors.As(err, new(*core.Refused)) {
 		t.Errorf("unreachable: got %v", err)
+	}
+}
+
+const readAgent = `{"name":"claude","access":"read","organization":null,"setup":false,"agent":true}`
+
+// An agent's token gets the person's fixes worded for an agent to ask.
+func TestLimitsAgentToken(t *testing.T) {
+	srv := limitsServer(t, map[string]string{"Bearer hkrp_env": readAgent})
+	a := limitsApp(t, srv.URL, "env", "")
+	r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusForbidden, Code: "read_only"}))
+	if !r.Agent {
+		t.Error("Agent false for an agent's token")
+	}
+	var e *exit.Err
+	if !errors.As(a.toExit(r), &e) || !e.Agent {
+		t.Errorf("toExit = %+v, want Agent", e)
+	}
+}
+
+// HKr unreachable for the check: the fixes still come, for a person.
+func TestLimitsAgentTokenUnreachable(t *testing.T) {
+	a := limitsApp(t, "http://127.0.0.1:1", "env", "")
+	if r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusForbidden, Code: "read_only"})); r.Agent {
+		t.Error("Agent true without an answer")
+	}
+}
+
+// The organization check and the agent check share one GET /me.
+func TestLimitsAsksMeOnce(t *testing.T) {
+	var n atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		n.Add(1)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"user":{"id":"UsrAda7Kq2Xp","email":"ada@example.com"},"organizations":[],"token":{"name":"claude","access":"read","organization":"acme","agent":true}}`))
+	}))
+	t.Cleanup(srv.Close)
+	a := limitsApp(t, srv.URL, "env", "")
+	a.org = "globex"
+	r := refusal(t, a.limits(t.Context(), &api.Error{Status: http.StatusNotFound, Code: "not_found"}))
+	if r.Limit != core.OtherOrg || !r.Agent {
+		t.Errorf("got %+v", *r)
+	}
+	if got := n.Load(); got != 1 {
+		t.Errorf("%d requests to HKr, want 1", got)
+	}
+}
+
+// The answer is the token's: once a renewal swaps the token mid-run, the
+// next check asks again rather than reuse the old token's answer.
+func TestSessionMeFollowsTheToken(t *testing.T) {
+	srv := limitsServer(t, map[string]string{"Bearer hkrp_old": readAll, "Bearer hkrp_new": readAgent})
+	a := newTestApp(Env{})
+	a.session = &session{url: srv.URL}
+	a.session.token = "hkrp_old"
+	if me, ok := a.sessionMe(t.Context()); !ok || me.Token.Agent {
+		t.Fatalf("old token: %+v, %v", me, ok)
+	}
+	a.session = &session{url: srv.URL}
+	a.session.token = "hkrp_new"
+	if me, ok := a.sessionMe(t.Context()); !ok || !me.Token.Agent {
+		t.Errorf("new token: %+v, %v; want the new token's answer", me, ok)
 	}
 }

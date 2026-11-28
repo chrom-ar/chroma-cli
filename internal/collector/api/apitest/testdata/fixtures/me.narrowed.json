@@ -15,6 +15,7 @@
       ],
       "token": {
         "access": "write",
+        "agent": false,
         "name": "ci",
         "organization": "acme"
       },
