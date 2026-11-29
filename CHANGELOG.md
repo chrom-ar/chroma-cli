@@ -2,6 +2,14 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- The new-version notice works where GitHub's API limit used to hide it:
+  chroma reads the latest release from its release page instead, tries a
+  failed check again after an hour rather than a day, and announces a
+  new release on the next run, even if it reminded you of an older one
+  that day. `chroma version` asks the same page.
+
 ## 0.6.0
 
 - `chroma hkr alerts` (organization admins): `list`, `show`, `create`,

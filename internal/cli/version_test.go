@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -12,13 +11,16 @@ import (
 	"github.com/chrom-ar/chroma-cli/internal/exit"
 )
 
-// versionEnv is a Homebrew install of version, with GitHub answering
-// status and body for the latest release.
-func versionEnv(t *testing.T, version string, status int, body string, terminal bool) (Env, *bytes.Buffer, *bytes.Buffer) {
+// versionEnv is a Homebrew install of version, with GitHub's latest
+// release page redirecting to tag, or answering status when it isn't 200.
+func versionEnv(t *testing.T, version string, status int, tag string, terminal bool) (Env, *bytes.Buffer, *bytes.Buffer) {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if status == http.StatusOK {
+			w.Header().Set("Location", "https://github.com/chrom-ar/chroma-cli/releases/tag/"+tag)
+			status = http.StatusFound
+		}
 		w.WriteHeader(status)
-		_, _ = io.WriteString(w, body)
 	}))
 	t.Cleanup(srv.Close)
 	var stdout, stderr bytes.Buffer
@@ -39,7 +41,7 @@ func versionEnv(t *testing.T, version string, status int, body string, terminal 
 
 // chroma version always asks, in a pipe too, and says how to upgrade.
 func TestVersionCommandNamesTheUpgrade(t *testing.T) {
-	env, stdout, stderr := versionEnv(t, "0.1.0", http.StatusOK, `{"tag_name":"v0.2.0"}`, false)
+	env, stdout, stderr := versionEnv(t, "0.1.0", http.StatusOK, `v0.2.0`, false)
 	if code := Run(context.Background(), []string{"version"}, env); code != exit.OK {
 		t.Fatalf("exit = %d; stderr: %s", code, stderr)
 	}
@@ -55,7 +57,7 @@ func TestVersionCommandNamesTheUpgrade(t *testing.T) {
 }
 
 func TestVersionCommandUpToDate(t *testing.T) {
-	env, stdout, _ := versionEnv(t, "0.2.0", http.StatusOK, `{"tag_name":"v0.2.0"}`, false)
+	env, stdout, _ := versionEnv(t, "0.2.0", http.StatusOK, `v0.2.0`, false)
 	if code := Run(context.Background(), []string{"version"}, env); code != exit.OK {
 		t.Fatalf("exit = %d", code)
 	}
@@ -67,7 +69,7 @@ func TestVersionCommandUpToDate(t *testing.T) {
 
 // At a terminal, the once-a-day notice doesn't repeat what it just said.
 func TestVersionCommandSkipsTheDailyNotice(t *testing.T) {
-	env, _, stderr := versionEnv(t, "0.1.0", http.StatusOK, `{"tag_name":"v0.2.0"}`, true)
+	env, _, stderr := versionEnv(t, "0.1.0", http.StatusOK, `v0.2.0`, true)
 	if code := Run(context.Background(), []string{"version"}, env); code != exit.OK {
 		t.Fatalf("exit = %d", code)
 	}
@@ -96,7 +98,7 @@ func TestVersionCommandJSON(t *testing.T) {
 		body   string
 		want   map[string]any
 	}{
-		"newer": {http.StatusOK, `{"tag_name":"v0.2.0"}`, map[string]any{
+		"newer": {http.StatusOK, `v0.2.0`, map[string]any{
 			"version": "0.1.0", "commit": "abc1234", "date": "2026-11-18T00:00:00Z",
 			"latest": "0.2.0", "update_available": true, "upgrade": "brew upgrade chroma",
 		}},

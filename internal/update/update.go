@@ -6,9 +6,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -16,10 +16,11 @@ import (
 )
 
 // LatestURL is where the latest release is asked for.
-const LatestURL = "https://api.github.com/repos/chrom-ar/chroma-cli/releases/latest"
+const LatestURL = "https://github.com/chrom-ar/chroma-cli/releases/latest"
 
 const (
 	interval = 24 * time.Hour
+	retry    = time.Hour // After a failed check.
 	timeout  = 2 * time.Second
 )
 
@@ -34,28 +35,41 @@ type Checker struct {
 
 type state struct {
 	CheckedAt  time.Time `json:"checked_at"`
+	FailedAt   time.Time `json:"failed_at"` // The last check, when it failed.
 	Latest     string    `json:"latest"`
 	NotifiedAt time.Time `json:"notified_at"`
+	Notified   string    `json:"notified"` // The release NotifiedAt announced.
+}
+
+// due says whether it's time to ask again: a day after an answer, an
+// hour after a failure, so one bad moment doesn't hide a release a day.
+func (st state) due(now time.Time) bool {
+	if st.FailedAt.After(st.CheckedAt) {
+		return now.Sub(st.FailedAt) >= retry
+	}
+	return now.Sub(st.CheckedAt) >= interval
 }
 
 // Notice returns a line to show when a newer release exists, or "". It
-// asks the network at most once a day, says so at most once a day, and
-// is silent on any failure.
+// asks the network at most once a day (an hour after a failure), says so
+// once for each new release and then at most once a day, and is silent
+// on any failure.
 func (c *Checker) Notice(ctx context.Context) string {
 	if _, ok := parse(c.Current); !ok {
 		return "" // A development build.
 	}
 	now := c.Now()
 	st := c.load()
-	if now.Sub(st.CheckedAt) >= interval {
-		st.CheckedAt = now // Also on failure: try again tomorrow.
+	if st.due(now) {
 		if latest, err := c.fetch(ctx); err == nil {
-			st.Latest = latest
+			st.CheckedAt, st.Latest = now, latest
+		} else {
+			st.FailedAt = now
 		}
 	}
 	notice := ""
-	if newer(st.Latest, c.Current) && now.Sub(st.NotifiedAt) >= interval {
-		st.NotifiedAt = now
+	if newer(st.Latest, c.Current) && (st.Latest != st.Notified || now.Sub(st.NotifiedAt) >= interval) {
+		st.NotifiedAt, st.Notified = now, st.Latest
 		notice = fmt.Sprintf("A new version of chroma is available: %s (you have %s).",
 			strings.TrimPrefix(st.Latest, "v"), c.Current)
 	}
@@ -79,29 +93,36 @@ func (c *Checker) Latest(ctx context.Context) (string, error) {
 // Newer reports whether version a is a release newer than b.
 func Newer(a, b string) bool { return newer(a, b) }
 
+// fetch reads the latest release's tag from where GitHub's latest
+// release page redirects (…/releases/tag/v1.2.3). That page isn't under
+// GitHub's API limit of 60 requests an hour for clients not signed in,
+// which a shared office address runs out of.
 func (c *Checker) fetch(ctx context.Context) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, c.URL, nil)
 	if err != nil {
 		return "", err
 	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	resp, err := c.HTTP.Do(req)
+	h := *c.HTTP
+	h.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := h.Do(req)
 	if err != nil {
 		return "", err
 	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
+	_ = resp.Body.Close()
+	if resp.StatusCode < 300 || resp.StatusCode > 399 {
 		return "", fmt.Errorf("status %d", resp.StatusCode)
 	}
-	var rel struct {
-		TagName string `json:"tag_name"`
-	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&rel); err != nil {
+	loc, err := resp.Location()
+	if err != nil {
 		return "", err
 	}
-	return rel.TagName, nil
+	dir, tag := path.Split(loc.Path)
+	if !strings.HasSuffix(dir, "/releases/tag/") || tag == "" {
+		return "", fmt.Errorf("unexpected redirect to %s", loc.Redacted())
+	}
+	return tag, nil
 }
 
 func (c *Checker) load() state {

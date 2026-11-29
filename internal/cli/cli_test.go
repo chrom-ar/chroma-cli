@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -143,7 +142,7 @@ func TestEveryCommandHasAnExample(t *testing.T) {
 
 func TestUpdateNoticeNamesTheUpgrade(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = io.WriteString(w, `{"tag_name":"v0.2.0"}`)
+		http.Redirect(w, &http.Request{}, "https://github.com/chrom-ar/chroma-cli/releases/tag/v0.2.0", http.StatusFound)
 	}))
 	t.Cleanup(srv.Close)
 	var stdout, stderr bytes.Buffer

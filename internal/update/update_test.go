@@ -2,7 +2,6 @@ package update
 
 import (
 	"context"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -12,12 +11,14 @@ import (
 	"time"
 )
 
+// server is GitHub's latest release page: a redirect to the tag's page.
 func server(t *testing.T, tag string) (*httptest.Server, *atomic.Int32) {
 	t.Helper()
 	var calls atomic.Int32
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		calls.Add(1)
-		_, _ = io.WriteString(w, `{"tag_name":"`+tag+`","html_url":"https://example.test/r"}`)
+		w.Header().Set("Location", "https://github.com/chrom-ar/chroma-cli/releases/tag/"+tag)
+		w.WriteHeader(http.StatusFound)
 	}))
 	t.Cleanup(srv.Close)
 	return srv, &calls
@@ -102,5 +103,83 @@ func TestNewer(t *testing.T) {
 		if got := newer(tt.a, tt.b); got != tt.want {
 			t.Errorf("newer(%q, %q) = %v, want %v", tt.a, tt.b, got, tt.want)
 		}
+	}
+}
+
+// A failed check (GitHub limiting, the network down) is tried again
+// within the hour, not the next day.
+func TestFailedCheckRetriesSoon(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if calls.Add(1) == 1 {
+			w.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		w.Header().Set("Location", "https://github.com/chrom-ar/chroma-cli/releases/tag/v1.3.0")
+		w.WriteHeader(http.StatusFound)
+	}))
+	t.Cleanup(srv.Close)
+	now := time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC)
+	c := checker(t, srv, "1.2.0", &now)
+	if n := c.Notice(t.Context()); n != "" {
+		t.Errorf("notice after a failure = %q", n)
+	}
+	now = now.Add(59 * time.Minute)
+	c.Notice(t.Context())
+	if calls.Load() != 1 {
+		t.Errorf("asked again after %d calls within the hour", calls.Load())
+	}
+	now = now.Add(time.Minute)
+	if n := c.Notice(t.Context()); !strings.Contains(n, "1.3.0") {
+		t.Errorf("an hour on: notice %q", n)
+	}
+}
+
+// A release newer than the one announced is announced on the next run,
+// even the same day.
+func TestNewReleaseAnnouncedAtOnce(t *testing.T) {
+	srv, _ := server(t, "v1.3.0")
+	now := time.Date(2026, 11, 13, 12, 0, 0, 0, time.UTC)
+	c := checker(t, srv, "1.2.0", &now)
+	if n := c.Notice(t.Context()); !strings.Contains(n, "1.3.0") {
+		t.Fatalf("notice = %q", n)
+	}
+	srv2, _ := server(t, "v1.4.0")
+	c.URL, c.HTTP = srv2.URL, srv2.Client()
+	now = now.Add(time.Hour)
+	if _, err := c.Latest(t.Context()); err != nil { // chroma version asks now.
+		t.Fatal(err)
+	}
+	if n := c.Notice(t.Context()); !strings.Contains(n, "1.4.0") {
+		t.Errorf("after 1.4.0 came out: notice %q", n)
+	}
+}
+
+// Only a redirect to a release's tag counts as an answer.
+func TestFetchReadsTheRedirect(t *testing.T) {
+	for name, tc := range map[string]struct {
+		status   int
+		location string
+		want     string
+	}{
+		"tag":         {http.StatusFound, "https://github.com/chrom-ar/chroma-cli/releases/tag/v1.3.0", "v1.3.0"},
+		"no redirect": {http.StatusOK, "", ""},
+		"elsewhere":   {http.StatusFound, "https://github.com/login", ""},
+		"limited":     {http.StatusTooManyRequests, "", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				if tc.location != "" {
+					w.Header().Set("Location", tc.location)
+				}
+				w.WriteHeader(tc.status)
+			}))
+			t.Cleanup(srv.Close)
+			now := time.Now()
+			got, err := checker(t, srv, "1.2.0", &now).fetch(t.Context())
+			if got != tc.want || (tc.want == "") != (err != nil) {
+				t.Errorf("fetch = %q, %v; want %q", got, err, tc.want)
+			}
+		})
 	}
 }
