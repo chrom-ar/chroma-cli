@@ -81,7 +81,7 @@ func newRootCmd(a *app) *cobra.Command {
 	root.AddCommand(movedCmd("login"), movedCmd("logout"), movedCmd("whoami"))
 	add("work", newFindingsCmd(a), newFixesCmd(a), newDomainsCmd(a), newScansCmd(a), newSchedulesCmd(a))
 	add("code", newReposCmd(a), newLinksCmd(a), newReviewsCmd(a), newDepsCmd(a), newActivityCmd(a, false))
-	add("more", newOpenCmd(a), newAPICmd(a))
+	add("more", newAlertsCmd(a), newOpenCmd(a), newAPICmd(a))
 	root.SetHelpCommandGroupID("more")
 	wrapErrors(root, a)
 

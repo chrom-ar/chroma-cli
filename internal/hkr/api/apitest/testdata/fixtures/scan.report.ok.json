@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/domains/DomShop7Kq2X/scans/2/report.md"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/markdown; charset=utf-8"
+    },
+    "body": "# Security report: shop.example.com\n\nScan 2 · finished 2026-01-15\n\nHKr wrote this report from the finding this scan confirmed. Each section rests on that finding's recorded evidence; where the evidence does not settle a point, it says _unverified_.\n\n| Ref | Finding | Severity |\n| --- | --- | --- |\n| F-01 | Orders of other customers readable by id | High |\n\n## F-01 · Orders of other customers readable by id\n\n**Severity:** High · CVSS 7.5 `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N` · **Proof:** _unverified_ · Evidence check pending\n\n### Overview\n\nAny signed-in customer reads any order by changing its id.\n\n### Impact and severity\n\nNames, addresses and order contents of every customer; high because any account will do.\n\n### Measured impact\n\n3 of 3 order ids belonging to another account returned 200.\n\n### Affected scope\n\n- `https://api.shop.example.com/orders/:id`\n\n### Reproduction\n\n1. Sign in as customer A.\n2. GET /orders/<an id of customer B>.\n\n### Evidence excerpts\n\n_unverified_\n\n### Proof of concept\n\n`GET /orders/1002` with customer A's session\n\n### Root cause\n\nThe handler looks the order up by id alone.\n\n### Remediation\n\nCheck that the order belongs to the signed-in customer.\n"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/domains/DomShop7Kq2X/findings.csv"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/csv; charset=utf-8"
+    },
+    "body": "﻿id,ref,title,severity,status,state,verification_state,verification_reason,poe,proof_basis,class,source,cvss_score,cvss_vector,domain,target,affected,fix_lives_in,first_seen_at,confirmed_at,updated_at,url,summary,reproduction,impact,remediation\r\nFndHigh7Kq2X,F-01,Orders of other customers readable by id,high,confirmed,open,pending,,,,idor,scan,7.5,CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:N/A:N,shop.example.com,api.shop.example.com,https://api.shop.example.com/orders/:id,,2026-11-18T12:00:00Z,2026-11-18T12:00:00Z,2026-11-18T12:00:00Z,http://hkr.test/findings/FndHigh7Kq2X,Any signed-in customer can read any order by changing its id.,\"1. Sign in as customer A.\n2. GET /orders/<an id of customer B>.\",\"Names, addresses and order contents of every customer.\",Check that the order belongs to the signed-in customer.\r\nFndLow8Mn3Yq,F-02,Reflected XSS in search,low,confirmed,open,pending,,,,xss-reflected,scan,,,shop.example.com,,https://app.example.com/search?q=,,2026-11-18T12:00:00Z,2026-11-18T12:00:00Z,2026-11-18T12:00:00Z,http://hkr.test/findings/FndLow8Mn3Yq,User input is reflected without encoding.,,,\r\n"
+  }
+}

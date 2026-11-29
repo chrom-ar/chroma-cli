@@ -1,7 +1,7 @@
 # chroma hkr domains: list, show, map and export.
 env HKR_TOKEN=hkrp_test_token_laptop
 env HKR_ORG=acme
-fake-hkr domains.list.ok domains.list.query domain.get.ok domain.targets.ok domain.export.markdown domain.get.not_found setup.get.partial me.ok
+fake-hkr domains.list.ok domains.list.query domain.get.ok domain.targets.ok domain.export.markdown domain.export.csv domain.export.json domain.export.sarif domain.get.not_found setup.get.partial me.ok
 exits 0 chroma hkr domains list
 stdout '^ID            NAME  ROOT DOMAIN       STATUS  OPEN           LAST SCAN$'
 stdout '^DomShop7Kq2X  Shop  shop\.example\.com  draft   1 high, 1 low  —$'
@@ -26,6 +26,18 @@ stdout '^api\.shop\.example\.com  subdomain  in     seed$'
 exits 0 chroma hkr domains export DomShop7Kq2X
 stdout '^# shop\.example\.com$'
 stdout '^# F-01 — Orders of other customers readable by id$'
+
+# --format: csv, json and sarif, as HKr sends them (a file, usually).
+exits 0 chroma hkr domains export DomShop7Kq2X --format csv
+stdout '^\x{FEFF}id,ref,title,severity,status,state,verification_state,'
+exits 0 chroma hkr domains export DomShop7Kq2X --format json
+stdout '"next_cursor": ?null'
+exits 0 chroma hkr domains export DomShop7Kq2X --json
+stdout '"next_cursor": ?null'
+exits 0 chroma hkr domains export DomShop7Kq2X --format sarif
+stdout 'sarif-2\.1\.0\.json'
+exits 2 chroma hkr domains export DomShop7Kq2X --format pdf
+stderr 'invalid --format "pdf": markdown, csv, json or sarif'
 
 exits 1 chroma hkr domains show Nope7Kq2XpAb
 stderr '^error: That doesn''t exist, or this token can''t see it\.$'

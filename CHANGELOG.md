@@ -2,6 +2,20 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr alerts` (organization admins): `list`, `show`, `create`,
+  `update`, `delete` and `deliveries` for where HKr sends an alert when a
+  scan confirms a finding: email to every admin, a signed webhook or
+  Slack. Creating a webhook prints its signing secret, the only time HKr
+  shows it.
+- `chroma hkr domains export --format csv|json|sarif`, besides the
+  Markdown report: CSV for a spreadsheet, the findings list's JSON (also
+  with `--json`, which used to print the Markdown), and SARIF 2.1.0 for
+  code scanning.
+- `chroma hkr scans report <domain> [<number>]` prints the report HKr
+  wrote for a scan, as Markdown.
+
 ## 0.5.0
 
 - `chroma hkr domains limits --noise-profile quiet|balanced|aggressive`

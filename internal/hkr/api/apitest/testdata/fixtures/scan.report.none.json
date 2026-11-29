@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/domains/DomShop7Kq2X/scans/2/report.md"
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "no_report",
+        "message": "This scan has no written report."
+      }
+    }
+  }
+}

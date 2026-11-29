@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/domains/DomShop7Kq2X/findings.sarif"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/sarif+json; charset=utf-8"
+    },
+    "body": "{\"$schema\":\"https://json.schemastore.org/sarif-2.1.0.json\",\"runs\":[{\"results\":[{\"level\":\"error\",\"locations\":[{\"physicalLocation\":{\"artifactLocation\":{\"uri\":\"src/orders/show.js\"},\"region\":{\"startLine\":42}}}],\"message\":{\"text\":\"Order looked up without its owner\"},\"properties\":{\"commit\":\"a69db269d8e7b6a5f4c3d2e1b0a9f8e7d6c5b4a3\",\"poe\":null,\"proof_basis\":null,\"ref\":\"F-03\",\"severity\":\"high\",\"status\":\"suspected\",\"url\":\"http://hkr.test/findings/FndRevw7Kq2X\",\"verification_reason\":null,\"verification_state\":null},\"ruleId\":\"idor\"}],\"tool\":{\"driver\":{\"informationUri\":\"http://hkr.test/\",\"name\":\"HKr\",\"rules\":[{\"id\":\"idor\"}]}},\"versionControlProvenance\":[{\"repositoryUri\":\"https://github.com/acme/web\"}]}],\"version\":\"2.1.0\"}"
+  }
+}

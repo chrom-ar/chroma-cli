@@ -1,0 +1,10 @@
+{
+  "request": {
+    "method": "DELETE",
+    "path": "/api/v1/orgs/acme/alerts/AwhSoc7Kq2Xp"
+  },
+  "response": {
+    "status": 204,
+    "body": ""
+  }
+}

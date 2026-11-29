@@ -1,0 +1,19 @@
+# chroma hkr scans report: the client's report HKr wrote for a scan, as
+# Markdown.
+env HKR_TOKEN=hkrp_test_token_laptop
+env HKR_ORG=acme
+fake-hkr scan.report.ok scan.report.none me.ok
+exits 0 chroma hkr scans report DomShop7Kq2X 2
+stdout '^# Security report: shop\.example\.com$'
+! stderr .
+
+# None written: HKr writes them only for scans that confirmed something,
+# where its report pass is on.
+exits 1 chroma hkr scans report DomShop7Kq2X 2
+stderr '^error: This scan has no written report\.$'
+stderr '^HKr writes a report only for a scan that confirmed something, and only where its report pass is on$'
+exits 1 chroma hkr scans report DomShop7Kq2X 2 --json
+stderr '"code":"no_report"'
+
+exits 2 chroma hkr scans report DomShop7Kq2X two
+stderr 'scan number "two"'

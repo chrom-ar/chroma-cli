@@ -239,26 +239,57 @@ func newDomainsMapCmd(a *app) *cobra.Command {
 	return c
 }
 
+// exportFormats are the files HKr exports a domain's open findings as,
+// by --format: the path's extension and what to accept.
+var exportFormats = map[string]struct{ ext, accept string }{
+	"markdown": {"md", "text/markdown"},
+	"csv":      {"csv", "text/csv"},
+	"json":     {"json", "application/json"},
+	"sarif":    {"sarif", "application/sarif+json"},
+}
+
 func newDomainsExportCmd(a *app) *cobra.Command {
-	return &cobra.Command{
+	format := "markdown"
+	c := &cobra.Command{
 		Use:   "export <domain>",
-		Short: "The domain's open findings as one Markdown report",
+		Short: "The domain's open findings as one report: Markdown, CSV, JSON or SARIF",
+		Long: "The domain's open findings, as HKr exports them: a Markdown report (the\n" +
+			"default), CSV for a spreadsheet, the findings list's JSON (also --json),\n" +
+			"or SARIF 2.1.0 for code scanning, with file locations for the findings\n" +
+			"a code review found. Every format carries the evidence check.",
 		Example: "  chroma hkr domains export shop.example.com > findings.md\n" +
+			"  chroma hkr domains export shop.example.com --format csv > findings.csv\n" +
+			"  chroma hkr domains export shop.example.com --format sarif > hkr.sarif\n" +
 			"  chroma hkr domains export shop.example.com --lang es",
 		Args: argsBetween(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if a.rt.Flags.JSON {
+				format = "json"
+			}
+			f, ok := exportFormats[format]
+			if !ok {
+				return usageError{fmt.Errorf("invalid --format %q: markdown, csv, json or sarif", format)}
+			}
 			cl, org, id, err := a.inDomain(cmd.Context(), args[0])
 			if err != nil {
 				return err
 			}
-			md, err := cl.Markdown(cmd.Context(), api.DomainPath(org, id)+"/findings.md", nil)
+			data, err := cl.Fetch(cmd.Context(), api.DomainPath(org, id)+"/findings."+f.ext, nil, f.accept)
 			if err != nil {
 				return err
 			}
-			fmt.Fprintln(a.env.Stdout, strings.TrimRight(render.SafeText(md), "\n"))
+			text := string(data)
+			// Going to a file, the export stays byte for byte HKr's; only a
+			// terminal is protected from the control characters in it.
+			if format == "markdown" || a.env.StdoutIsTerminal {
+				text = render.SafeText(text)
+			}
+			fmt.Fprintln(a.env.Stdout, strings.TrimRight(text, "\n"))
 			return nil
 		},
 	}
+	c.Flags().StringVar(&format, "format", format, "markdown, csv, json or sarif")
+	return c
 }
 
 func newDomainsCreateCmd(a *app) *cobra.Command {

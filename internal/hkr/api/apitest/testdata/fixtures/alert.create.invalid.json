@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/alerts",
+    "body": {
+      "kind": "webhook",
+      "name": "Inside",
+      "url": "https://169.254.169.254/latest"
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "url": [
+            "points at a private or internal network"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    }
+  }
+}

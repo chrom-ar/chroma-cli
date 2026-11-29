@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/orgs/acme/alerts/AwhSoc7Kq2Xp",
+    "body": {
+      "enabled": false,
+      "min_severity": "critical"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "created_at": "2026-11-18T12:00:00Z",
+      "destination": "https://hooks.example.com/••••••om/hkr",
+      "domain_ids": [
+        "DomShop7Kq2X"
+      ],
+      "enabled": false,
+      "id": "AwhSoc7Kq2Xp",
+      "kind": "webhook",
+      "min_severity": "critical",
+      "name": "SOC intake",
+      "signing_secret": "••••••test_1",
+      "updated_at": "2026-11-18T12:00:00Z"
+    }
+  }
+}

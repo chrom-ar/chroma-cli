@@ -117,6 +117,12 @@ func (c *Client) Get(ctx context.Context, path string, q Query, out any) ([]byte
 	return c.Send(ctx, http.MethodGet, path, q, nil, out)
 }
 
+// Fetch gets path as accept (text/csv, application/sarif+json …) and
+// returns the answer as is.
+func (c *Client) Fetch(ctx context.Context, path string, q Query, accept string) ([]byte, error) {
+	return c.do(ctx, http.MethodGet, path, q, nil, accept)
+}
+
 // Markdown fetches path as text/markdown.
 func (c *Client) Markdown(ctx context.Context, path string, q Query) (string, error) {
 	data, err := c.do(ctx, http.MethodGet, path, q, nil, "text/markdown")

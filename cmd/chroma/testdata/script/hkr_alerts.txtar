@@ -1,0 +1,57 @@
+# chroma hkr alerts: where HKr sends critical-finding alerts (email to the
+# admins, a signed webhook, Slack). Admins only; changes need a token
+# with setup changes.
+env HKR_TOKEN=hkrp_test_token_laptop
+env HKR_ORG=acme
+fake-hkr alerts.list.ok alert.get.ok alerts.deliveries.ok
+exits 0 chroma hkr alerts list
+stdout '^ID +NAME +KIND +DESTINATION +MIN SEVERITY +DOMAINS +STATUS$'
+stdout '^AwhSoc7Kq2Xp  SOC intake  webhook  https://hooks\.example\.com/••••••om/hkr  high          DomShop7Kq2X  on$'
+stdout '^AmaAdm8Mn3Yq  Admins      email    every admin +critical      every domain  on$'
+exits 0 chroma hkr alerts list --json
+stdout '"next_cursor": ?null'
+
+exits 0 chroma hkr alerts show AwhSoc7Kq2Xp
+stdout '^SOC intake \(webhook\)$'
+stdout '^To        https://hooks\.example\.com/••••••om/hkr$'
+stdout '^Secret    ••••••test_1$'
+stdout '^Sends     high and worse, from DomShop7Kq2X$'
+stdout '^Status    on$'
+
+exits 0 chroma hkr alerts deliveries
+stdout '^WHEN +ALERT +FINDING +SEVERITY +STATUS +ATTEMPTS +ERROR$'
+stdout 'SOC intake +Admin panel without a password +critical +pending +0 +—$'
+
+# create: a webhook's signing secret shows once, here.
+fake-hkr alert.create.ok alert.create.invalid
+exits 0 chroma hkr alerts create --kind webhook --name 'SOC intake' --url https://hooks.example.com/hkr --min-severity high --domain DomShop7Kq2X
+stdout '^Created alert AwhSoc7Kq2Xp: SOC intake \(webhook\)\.$'
+stdout '^Signing secret: whsec_test_signing_secret$'
+stderr '^HKr shows it only now: keep it where the webhook''s receiver checks signatures\.$'
+exits 1 chroma hkr alerts create --kind webhook --name Inside --url https://169.254.169.254/latest
+stderr '^  url: points at a private or internal network$'
+exits 2 chroma hkr alerts create --kind pager --name X
+stderr 'invalid --kind "pager": email, webhook or slack'
+exits 2 chroma hkr alerts create --kind webhook --name X
+stderr '--url is needed for a webhook'
+exits 2 chroma hkr alerts create --kind email --name X --min-severity huge
+stderr 'invalid --min-severity "huge"'
+
+# update and delete.
+fake-hkr alert.update.ok alert.delete.ok
+exits 0 chroma hkr alerts update AwhSoc7Kq2Xp --disable --min-severity critical
+stdout '^Updated alert AwhSoc7Kq2Xp: off, critical and worse\.$'
+exits 2 chroma hkr alerts update AwhSoc7Kq2Xp
+stderr 'nothing to change'
+exits 2 chroma hkr alerts update AwhSoc7Kq2Xp --enable --disable
+stderr 'pass --enable or --disable, not both'
+exits 2 chroma hkr alerts delete AwhSoc7Kq2Xp
+stderr 'pass --yes to delete it'
+exits 0 chroma hkr alerts delete AwhSoc7Kq2Xp --yes
+stdout '^Deleted alert AwhSoc7Kq2Xp\.$'
+
+# A member can't see them.
+fake-hkr alerts.forbidden
+exits 1 chroma hkr alerts list
+stderr '^error: Your role here doesn''t allow it\.$'
+stderr '^ask an admin of acme$'

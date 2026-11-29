@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/alerts",
+    "body": {
+      "domain_ids": [
+        "DomShop7Kq2X"
+      ],
+      "kind": "webhook",
+      "min_severity": "high",
+      "name": "SOC intake",
+      "url": "https://hooks.example.com/hkr"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "created_at": "2026-11-18T12:00:00Z",
+      "destination": "https://hooks.example.com/••••••om/hkr",
+      "domain_ids": [
+        "DomShop7Kq2X"
+      ],
+      "enabled": true,
+      "id": "AwhSoc7Kq2Xp",
+      "kind": "webhook",
+      "min_severity": "high",
+      "name": "SOC intake",
+      "signing_secret": "whsec_test_signing_secret",
+      "updated_at": "2026-11-18T12:00:00Z"
+    }
+  }
+}

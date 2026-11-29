@@ -17,7 +17,7 @@ func newScansCmd(a *app) *cobra.Command {
 		"  chroma hkr scans start shop.example.com\n"+
 			"  chroma hkr scans show shop.example.com\n"+
 			"  chroma hkr scans steer shop.example.com 'Look at the admin panel next.'",
-		newScansListCmd(a), newScansShowCmd(a), newScansStartCmd(a), newScansFollowCmd(a), newScansSteerCmd(a),
+		newScansListCmd(a), newScansShowCmd(a), newScansReportCmd(a), newScansStartCmd(a), newScansFollowCmd(a), newScansSteerCmd(a),
 		newScanVerbCmd(a, "wind-down", "Ask a scan to finish what it's on and write it up", false,
 			"is winding down: it finishes what it's on and writes it up"),
 		newScanVerbCmd(a, "stop", "Stop a scan now; work in progress is lost", true, "is stopping"),
@@ -427,6 +427,36 @@ func newScanVerbCmd(a *app, verb, short string, ask bool, done string) *cobra.Co
 				return a.printJSON(raw)
 			}
 			a.out("%s %s.", upperFirst(r.name()), done)
+			return nil
+		},
+	}
+}
+
+func newScansReportCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:   "report <domain> [<number>]",
+		Short: "The report HKr wrote for a scan, as Markdown (the latest by default)",
+		Long: "The client's report for a finished scan, as Markdown, in the domain's\n" +
+			"report language: one section per finding the scan confirmed, with HKr's\n" +
+			"record and the quoted evidence. HKr writes one only for a scan that\n" +
+			"confirmed something, and only where its report pass is on.",
+		Example: "  chroma hkr scans report shop.example.com > report.md\n" +
+			"  chroma hkr scans report shop.example.com 3",
+		Args: argsBetween(1, 2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := cmd.Context()
+			r, err := a.scanRef(ctx, args[0], argAt(args, 1))
+			if err != nil {
+				return err
+			}
+			if err := r.resolveLatest(ctx); err != nil {
+				return err
+			}
+			md, err := r.cl.Markdown(ctx, fmt.Sprintf("%s/scans/%d/report.md", api.DomainPath(r.org, r.domain), r.number), nil)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintln(a.env.Stdout, strings.TrimRight(render.SafeText(md), "\n"))
 			return nil
 		},
 	}

@@ -428,8 +428,11 @@ chroma hkr scans steer shop.example.com 'Look at the admin panel next.'
 chroma hkr scans wind-down shop.example.com
 chroma hkr scans stop shop.example.com
 chroma hkr scans resume shop.example.com
+chroma hkr scans report shop.example.com > report.md     # the client's report, when HKr wrote one
 chroma hkr domains map shop.example.com                  # what HKr mapped
 chroma hkr domains export shop.example.com > findings.md
+chroma hkr domains export shop.example.com --format sarif > hkr.sarif  # or csv, json
+chroma hkr domains limits shop.example.com --noise-profile quiet       # the scans' pace
 ```
 
 A domain is named by its root domain, its name or its id; a scan by its
@@ -440,6 +443,21 @@ much and asks, or needs `--yes`.
 findings live, reconnecting if the connection drops. It exits 4 when the
 scan failed or was cancelled, or when `--fail-on` matches a finding it
 saw: a CI step can gate on it.
+
+### Alerts
+
+For organization admins: where HKr sends an alert when a scan confirms a
+finding. Changes need a token with setup changes.
+
+```sh
+chroma hkr alerts list
+chroma hkr alerts create --kind email --name Admins --min-severity critical
+chroma hkr alerts create --kind webhook --name 'SOC intake' --url https://hooks.example.com/hkr  # prints its signing secret, once
+chroma hkr alerts create --kind slack --name Security --url https://hooks.slack.com/services/…
+chroma hkr alerts update AwhSoc7Kq2Xp --disable
+chroma hkr alerts delete AwhSoc7Kq2Xp
+chroma hkr alerts deliveries                        # what was sent, and how it went
+```
 
 ### Code
 

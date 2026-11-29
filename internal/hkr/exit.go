@@ -133,6 +133,10 @@ func (a *app) hint(err error) string {
 		return "run: chroma hkr domains verify " + a.domainArg
 	case errors.As(err, &apiErr) && apiErr.Code == "not_attested" && a.domainArg != "":
 		return "run: chroma hkr domains attest " + a.domainArg + " --name '<your full name>'"
+	case errors.As(err, &apiErr) && apiErr.Code == "no_report":
+		return "HKr writes a report only for a scan that confirmed something, and only where its report pass is on"
+	case errors.As(err, &apiErr) && apiErr.Code == "report_writing":
+		return "HKr is still writing it: run this again in a minute"
 	case errors.As(err, &apiErr) && apiErr.Code == "run_already_active" && a.domainArg != "":
 		return "see it: chroma hkr scans show " + a.domainArg
 	case errors.As(err, &apiErr) && apiErr.Code == "forbidden":
