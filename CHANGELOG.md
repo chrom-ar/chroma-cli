@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.6.0
 
 - `chroma hkr alerts` (organization admins): `list`, `show`, `create`,
   `update`, `delete` and `deliveries` for where HKr sends an alert when a
