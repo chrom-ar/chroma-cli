@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.6.1
 
 - The new-version notice works where GitHub's API limit used to hide it:
   chroma reads the latest release from its release page instead, tries a
