@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.7.1
 
 - When HKr refuses for lack of credit and names the billing page (which
   may be on auth.chrom.ar), "add credit:" points there instead of HKr's
