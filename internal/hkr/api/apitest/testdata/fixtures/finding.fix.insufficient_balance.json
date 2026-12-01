@@ -8,7 +8,8 @@
     "body": {
       "error": {
         "code": "insufficient_balance",
-        "message": "Not enough balance to finish a fix. Add credit and try again."
+        "message": "Not enough balance to finish a fix. Add credit and try again.",
+        "url": "http://hkr.test/organization/billing"
       }
     }
   }

@@ -99,3 +99,11 @@ func TestStartAllAsksFirst(t *testing.T) {
 		}
 	}
 }
+
+// A domain skipped for lack of credit says where to add it.
+func TestSkippedTextAddCredit(t *testing.T) {
+	got := skippedText(api.Skipped{Code: "insufficient_balance", Message: "Not enough credit.", URL: "https://auth.example/o/acme/billing?app=hkr"})
+	if want := "Not enough credit. (insufficient_balance; add credit: https://auth.example/o/acme/billing?app=hkr)"; got != want {
+		t.Errorf("skippedText = %q, want %q", got, want)
+	}
+}

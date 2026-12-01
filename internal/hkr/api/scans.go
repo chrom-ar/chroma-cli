@@ -172,6 +172,7 @@ type Skipped struct {
 	Domain   string `json:"domain"`
 	Code     string `json:"code"`
 	Message  string `json:"message"`
+	URL      string `json:"url"` // Where to add credit, on insufficient_balance.
 }
 
 // StartAllScans is POST /orgs/:org/scans, every domain that can start a

@@ -14,6 +14,7 @@ import (
 	"github.com/chrom-ar/chroma-cli/internal/hkr/api"
 	"github.com/chrom-ar/chroma-cli/internal/hkr/follow"
 	"github.com/chrom-ar/chroma-cli/internal/hkr/target"
+	"github.com/chrom-ar/chroma-cli/internal/render"
 )
 
 // Exit codes. They are a public contract: scripts and agents branch on
@@ -125,6 +126,11 @@ func (a *app) hint(err error) string {
 	case errors.Is(err, target.ErrAmbiguous):
 		return "or set a default for this HKr: chroma hkr use <org>"
 	case errors.As(err, &apiErr) && apiErr.Code == "insufficient_balance":
+		// Billing may live on auth rather than HKr, so the page HKr names
+		// wins over the one built here.
+		if apiErr.URL != "" {
+			return "add credit: " + render.Safe(apiErr.URL)
+		}
 		if a.session != nil {
 			return "add credit: " + a.session.url + "/organization/billing"
 		}

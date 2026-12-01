@@ -2,6 +2,13 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- When HKr refuses for lack of credit and names the billing page (which
+  may be on auth.chrom.ar), "add credit:" points there instead of HKr's
+  own billing page. `scans start --all` adds it to a domain skipped for
+  lack of credit.
+
 ## 0.7.0
 
 - `chroma hkr scans start --all` starts a scan on every domain that can

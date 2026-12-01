@@ -91,9 +91,14 @@ func nothingStarted(a *app, msg string) error {
 	return errors.New(msg)
 }
 
-// skippedText is why HKr left a domain out: its message, then its code.
+// skippedText is why HKr left a domain out: its message, then its code,
+// and where to act when HKr says.
 func skippedText(s api.Skipped) string {
-	return render.Safe(s.Message) + " (" + render.Safe(s.Code) + ")"
+	why := render.Safe(s.Code)
+	if s.URL != "" && s.Code == "insufficient_balance" {
+		why += "; add credit: " + render.Safe(s.URL)
+	}
+	return render.Safe(s.Message) + " (" + why + ")"
 }
 
 // startAllPlanText is the dry run: what would start, each scan's cap, the
