@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.7.0
 
 - `chroma hkr scans start --all` starts a scan on every domain that can
   start one now, each with its own limits; `--preset`, `--max-spend`,
