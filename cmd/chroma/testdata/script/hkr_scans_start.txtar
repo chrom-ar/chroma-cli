@@ -30,7 +30,7 @@ stderr '^see it: chroma hkr scans show DomShop7Kq2X$'
 
 fake-hkr scan.start.insufficient_balance
 exits 1 chroma hkr scans start DomShop7Kq2X --yes
-stderr '^add credit: http://127\.0\.0\.1:\d+/organization/billing$'
+stderr '^add credit: http://localhost:4999/o/acme/billing\?app=hkr$'
 
 # Limits for this scan only.
 fake-hkr scan.start.with_limits scan.start.invalid_limits

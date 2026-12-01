@@ -2,6 +2,12 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- HKr's credit is bought on auth.chrom.ar: when HKr refuses for lack of
+  credit without naming the page, chroma no longer points at HKr's old
+  billing page, which is gone; HKr's own message says where.
+
 ## 0.7.1
 
 - When HKr refuses for lack of credit and names the billing page (which

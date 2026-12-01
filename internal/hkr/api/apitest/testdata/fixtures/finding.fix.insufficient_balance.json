@@ -9,7 +9,7 @@
       "error": {
         "code": "insufficient_balance",
         "message": "Not enough balance to finish a fix. Add credit and try again.",
-        "url": "http://hkr.test/organization/billing"
+        "url": "http://localhost:4999/o/acme/billing?app=hkr"
       }
     }
   }

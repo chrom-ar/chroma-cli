@@ -126,15 +126,12 @@ func (a *app) hint(err error) string {
 	case errors.Is(err, target.ErrAmbiguous):
 		return "or set a default for this HKr: chroma hkr use <org>"
 	case errors.As(err, &apiErr) && apiErr.Code == "insufficient_balance":
-		// Billing may live on auth rather than HKr, so the page HKr names
-		// wins over the one built here.
+		// Billing lives on auth, and only HKr knows the organization's page
+		// there; without it, HKr's message says where.
 		if apiErr.URL != "" {
 			return "add credit: " + render.Safe(apiErr.URL)
 		}
-		if a.session != nil {
-			return "add credit: " + a.session.url + "/organization/billing"
-		}
-		return "add credit in HKr, under Organization › Billing"
+		return ""
 	case errors.As(err, &apiErr) && apiErr.Code == "not_verified" && a.domainArg != "":
 		return "run: chroma hkr domains verify " + a.domainArg
 	case errors.As(err, &apiErr) && apiErr.Code == "not_attested" && a.domainArg != "":

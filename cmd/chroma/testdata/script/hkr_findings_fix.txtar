@@ -23,7 +23,7 @@ stdout '^Fix FixWeb7Kq2Xp is verified: https://github\.com/acme/web/pull/12$'
 fake-hkr finding.fix.insufficient_balance
 exits 1 chroma hkr findings fix FndHigh7Kq2X --yes
 stderr '^error: Not enough balance to finish a fix\. Add credit and try again\.$'
-stderr '^add credit: http://127\.0\.0\.1:\d+/organization/billing$'
+stderr '^add credit: http://localhost:4999/o/acme/billing\?app=hkr$'
 
 fake-hkr finding.fix.already_running
 exits 1 chroma hkr findings fix FndHigh7Kq2X --yes
