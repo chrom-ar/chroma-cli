@@ -421,6 +421,7 @@ those. `--state open|fixed|accepted|all`.
 ```sh
 chroma hkr scans start shop.example.com --dry-run        # where it stops, the balance
 chroma hkr scans start shop.example.com --instruction 'Orders API first' --follow
+chroma hkr scans start --all --max-spend 40              # every domain that can start one
 chroma hkr scans list shop.example.com
 chroma hkr scans show shop.example.com                   # the latest, with its timeline
 chroma hkr scans follow shop.example.com --fail-on high  # live, until it ends

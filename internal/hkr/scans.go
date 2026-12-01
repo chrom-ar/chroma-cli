@@ -222,22 +222,44 @@ func (a *app) stepLine(st api.Step) string {
 
 func newScansStartCmd(a *app) *cobra.Command {
 	var (
-		dryRun, follow                               bool
+		dryRun, follow, all                          bool
 		instruction, preset, spend, duration, failOn string
 	)
 	c := &cobra.Command{
-		Use:   "start <domain>",
+		Use:   "start <domain> | --all",
 		Short: "Start a scan (costs credit)",
 		Long: "Start a scan of a domain, within its limits (chroma hkr domains limits);\n" +
 			"--preset, --max-spend and --max-duration change them for this scan only.\n" +
 			"It costs credit: it says where the scan stops and asks first, or takes\n" +
 			"--yes. --dry-run only checks that it can start. --instruction says\n" +
-			"what to look at first.",
+			"what to look at first.\n\n" +
+			"--all starts one on every domain that can start one now, each with its\n" +
+			"own limits, the flags applied to each. It shows what would start first,\n" +
+			"and the domains skipped and why. It exits 1 when nothing started.",
 		Example: "  chroma hkr scans start shop.example.com --dry-run\n" +
+			"  chroma hkr scans start --all --max-spend 40\n" +
 			"  chroma hkr scans start shop.example.com --instruction 'Orders API first'\n" +
 			"  chroma hkr scans start shop.example.com --yes --json",
-		Args: argsBetween(1, 1),
+		Args: argsBetween(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			switch {
+			case all && len(args) > 0:
+				return usageError{errors.New("pass a domain or --all, not both")}
+			case !all && len(args) == 0:
+				return usageError{errors.New("pass a domain, or --all for every domain")}
+			case all && (follow || failOn != ""):
+				return usageError{errors.New("--follow takes one domain, not --all: follow each with chroma hkr scans follow")}
+			}
+			if all {
+				body, err := limitsBody(preset, spend, duration)
+				if err != nil {
+					return err
+				}
+				if strings.TrimSpace(instruction) != "" {
+					body["instruction"] = strings.TrimSpace(instruction)
+				}
+				return a.startAll(cmd.Context(), body, dryRun)
+			}
 			if !dryRun && !a.flags.yes && !a.env.StdinIsTerminal {
 				return usageError{errors.New("a scan costs credit: pass --yes to start it without a terminal (--dry-run says what it would cost)")}
 			}
@@ -299,6 +321,7 @@ func newScansStartCmd(a *app) *cobra.Command {
 		},
 	}
 	c.Flags().BoolVar(&dryRun, "dry-run", false, "only check that it can start, and where it would stop")
+	c.Flags().BoolVar(&all, "all", false, "every domain that can start a scan now")
 	c.Flags().StringVar(&instruction, "instruction", "", "what to look at first")
 	c.Flags().BoolVar(&follow, "follow", false, "then follow it until it ends, as chroma hkr scans follow")
 	c.Flags().StringVar(&failOn, "fail-on", "", "with --follow: exit 4 if it finds anything this severe")

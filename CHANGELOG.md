@@ -2,6 +2,16 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr scans start --all` starts a scan on every domain that can
+  start one now, each with its own limits; `--preset`, `--max-spend`,
+  `--max-duration` and `--instruction` apply to each. It first shows what
+  would start, each scan's cap and the most it could spend against the
+  balance, then asks (or takes `--yes`); `--dry-run` stops there. It
+  prints what started and each domain skipped with HKr's reason, and
+  exits 1 when nothing started.
+
 ## 0.6.1
 
 - The new-version notice works where GitHub's API limit used to hide it:

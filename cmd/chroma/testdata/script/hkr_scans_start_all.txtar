@@ -1,0 +1,42 @@
+# chroma hkr scans start --all: every domain that can start one, each with
+# its own limits. It costs credit, so it shows what would start and asks,
+# or takes --yes.
+env HKR_TOKEN=hkrp_test_token_laptop
+env HKR_ORG=acme
+
+fake-hkr scans.start_all.dry_run
+exits 0 chroma hkr scans start --all --dry-run
+stdout '^Would start 1 scan, at most \$300\.00 \(balance \$5000\.00\):$'
+stdout '^  Shop +up to \$300\.00$'
+! stdout 'Skipped'
+
+exits 0 chroma hkr scans start --all --dry-run --json
+stdout '"would_start"'
+
+exits 2 chroma hkr scans start --all
+stderr 'scans cost credit: pass --yes to start them without a terminal \(--dry-run says what they would cost\)'
+
+fake-hkr scans.start_all.ok
+exits 0 chroma hkr scans start --all --yes --max-spend 40
+stdout '^Started scan 1 of Shop \(pending\)\.$'
+stderr 'chroma hkr scans follow DomShop7Kq2X 1'
+
+exits 0 chroma hkr scans start --all --yes --max-spend 40 --json
+stdout '"started"'
+
+# Nothing started: every domain is skipped, with HKr's reason, and it exits 1.
+fake-hkr scans.start_all.nothing
+exits 1 chroma hkr scans start --all --yes
+stdout '^Skipped Shop: A scan is already running on this domain\. \(run_already_active\)$'
+stderr '^error: no scan started$'
+
+exits 1 chroma hkr scans start --all --yes --json
+stdout '"skipped"'
+
+# Usage.
+exits 2 chroma hkr scans start --all DomShop7Kq2X --yes
+stderr 'pass a domain or --all, not both'
+exits 2 chroma hkr scans start --yes
+stderr 'pass a domain, or --all for every domain'
+exits 2 chroma hkr scans start --all --yes --follow
+stderr '--follow takes one domain, not --all'

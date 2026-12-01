@@ -138,3 +138,57 @@ func (c *Client) Steps(ctx context.Context, org, domain string, number int, curs
 		}
 	}
 }
+
+// StartAll is POST /orgs/:org/scans: what started, or with dry_run, what
+// would, and the domains skipped.
+type StartAll struct {
+	Started    []StartedScan `json:"started"`
+	WouldStart []WouldStart  `json:"would_start"`
+	Skipped    []Skipped     `json:"skipped"`
+	// MaxSpendUSD is the sum of the caps of what would start: the most
+	// the call could spend.
+	MaxSpendUSD string `json:"max_spend_usd"`
+	BalanceUSD  string `json:"balance_usd"`
+}
+
+// StartedScan is a scan StartAll started, and its domain's name.
+type StartedScan struct {
+	Scan
+	Domain string `json:"domain"`
+}
+
+// WouldStart is a scan StartAll's dry run would start; MaxSpendUSD is ""
+// when it has no cap.
+type WouldStart struct {
+	DomainID    string `json:"domain_id"`
+	Domain      string `json:"domain"`
+	MaxSpendUSD string `json:"max_spend_usd"`
+}
+
+// Skipped is a domain StartAll left out, with the code and message a
+// single start there would have answered.
+type Skipped struct {
+	DomainID string `json:"domain_id"`
+	Domain   string `json:"domain"`
+	Code     string `json:"code"`
+	Message  string `json:"message"`
+}
+
+// StartAllScans is POST /orgs/:org/scans, every domain that can start a
+// scan: it spends credit, unless dryRun.
+func (c *Client) StartAllScans(ctx context.Context, org string, body map[string]any, dryRun bool) (*StartAll, []byte, error) {
+	var b any
+	if len(body) > 0 {
+		b = body
+	}
+	var q Query
+	if dryRun {
+		q = Query{"dry_run": "true"}
+	}
+	var r StartAll
+	raw, err := c.Send(ctx, http.MethodPost, OrgPath(org)+"/scans", q, b, &r)
+	if err != nil {
+		return nil, nil, err
+	}
+	return &r, raw, nil
+}

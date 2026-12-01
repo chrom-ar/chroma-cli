@@ -34,3 +34,19 @@ func (f *Finding) UnmarshalJSON(b []byte) error {
 	f.Raw = append(json.RawMessage(nil), b...)
 	return nil
 }
+
+// UnmarshalJSON decodes a started scan: Scan's own UnmarshalJSON, which
+// the embedding promotes, would leave Domain out.
+func (s *StartedScan) UnmarshalJSON(b []byte) error {
+	if err := json.Unmarshal(b, &s.Scan); err != nil {
+		return err
+	}
+	var d struct {
+		Domain string `json:"domain"`
+	}
+	if err := json.Unmarshal(b, &d); err != nil {
+		return err
+	}
+	s.Domain = d.Domain
+	return nil
+}

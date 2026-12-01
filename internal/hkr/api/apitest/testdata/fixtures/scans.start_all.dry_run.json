@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/scans",
+    "query": {
+      "dry_run": "true"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "balance_usd": "5000.00",
+      "max_spend_usd": "300.00",
+      "skipped": [],
+      "would_start": [
+        {
+          "domain": "Shop",
+          "domain_id": "DomShop7Kq2X",
+          "max_spend_usd": "300.00"
+        }
+      ]
+    }
+  }
+}

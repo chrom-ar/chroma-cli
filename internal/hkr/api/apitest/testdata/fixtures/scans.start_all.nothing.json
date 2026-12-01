@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/scans"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "skipped": [
+        {
+          "code": "run_already_active",
+          "domain": "Shop",
+          "domain_id": "DomShop7Kq2X",
+          "message": "A scan is already running on this domain."
+        }
+      ],
+      "started": []
+    }
+  }
+}
