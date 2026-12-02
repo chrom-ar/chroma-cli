@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.1
 
 - `chroma hkr connector requests <network>`: every call HKr made to the
   network's connector, newest first, kept 90 days, with how each went.
