@@ -1,7 +1,6 @@
 package hkr
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -308,65 +307,47 @@ func exclusionText(e api.Exclusion) string {
 }
 
 func newConnectorHostsCmd(a *app) *cobra.Command {
-	return &cobra.Command{
+	var l listFlags
+	c := &cobra.Command{
 		Use:   "hosts <network>",
 		Short: "Hosts the connector slowed or stopped during scans",
 		Long: "The hosts the connector protected during the network's scans: paced\n" +
 			"(rate-limited until it recovers by itself) or halted (left alone for the\n" +
 			"rest of that scan, unless released), and ok after either. Stopped ones\n" +
-			"first, then slowed ones, then the rest; at most 200.",
+			"first, then slowed ones, then the rest.",
 		Example: "  chroma hkr connector hosts corp.internal",
 		Args:    argsBetween(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a.domainArg = args[0]
-			ctx := cmd.Context()
-			cl, org, id, err := a.inDomain(ctx, args[0])
+			cl, org, id, err := a.inDomain(cmd.Context(), args[0])
 			if err != nil {
 				return err
 			}
-			ts, raw, err := connectorTargets(ctx, cl, org, id)
-			if err != nil {
-				return err
-			}
-			if a.rt.Flags.JSON {
-				return a.printJSON(raw)
-			}
-			if len(ts) == 0 {
-				a.out("The connector hasn't had to slow or stop any host.")
-				return nil
-			}
-			rows := make([][]string, 0, len(ts))
 			var halted string
-			for _, t := range ts {
-				limit := "—"
-				if t.LimitPPS > 0 {
-					limit = fmt.Sprintf("%d pps", t.LimitPPS)
+			err = printList(cmd.Context(), a, cl, &l, api.ConnectorPath(org, id)+"/targets", nil, func(ts []api.ConnectorTarget) string {
+				rows := make([][]string, 0, len(ts))
+				for _, t := range ts {
+					limit := "—"
+					if t.LimitPPS > 0 {
+						limit = fmt.Sprintf("%d pps", t.LimitPPS)
+					}
+					rows = append(rows, []string{render.Safe(t.Address), render.Safe(t.State), render.Safe(t.Reason),
+						fmt.Sprintf("%dms → %dms", t.BaselineMS, t.CurrentMS), fmt.Sprintf("%.0f%%", t.ErrorRate*100), limit,
+						render.Time(t.ChangedAt, a.env.Location, "2 Jan 2006 15:04")})
+					if t.State == "halted" && halted == "" {
+						halted = t.Address
+					}
 				}
-				rows = append(rows, []string{render.Safe(t.Address), render.Safe(t.State), render.Safe(t.Reason),
-					fmt.Sprintf("%dms → %dms", t.BaselineMS, t.CurrentMS), fmt.Sprintf("%.0f%%", t.ErrorRate*100), limit,
-					render.Time(t.ChangedAt, a.env.Location, "2 Jan 2006 15:04")})
-				if t.State == "halted" && halted == "" {
-					halted = t.Address
-				}
-			}
-			a.out("%s", render.Table([]string{"ADDRESS", "STATE", "REASON", "LATENCY", "ERRORS", "LIMIT", "CHANGED"}, rows))
-			if halted != "" {
+				return render.Table([]string{"ADDRESS", "STATE", "REASON", "LATENCY", "ERRORS", "LIMIT", "CHANGED"}, rows)
+			}, "The connector hasn't had to slow or stop any host.")
+			if err == nil && halted != "" {
 				a.progress("Let a scan reach a halted host again (admins): chroma hkr connector release %s %s", render.Safe(args[0]), render.Safe(halted))
 			}
-			return nil
+			return err
 		},
 	}
-}
-
-func connectorTargets(ctx context.Context, cl *api.Client, org, id string) ([]api.ConnectorTarget, []byte, error) {
-	var page struct {
-		Data []api.ConnectorTarget `json:"data"`
-	}
-	raw, err := cl.Get(ctx, api.ConnectorPath(org, id)+"/targets", nil, &page)
-	if err != nil {
-		return nil, nil, err
-	}
-	return page.Data, raw, nil
+	l.add(c)
+	return c
 }
 
 func newConnectorReleaseCmd(a *app) *cobra.Command {
@@ -390,11 +371,11 @@ func newConnectorReleaseCmd(a *app) *cobra.Command {
 				return err
 			}
 			if run == "" {
-				ts, _, err := connectorTargets(ctx, cl, org, id)
+				page, err := api.List[api.ConnectorTarget](ctx, cl, api.ConnectorPath(org, id)+"/targets", nil, true)
 				if err != nil {
 					return err
 				}
-				if run, err = haltedRun(ts, args[0], args[1]); err != nil {
+				if run, err = haltedRun(page.Items, args[0], args[1]); err != nil {
 					return err
 				}
 			}

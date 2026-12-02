@@ -2,6 +2,13 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr connector hosts` pages like the other lists (`--limit`,
+  `--cursor`, `--all`), and `connector release` finds the halted host on
+  any page. A release the connector didn't answer in time says to run
+  it again.
+
 ## 0.8.2
 
 - `chroma hkr connector hosts <network>`: the hosts the connector slowed

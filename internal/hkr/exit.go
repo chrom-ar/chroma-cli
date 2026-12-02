@@ -144,6 +144,8 @@ func (a *app) hint(err error) string {
 		return "run: chroma hkr connector enroll " + a.domainArg
 	case errors.As(err, &apiErr) && apiErr.Code == "connector_offline" && a.domainArg != "":
 		return "start the connector on its machine; see it: chroma hkr connector status " + a.domainArg
+	case errors.As(err, &apiErr) && apiErr.Code == "connector_timeout":
+		return "the connector didn't answer in time: run this again"
 	case errors.As(err, &apiErr) && apiErr.Code == "boundary_mismatch" && a.domainArg != "":
 		return "the connector takes the network's exclusions when it reconnects; see it: chroma hkr connector status " + a.domainArg
 	case errors.As(err, &apiErr) && apiErr.Code == "boundary_not_reported" && a.domainArg != "":

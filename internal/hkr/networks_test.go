@@ -2,6 +2,9 @@ package hkr
 
 import (
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -97,6 +100,46 @@ func TestBoundaryMismatch(t *testing.T) {
 	a.domainArg = "net"
 	if got, want := a.hint(&api.Error{Status: 409, Code: "boundary_mismatch"}),
 		"the connector takes the network's exclusions when it reconnects; see it: chroma hkr connector status net"; got != want {
+		t.Errorf("hint = %q, want %q", got, want)
+	}
+}
+
+// release looks for the halted host on every page of hosts, not only the
+// first.
+func TestReleaseFindsHaltedHostOnALaterPage(t *testing.T) {
+	var released string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/connector/targets") && r.URL.Query().Get("cursor") == "":
+			_, _ = w.Write([]byte(`{"data":[{"run_id":"RunA","address":"10.0.0.50","state":"paced"}],"next_cursor":"c2"}`))
+		case strings.HasSuffix(r.URL.Path, "/connector/targets"):
+			_, _ = w.Write([]byte(`{"data":[{"run_id":"RunB","address":"10.0.0.51","state":"halted"}],"next_cursor":null}`))
+		case strings.HasSuffix(r.URL.Path, "/connector/release"):
+			b, _ := io.ReadAll(r.Body)
+			released = string(b)
+			_, _ = w.Write([]byte(`{"released":true}`))
+		default:
+			t.Errorf("unexpected %s %s", r.Method, r.URL)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer srv.Close()
+	var stderr strings.Builder
+	env := map[string]string{"HKR_URL": srv.URL, "HKR_TOKEN": "hkrp_test", "HKR_ORG": "acme"}
+	code := Run(t.Context(), []string{"connector", "release", "DomNet7Kq2Xp", "10.0.0.51", "--yes"}, Env{
+		Stdout: io.Discard, Stderr: &stderr, ConfigDir: t.TempDir(),
+		Getenv: func(k string) string { return env[k] },
+	})
+	if code != 0 || !strings.Contains(released, `"run_id":"RunB"`) {
+		t.Errorf("code %d, released %s, stderr %s", code, released, stderr.String())
+	}
+}
+
+// A connector that didn't answer in time is worth trying again.
+func TestConnectorTimeoutHint(t *testing.T) {
+	a := newTestApp(Env{})
+	if got, want := a.hint(&api.Error{Status: 504, Code: "connector_timeout"}), "the connector didn't answer in time: run this again"; got != want {
 		t.Errorf("hint = %q, want %q", got, want)
 	}
 }

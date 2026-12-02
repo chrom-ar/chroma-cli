@@ -29,7 +29,8 @@
           "run_id": "RunHtd7Kq2Xp",
           "state": "paced"
         }
-      ]
+      ],
+      "next_cursor": null
     }
   }
 }
