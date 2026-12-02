@@ -6,6 +6,7 @@
   "response": {
     "status": 200,
     "body": {
+      "boundary_mismatch": false,
       "boundary_reported_at": "2026-11-18T12:00:00Z",
       "enrolled_at": "2026-11-18T12:00:00Z",
       "hostname": "probe",
@@ -14,10 +15,26 @@
       "online": false,
       "reported_boundary": {
         "excluded": [
-          "10.0.5.0/24"
+          {
+            "hosts": [
+              {
+                "ip": "10.0.5.7",
+                "mac": "aa:bb:cc:dd:ee:07"
+              },
+              {
+                "ip": "10.0.5.1",
+                "mac": "aa:bb:cc:dd:ee:01",
+                "shared": true
+              }
+            ],
+            "prefix": "10.0.5.0/24"
+          }
         ],
         "interfaces": [
           "eth0"
+        ],
+        "requested": [
+          "10.0.5.0/24"
         ],
         "segments": [
           "10.0.0.0/24"

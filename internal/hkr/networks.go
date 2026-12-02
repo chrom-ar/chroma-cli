@@ -1,6 +1,7 @@
 package hkr
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -69,7 +70,8 @@ func newNetworksCreateCmd(a *app) *cobra.Command {
 func newConnectorCmd(a *app) *cobra.Command {
 	return group("connector", "A network's connector: enrolling it, its status, revoking it",
 		"  chroma hkr connector enroll corp.internal\n  chroma hkr connector status corp.internal",
-		newConnectorEnrollCmd(a), newConnectorStatusCmd(a), newConnectorRequestsCmd(a), newConnectorRevokeCmd(a))
+		newConnectorEnrollCmd(a), newConnectorStatusCmd(a), newConnectorHostsCmd(a), newConnectorReleaseCmd(a),
+		newConnectorFramesCmd(a), newConnectorRequestsCmd(a), newConnectorRevokeCmd(a))
 }
 
 func newConnectorEnrollCmd(a *app) *cobra.Command {
@@ -226,7 +228,17 @@ func connectorText(c api.Connector, a *app) string {
 			reaches += " on " + render.Safe(strings.Join(r.Interfaces, ", "))
 		}
 		line("Reaches", reaches)
-		line("Excluded", render.Safe(strings.Join(r.Excluded, ", ")))
+		for i, e := range r.Excluded {
+			label := ""
+			if i == 0 {
+				label = "Excluded"
+			}
+			line(label, exclusionText(e))
+		}
+		if c.BoundaryMismatch {
+			line("Boundary", "differs from the network's exclusions (it was given "+render.Safe(strings.Join(r.Requested, ", "))+
+				"): scans are refused until it reconnects and reports again")
+		}
 	} else {
 		line("Reaches", "not reported yet: it reports when it first connects")
 	}
@@ -263,4 +275,197 @@ func setupText(d api.Domain) []string {
 		setup = append(setup, "not attested")
 	}
 	return setup
+}
+
+// exclusionText is a range the connector leaves out and the hosts it
+// found there: "10.0.5.0/24: 10.0.5.7, 10.0.5.1 (by address only: …)".
+func exclusionText(e api.Exclusion) string {
+	text := render.Safe(e.Prefix)
+	if len(e.Hosts) == 0 {
+		return text
+	}
+	ips := make([]string, 0, len(e.Hosts))
+	shared := false
+	for _, h := range e.Hosts {
+		ips = append(ips, render.Safe(h.IP))
+		shared = shared || h.Shared
+	}
+	text += ": " + strings.Join(ips, ", ")
+	if shared {
+		var only []string
+		for _, h := range e.Hosts {
+			if h.Shared {
+				only = append(only, render.Safe(h.IP))
+			}
+		}
+		if len(only) < len(e.Hosts) {
+			text += " (" + strings.Join(only, ", ") + " by address only: its hardware address also answers for something in scope)"
+		} else {
+			text += " (by address only: its hardware address also answers for something in scope)"
+		}
+	}
+	return text
+}
+
+func newConnectorHostsCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:   "hosts <network>",
+		Short: "Hosts the connector slowed or stopped during scans",
+		Long: "The hosts the connector protected during the network's scans: paced\n" +
+			"(rate-limited until it recovers by itself) or halted (left alone for the\n" +
+			"rest of that scan, unless released), and ok after either. Stopped ones\n" +
+			"first, then slowed ones, then the rest; at most 200.",
+		Example: "  chroma hkr connector hosts corp.internal",
+		Args:    argsBetween(1, 1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			a.domainArg = args[0]
+			ctx := cmd.Context()
+			cl, org, id, err := a.inDomain(ctx, args[0])
+			if err != nil {
+				return err
+			}
+			ts, raw, err := connectorTargets(ctx, cl, org, id)
+			if err != nil {
+				return err
+			}
+			if a.rt.Flags.JSON {
+				return a.printJSON(raw)
+			}
+			if len(ts) == 0 {
+				a.out("The connector hasn't had to slow or stop any host.")
+				return nil
+			}
+			rows := make([][]string, 0, len(ts))
+			var halted string
+			for _, t := range ts {
+				limit := "—"
+				if t.LimitPPS > 0 {
+					limit = fmt.Sprintf("%d pps", t.LimitPPS)
+				}
+				rows = append(rows, []string{render.Safe(t.Address), render.Safe(t.State), render.Safe(t.Reason),
+					fmt.Sprintf("%dms → %dms", t.BaselineMS, t.CurrentMS), fmt.Sprintf("%.0f%%", t.ErrorRate*100), limit,
+					render.Time(t.ChangedAt, a.env.Location, "2 Jan 2006 15:04")})
+				if t.State == "halted" && halted == "" {
+					halted = t.Address
+				}
+			}
+			a.out("%s", render.Table([]string{"ADDRESS", "STATE", "REASON", "LATENCY", "ERRORS", "LIMIT", "CHANGED"}, rows))
+			if halted != "" {
+				a.progress("Let a scan reach a halted host again (admins): chroma hkr connector release %s %s", render.Safe(args[0]), render.Safe(halted))
+			}
+			return nil
+		},
+	}
+}
+
+func connectorTargets(ctx context.Context, cl *api.Client, org, id string) ([]api.ConnectorTarget, []byte, error) {
+	var page struct {
+		Data []api.ConnectorTarget `json:"data"`
+	}
+	raw, err := cl.Get(ctx, api.ConnectorPath(org, id)+"/targets", nil, &page)
+	if err != nil {
+		return nil, nil, err
+	}
+	return page.Data, raw, nil
+}
+
+func newConnectorReleaseCmd(a *app) *cobra.Command {
+	var run string
+	c := &cobra.Command{
+		Use:   "release <network> <address>",
+		Short: "Let a scan reach a host the connector halted (organization admins)",
+		Long: "Let a scan reach a host the connector halted again. It finds the scan\n" +
+			"that halted it (chroma hkr connector hosts); when several did, pass --run.\n" +
+			"Organization admins only.",
+		Example: "  chroma hkr connector release corp.internal 10.0.0.51",
+		Args:    argsBetween(2, 2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			a.domainArg = args[0]
+			ctx := cmd.Context()
+			if err := a.confirm(fmt.Sprintf("Release %s? The scan that halted it can reach it again.", render.Safe(args[1])), "pass --yes to release it"); err != nil {
+				return err
+			}
+			cl, org, id, err := a.inDomain(ctx, args[0])
+			if err != nil {
+				return err
+			}
+			if run == "" {
+				ts, _, err := connectorTargets(ctx, cl, org, id)
+				if err != nil {
+					return err
+				}
+				if run, err = haltedRun(ts, args[0], args[1]); err != nil {
+					return err
+				}
+			}
+			raw, err := cl.Send(ctx, http.MethodPost, api.ConnectorPath(org, id)+"/release", nil,
+				map[string]string{"run_id": run, "address": args[1]}, nil)
+			if err != nil {
+				return err
+			}
+			if a.rt.Flags.JSON {
+				return a.printJSON(raw)
+			}
+			a.out("Released %s: the scan can reach it again.", render.Safe(args[1]))
+			return nil
+		},
+	}
+	c.Flags().StringVar(&run, "run", "", "the scan's run id, when several halted it (chroma hkr connector hosts --json)")
+	return c
+}
+
+// haltedRun is the run of the one scan that halted address.
+func haltedRun(ts []api.ConnectorTarget, network, address string) (string, error) {
+	var runs []string
+	for _, t := range ts {
+		if t.Address == address && t.State == "halted" {
+			runs = append(runs, t.RunID)
+		}
+	}
+	switch len(runs) {
+	case 0:
+		return "", fmt.Errorf("no scan of %s has halted %s", render.Safe(network), render.Safe(address))
+	case 1:
+		return runs[0], nil
+	}
+	return "", usageError{fmt.Errorf("several scans halted %s (%s): pass --run with one", render.Safe(address), render.Safe(strings.Join(runs, ", ")))}
+}
+
+func newConnectorFramesCmd(a *app) *cobra.Command {
+	var l listFlags
+	c := &cobra.Command{
+		Use:   "frames <network>",
+		Short: "Link-layer frames the scans sent, or the connector kept off the network",
+		Long: "The link-layer frames the network's scans sent (ARP, LLDP, CDP, STP and\n" +
+			"the rest), counted by the connector, latest first. BLOCKED ones never left\n" +
+			"the connector; only ARP and LLDP ever leave. OUTSIDE marks a frame about\n" +
+			"something outside what was authorized: these aren't fenced, so a scan\n" +
+			"still sees its whole segment passively.",
+		Example: "  chroma hkr connector frames corp.internal",
+		Args:    argsBetween(1, 1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			a.domainArg = args[0]
+			cl, org, id, err := a.inDomain(cmd.Context(), args[0])
+			if err != nil {
+				return err
+			}
+			return printList(cmd.Context(), a, cl, &l, api.ConnectorPath(org, id)+"/l2_activity", nil, func(fs []api.Frame) string {
+				rows := make([][]string, 0, len(fs))
+				for _, f := range fs {
+					sent, outside := "sent", "no"
+					if f.Refused {
+						sent = "blocked"
+					}
+					if f.OutsideBoundary {
+						outside = "yes"
+					}
+					rows = append(rows, []string{render.Safe(f.Kind), render.Safe(f.Target), sent, outside, fmt.Sprint(f.Count),
+						render.Time(f.LastSeenAt, a.env.Location, "2 Jan 2006 15:04")})
+				}
+				return render.Table([]string{"KIND", "TARGET", "SENT/BLOCKED", "OUTSIDE", "COUNT", "LAST"}, rows)
+			}, "No link-layer frames yet.")
+		},
+	}
+	l.add(c)
+	return c
 }

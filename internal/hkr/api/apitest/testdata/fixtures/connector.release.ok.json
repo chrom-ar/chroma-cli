@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/connector/release",
+    "body": {
+      "address": "10.0.0.51",
+      "run_id": "RunHtd7Kq2Xp"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "released": true
+    }
+  }
+}

@@ -403,6 +403,9 @@ chroma hkr networks create HQ --root-domain corp.internal --exclude 10.0.5.0/24
 chroma hkr connector enroll corp.internal   # the command to run on a machine inside it
 chroma hkr connector status corp.internal   # online or not, and what it can reach
 chroma hkr connector requests corp.internal # what HKr asked it to do there
+chroma hkr connector hosts corp.internal    # hosts it slowed or stopped during scans
+chroma hkr connector release corp.internal 10.0.0.51  # let the scan reach a halted host (admins)
+chroma hkr connector frames corp.internal   # link-layer frames scans sent, or it blocked
 chroma hkr connector revoke corp.internal --yes
 ```
 

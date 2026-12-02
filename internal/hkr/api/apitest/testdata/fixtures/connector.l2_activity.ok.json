@@ -1,0 +1,38 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/connector/l2_activity"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "count": 3,
+          "ethertype": "0x0806",
+          "first_seen_at": "2026-11-18T12:00:00Z",
+          "id": "L2Arp7Kq2XpA",
+          "kind": "arp_request",
+          "last_seen_at": "2026-11-18T12:00:00Z",
+          "outside_boundary": true,
+          "refused": false,
+          "run_id": "RunNet7Kq2Xp",
+          "target": "10.0.5.7"
+        },
+        {
+          "count": 1,
+          "ethertype": "0x88cc",
+          "first_seen_at": "2026-11-18T12:00:00Z",
+          "id": "L2Ldp8Mn3YqB",
+          "kind": "lldp",
+          "last_seen_at": "2026-11-18T12:00:00Z",
+          "outside_boundary": false,
+          "refused": false,
+          "run_id": "RunNet7Kq2Xp",
+          "target": "01:80:c2:00:00:0e"
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

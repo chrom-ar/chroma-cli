@@ -31,7 +31,8 @@ fake-hkr connector.get.ok
 exits 0 chroma hkr connector status DomNet7Kq2Xp
 stdout '^probe \(0\.1\.0\), offline$'
 stdout '^Reaches +10\.0\.0\.0/24 on eth0$'
-stdout '^Excluded +10\.0\.5\.0/24$'
+stdout '^Excluded +10\.0\.5\.0/24: 10\.0\.5\.7, 10\.0\.5\.1 \(10\.0\.5\.1 by address only: its hardware address also answers for something in scope\)$'
+! stdout 'differs'
 stdout '^Last seen +never$'
 exits 0 chroma hkr connector status DomNet7Kq2Xp --json
 stdout '"reported_boundary"'
@@ -58,3 +59,33 @@ stdout '^18 Nov 2026 \d\d:00 +exec +ok +12ms +—$'
 stdout '^18 Nov 2026 \d\d:00 +pull +error +12ms +image not found$'
 exits 0 chroma hkr connector requests DomNet7Kq2Xp --json
 stdout '"ReqExe7Kq2Xp"'
+
+# Hosts the connector slowed or stopped during scans.
+fake-hkr connector.targets.ok
+exits 0 chroma hkr connector hosts DomNet7Kq2Xp
+stdout '^ADDRESS +STATE +REASON +LATENCY +ERRORS +LIMIT +CHANGED$'
+stdout '^10\.0\.0\.51 +halted +unreachable_after_load +3ms → 0ms +100% +— +18 Nov 2026 \d\d:00$'
+stdout '^10\.0\.0\.50 +paced +latency_climb +12ms → 480ms +25% +50 pps +18 Nov 2026 \d\d:00$'
+stderr 'chroma hkr connector release DomNet7Kq2Xp 10\.0\.0\.51'
+
+# Link-layer frames the scans sent, or the connector kept off the network.
+fake-hkr connector.l2_activity.ok
+exits 0 chroma hkr connector frames DomNet7Kq2Xp
+stdout '^KIND +TARGET +SENT/BLOCKED +OUTSIDE +COUNT +LAST$'
+stdout '^arp_request +10\.0\.5\.7 +sent +yes +3 +18 Nov 2026 \d\d:00$'
+stdout '^lldp +01:80:c2:00:00:0e +sent +no +1 +18 Nov 2026 \d\d:00$'
+
+# Releasing a halted host finds the scan that halted it.
+fake-hkr connector.targets.ok connector.release.ok
+exits 2 chroma hkr connector release DomNet7Kq2Xp 10.0.0.51
+stderr 'pass --yes to release it'
+exits 0 chroma hkr connector release DomNet7Kq2Xp 10.0.0.51 --yes
+stdout '^Released 10\.0\.0\.51: the scan can reach it again\.$'
+exits 1 chroma hkr connector release DomNet7Kq2Xp 10.0.0.99 --yes
+stderr '^error: no scan of DomNet7Kq2Xp has halted 10\.0\.0\.99$'
+
+fake-hkr connector.release.not_halted
+env CHROMA_LANG=en
+exits 1 chroma hkr connector release DomNet7Kq2Xp 10.0.0.50 --run RunHtd7Kq2Xp --yes
+stderr '^error: That host is no longer halted\.$'
+env CHROMA_LANG=

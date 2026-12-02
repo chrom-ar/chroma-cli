@@ -62,3 +62,41 @@ func TestRequestDuration(t *testing.T) {
 		}
 	}
 }
+
+// release finds the one scan that halted the address; with several it
+// asks for --run.
+func TestHaltedRun(t *testing.T) {
+	ts := []api.ConnectorTarget{
+		{RunID: "RunA", Address: "10.0.0.51", State: "halted"},
+		{RunID: "RunB", Address: "10.0.0.50", State: "paced"},
+		{RunID: "RunC", Address: "10.0.0.52", State: "halted"},
+		{RunID: "RunD", Address: "10.0.0.52", State: "halted"},
+	}
+	if run, err := haltedRun(ts, "net", "10.0.0.51"); err != nil || run != "RunA" {
+		t.Errorf("one = %q, %v", run, err)
+	}
+	if _, err := haltedRun(ts, "net", "10.0.0.50"); err == nil || err.Error() != "no scan of net has halted 10.0.0.50" {
+		t.Errorf("paced = %v", err)
+	}
+	_, err := haltedRun(ts, "net", "10.0.0.52")
+	var u usageError
+	if !errors.As(err, &u) || !strings.Contains(err.Error(), "RunC, RunD") || !strings.Contains(err.Error(), "--run") {
+		t.Errorf("several = %v", err)
+	}
+}
+
+// A connector whose exclusions differ from the network's says so, and so
+// does a scan refused for it.
+func TestBoundaryMismatch(t *testing.T) {
+	a := newTestApp(Env{})
+	text := connectorText(api.Connector{Hostname: "probe", BoundaryMismatch: true,
+		ReportedBoundary: &api.Boundary{Requested: []string{"10.0.5.0/24"}}}, a)
+	if !strings.Contains(text, "differs from the network's exclusions (it was given 10.0.5.0/24)") {
+		t.Errorf("status = %q", text)
+	}
+	a.domainArg = "net"
+	if got, want := a.hint(&api.Error{Status: 409, Code: "boundary_mismatch"}),
+		"the connector takes the network's exclusions when it reconnects; see it: chroma hkr connector status net"; got != want {
+		t.Errorf("hint = %q, want %q", got, want)
+	}
+}

@@ -2,6 +2,21 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr connector hosts <network>`: the hosts the connector slowed
+  or stopped during scans, and why. `connector release <network>
+  <address>` (organization admins) lets the scan that halted one reach
+  it again; it finds that scan, or takes `--run` when several did.
+- `chroma hkr connector frames <network>`: the link-layer frames the
+  scans sent, or the connector kept off the network, and whether each
+  was about something outside what was authorized.
+- `connector status` lists, under each exclusion, the hosts the
+  connector found there, and says when what it leaves out differs from
+  the network's exclusions; a scan refused for that says what to run.
+  It reads HKr's new boundary: 0.8.1 and older can't, and fail on
+  `connector status` and `revoke` once HKr sends it.
+
 ## 0.8.1
 
 - `chroma hkr connector requests <network>`: every call HKr made to the

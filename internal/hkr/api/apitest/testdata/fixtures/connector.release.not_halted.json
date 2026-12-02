@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/connector/release",
+    "headers": {
+      "Accept-Language": "en"
+    },
+    "body": {
+      "address": "10.0.0.50",
+      "run_id": "RunHtd7Kq2Xp"
+    }
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "not_halted",
+        "message": "That host is no longer halted."
+      }
+    }
+  }
+}
