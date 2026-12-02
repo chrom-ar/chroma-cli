@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.3
 
 - `chroma hkr networks exclusions <network>` shows what the connector
   leaves out of a network, and changes it with `--add`, `--remove` and
