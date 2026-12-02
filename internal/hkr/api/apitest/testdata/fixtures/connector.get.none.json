@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/connector",
+    "headers": {
+      "Accept-Language": "en"
+    }
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "no_connector",
+        "message": "This network has no connector yet."
+      }
+    }
+  }
+}

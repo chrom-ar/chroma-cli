@@ -1,0 +1,30 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/networks",
+    "headers": {
+      "Accept-Language": "en"
+    },
+    "body": {
+      "lan_exclusions": [
+        "nope"
+      ],
+      "name": "HQ",
+      "root_domain": "corp.internal"
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "lan_exclusions": [
+            "must be addresses or networks, like 10.0.5.0/24"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    }
+  }
+}

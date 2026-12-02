@@ -1,0 +1,30 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/connector/revoke"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "boundary_reported_at": "2026-11-18T12:00:00Z",
+      "enrolled_at": "2026-11-18T12:00:00Z",
+      "hostname": "probe",
+      "id": "ConPrb7Kq2Xp",
+      "last_seen_at": null,
+      "online": false,
+      "reported_boundary": {
+        "excluded": [
+          "10.0.5.0/24"
+        ],
+        "interfaces": [
+          "eth0"
+        ],
+        "segments": [
+          "10.0.0.0/24"
+        ]
+      },
+      "revoked_at": "2026-11-18T12:00:00Z",
+      "version": "0.1.0"
+    }
+  }
+}

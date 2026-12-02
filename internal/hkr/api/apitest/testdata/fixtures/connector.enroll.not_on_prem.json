@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomShop7Kq2X/connector/enrollments",
+    "headers": {
+      "Accept-Language": "en"
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "not_on_prem",
+        "message": "Only a network takes a connector; this is a domain."
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+# chroma hkr networks and connector: an internal network HKr tests from
+# inside, through a connector the customer runs there.
+env HKR_TOKEN=hkrp_test_token_laptop
+env HKR_ORG=acme
+
+fake-hkr network.create.ok network.create.invalid
+exits 0 chroma hkr networks create HQ --root-domain corp.internal --exclude 10.0.5.0/24
+stdout '^Created network HQ \(corp\.internal\): DomNet7Kq2Xp$'
+stderr '^Next: chroma hkr connector enroll DomNet7Kq2Xp$'
+env CHROMA_LANG=en
+exits 1 chroma hkr networks create HQ --root-domain corp.internal --exclude nope
+env CHROMA_LANG=
+stderr '^  lan_exclusions: must be addresses or networks, like 10\.0\.5\.0/24$'
+exits 2 chroma hkr networks create HQ
+stderr '--root-domain is needed: the network''s internal DNS suffix, like corp\.internal'
+
+# The enrollment token is shown once: printed as HKr gives it.
+fake-hkr connector.enroll.ok connector.enroll.not_on_prem
+exits 0 chroma hkr connector enroll DomNet7Kq2Xp
+stdout '^sudo hkr-connector enroll --url http://127\.0\.0\.1:\d+ --token enrollment_token_shown_once_0+$'
+stderr 'Run it on a machine inside the network before '
+stderr 'HKr shows it only now'
+exits 0 chroma hkr connector enroll DomNet7Kq2Xp --json
+stdout '"token"'
+env CHROMA_LANG=en
+exits 1 chroma hkr connector enroll DomShop7Kq2X
+env CHROMA_LANG=
+stderr '^error: Only a network takes a connector; this is a domain\.$'
+
+fake-hkr connector.get.ok
+exits 0 chroma hkr connector status DomNet7Kq2Xp
+stdout '^probe \(0\.1\.0\), offline$'
+stdout '^Reaches +10\.0\.0\.0/24 on eth0$'
+stdout '^Excluded +10\.0\.5\.0/24$'
+stdout '^Last seen +never$'
+exits 0 chroma hkr connector status DomNet7Kq2Xp --json
+stdout '"reported_boundary"'
+
+fake-hkr connector.get.none
+env CHROMA_LANG=en
+exits 1 chroma hkr connector status DomNet7Kq2Xp
+stderr '^error: This network has no connector yet\.$'
+stderr '^run: chroma hkr connector enroll DomNet7Kq2Xp$'
+
+env CHROMA_LANG=
+fake-hkr connector.revoke.ok
+exits 2 chroma hkr connector revoke DomNet7Kq2Xp
+stderr 'pass --yes to revoke it'
+exits 0 chroma hkr connector revoke DomNet7Kq2Xp --yes
+stdout '^Revoked the connector on probe\.$'
+

@@ -396,6 +396,21 @@ to test the domain: it shows the statement and asks you to type the
 domain. Repositories, links and repository settings are for
 organization admins.
 
+### Internal networks
+
+```sh
+chroma hkr networks create HQ --root-domain corp.internal --exclude 10.0.5.0/24
+chroma hkr connector enroll corp.internal   # the command to run on a machine inside it
+chroma hkr connector status corp.internal   # online or not, and what it can reach
+chroma hkr connector revoke corp.internal --yes
+```
+
+HKr tests a network from inside, through a connector you run on a
+machine there, instead of proving and attesting it. `enroll` prints a
+one-time command, valid for an hour on one machine; HKr shows it only
+then. Once the connector reports what it can reach, scans, schedules and
+findings take the network like any domain.
+
 ### Findings
 
 ```sh

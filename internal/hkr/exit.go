@@ -140,6 +140,12 @@ func (a *app) hint(err error) string {
 		return "HKr writes a report only for a scan that confirmed something, and only where its report pass is on"
 	case errors.As(err, &apiErr) && apiErr.Code == "report_writing":
 		return "HKr is still writing it: run this again in a minute"
+	case errors.As(err, &apiErr) && apiErr.Code == "no_connector" && a.domainArg != "":
+		return "run: chroma hkr connector enroll " + a.domainArg
+	case errors.As(err, &apiErr) && apiErr.Code == "connector_offline" && a.domainArg != "":
+		return "start the connector on its machine; see it: chroma hkr connector status " + a.domainArg
+	case errors.As(err, &apiErr) && apiErr.Code == "boundary_not_reported" && a.domainArg != "":
+		return "the connector reports it when it first connects; see it: chroma hkr connector status " + a.domainArg
 	case errors.As(err, &apiErr) && apiErr.Code == "run_already_active" && a.domainArg != "":
 		return "see it: chroma hkr scans show " + a.domainArg
 	case errors.As(err, &apiErr) && apiErr.Code == "forbidden":

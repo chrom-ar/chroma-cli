@@ -1,0 +1,14 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/connector/enrollments"
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "command": "sudo hkr-connector enroll --url http://hkr.test --token enrollment_token_shown_once_0000000000000000",
+      "expires_at": "2026-11-18T12:00:00Z",
+      "token": "enrollment_token_shown_once_0000000000000000"
+    }
+  }
+}

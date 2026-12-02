@@ -109,7 +109,7 @@ func newDomainsListCmd(a *app) *cobra.Command {
 					if d.LastScan != nil {
 						last = fmt.Sprintf("%d %s", d.LastScan.Number, d.LastScan.Status)
 					}
-					rows = append(rows, []string{d.ID, render.Safe(d.Name), render.Safe(d.RootDomain), d.Status, openText(d.OpenFindings), last})
+					rows = append(rows, []string{d.ID, render.Safe(d.Name), rootDomainCell(d), d.Status, openText(d.OpenFindings), last})
 				}
 				return render.Table([]string{"ID", "NAME", "ROOT DOMAIN", "STATUS", "OPEN", "LAST SCAN"}, rows)
 			}, empty)
@@ -145,13 +145,7 @@ func newDomainsShowCmd(a *app) *cobra.Command {
 				}
 			}
 			fmt.Fprintf(&b, "%s  %s\n", render.Safe(d.Name), render.Safe(d.RootDomain))
-			var setup []string
-			if !d.Verified {
-				setup = append(setup, "not verified")
-			}
-			if !d.Attested {
-				setup = append(setup, "not attested")
-			}
+			setup := setupText(*d)
 			status := d.Status
 			if len(setup) > 0 {
 				status += ": " + strings.Join(setup, ", ")
@@ -160,7 +154,12 @@ func newDomainsShowCmd(a *app) *cobra.Command {
 				status += " (archived)"
 			}
 			line("Status", status)
-			line("Scope", d.ScopeBreadth)
+			if d.Deployment == "on_prem" {
+				line("Network", "tested from inside, through its connector: chroma hkr connector status "+d.ID)
+				line("Excluded", strings.Join(d.LANExclusions, ", "))
+			} else {
+				line("Scope", d.ScopeBreadth)
+			}
 			line("Open", openText(d.OpenFindings))
 			line("Limits", limitsText(d))
 			if d.NoiseProfile != "" {

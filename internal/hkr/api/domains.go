@@ -10,7 +10,9 @@ import (
 type Domain struct {
 	ID                 string         `json:"id"`
 	Name               string         `json:"name"`
-	RootDomain         string         `json:"root_domain"`
+	RootDomain         string         `json:"root_domain"` // A network's internal DNS suffix.
+	Deployment         string         `json:"deployment"`  // cloud, or on_prem: a network tested from inside.
+	LANExclusions      []string       `json:"lan_exclusions"`
 	Status             string         `json:"status"`
 	ScopeBreadth       string         `json:"scope_breadth"`
 	Archived           bool           `json:"archived"`

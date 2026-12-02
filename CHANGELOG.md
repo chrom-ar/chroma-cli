@@ -4,6 +4,15 @@ What changed in each release of `chroma`, for the people who use it.
 
 ## Unreleased
 
+- HKr's internal networks, tested from inside through a connector the
+  customer runs: `chroma hkr networks create <name> --root-domain
+  corp.internal --exclude 10.0.5.0/24`, and `chroma hkr connector
+  enroll|status|revoke <network>`. `enroll` prints the one-time command
+  to run on a machine inside the network, the only time HKr shows it.
+  `domains list` marks a network, and `domains show` gives its
+  exclusions instead of its scope. A scan refused for want of a
+  connector, or of one online or that has reported what it reaches, says
+  what to run.
 - HKr's credit is bought on auth.chrom.ar: when HKr refuses for lack of
   credit without naming the page, chroma no longer points at HKr's old
   billing page, which is gone; HKr's own message says where.
