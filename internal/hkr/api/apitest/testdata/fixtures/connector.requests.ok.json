@@ -1,0 +1,34 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/connector/requests"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "container_id": "toolbox",
+          "duration_ms": 12,
+          "error": null,
+          "id": "ReqExe7Kq2Xp",
+          "op": "exec",
+          "outcome": "ok",
+          "run_id": null,
+          "started_at": "2026-11-18T12:00:00Z"
+        },
+        {
+          "container_id": null,
+          "duration_ms": 12,
+          "error": "image not found",
+          "id": "ReqErr8Mn3Yq",
+          "op": "pull",
+          "outcome": "error",
+          "run_id": null,
+          "started_at": "2026-11-18T12:00:00Z"
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

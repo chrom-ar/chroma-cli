@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -68,7 +69,7 @@ func newNetworksCreateCmd(a *app) *cobra.Command {
 func newConnectorCmd(a *app) *cobra.Command {
 	return group("connector", "A network's connector: enrolling it, its status, revoking it",
 		"  chroma hkr connector enroll corp.internal\n  chroma hkr connector status corp.internal",
-		newConnectorEnrollCmd(a), newConnectorStatusCmd(a), newConnectorRevokeCmd(a))
+		newConnectorEnrollCmd(a), newConnectorStatusCmd(a), newConnectorRequestsCmd(a), newConnectorRevokeCmd(a))
 }
 
 func newConnectorEnrollCmd(a *app) *cobra.Command {
@@ -130,6 +131,47 @@ func newConnectorStatusCmd(a *app) *cobra.Command {
 			return nil
 		},
 	}
+}
+
+func newConnectorRequestsCmd(a *app) *cobra.Command {
+	var l listFlags
+	c := &cobra.Command{
+		Use:   "requests <network>",
+		Short: "What HKr asked a network's connector to do, newest first",
+		Long: "Every call HKr made to a network's connector, newest first, kept 90\n" +
+			"days: the record of what it was asked to do in the network.",
+		Example: "  chroma hkr connector requests corp.internal",
+		Args:    argsBetween(1, 1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			a.domainArg = args[0]
+			cl, org, id, err := a.inDomain(cmd.Context(), args[0])
+			if err != nil {
+				return err
+			}
+			return printList(cmd.Context(), a, cl, &l, api.ConnectorPath(org, id)+"/requests", nil, func(rs []api.ConnectorRequest) string {
+				rows := make([][]string, 0, len(rs))
+				for _, r := range rs {
+					rows = append(rows, []string{render.Time(r.StartedAt, a.env.Location, "2 Jan 2006 15:04"),
+						render.Safe(r.Op), render.Safe(r.Outcome), requestDuration(r.DurationMS), cmpOr(render.Safe(r.Error), "—")})
+				}
+				return render.Table([]string{"WHEN", "OP", "OUTCOME", "DURATION", "ERROR"}, rows)
+			}, "HKr hasn't asked the connector anything yet.")
+		},
+	}
+	l.add(c)
+	return c
+}
+
+// requestDuration is 12ms, 1.5s or 1m2s.
+func requestDuration(ms int64) string {
+	d := time.Duration(ms) * time.Millisecond
+	switch {
+	case d < time.Second:
+		return d.String()
+	case d < time.Minute:
+		return d.Round(100 * time.Millisecond).String()
+	}
+	return d.Round(time.Second).String()
 }
 
 func newConnectorRevokeCmd(a *app) *cobra.Command {

@@ -38,3 +38,16 @@ func ConnectorPath(org, domain string) string { return DomainPath(org, domain) +
 
 // NetworksPath is /orgs/:org/networks.
 func NetworksPath(org string) string { return OrgPath(org) + "/networks" }
+
+// ConnectorRequest is a call HKr made to a network's connector: the
+// audit of what it was asked to do there.
+type ConnectorRequest struct {
+	ID          string `json:"id"`
+	Op          string `json:"op"`
+	RunID       string `json:"run_id"`
+	ContainerID string `json:"container_id"`
+	StartedAt   string `json:"started_at"`
+	DurationMS  int64  `json:"duration_ms"`
+	Outcome     string `json:"outcome"` // ok, error, cancelled or disconnected.
+	Error       string `json:"error"`
+}

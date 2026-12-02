@@ -402,6 +402,7 @@ organization admins.
 chroma hkr networks create HQ --root-domain corp.internal --exclude 10.0.5.0/24
 chroma hkr connector enroll corp.internal   # the command to run on a machine inside it
 chroma hkr connector status corp.internal   # online or not, and what it can reach
+chroma hkr connector requests corp.internal # what HKr asked it to do there
 chroma hkr connector revoke corp.internal --yes
 ```
 

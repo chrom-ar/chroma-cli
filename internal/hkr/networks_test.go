@@ -54,3 +54,11 @@ func TestLimitsNoConnectorIsNotOtherOrg(t *testing.T) {
 		t.Errorf("limits = %v", got)
 	}
 }
+
+func TestRequestDuration(t *testing.T) {
+	for ms, want := range map[int64]string{12: "12ms", 1534: "1.5s", 62_400: "1m2s"} {
+		if got := requestDuration(ms); got != want {
+			t.Errorf("requestDuration(%d) = %q, want %q", ms, got, want)
+		}
+	}
+}

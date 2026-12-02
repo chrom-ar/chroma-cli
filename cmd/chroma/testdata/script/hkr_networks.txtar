@@ -49,3 +49,12 @@ stderr 'pass --yes to revoke it'
 exits 0 chroma hkr connector revoke DomNet7Kq2Xp --yes
 stdout '^Revoked the connector on probe\.$'
 
+
+# What HKr asked the connector to do in the network, newest first.
+fake-hkr connector.requests.ok
+exits 0 chroma hkr connector requests DomNet7Kq2Xp
+stdout '^WHEN +OP +OUTCOME +DURATION +ERROR$'
+stdout '^18 Nov 2026 \d\d:00 +exec +ok +12ms +—$'
+stdout '^18 Nov 2026 \d\d:00 +pull +error +12ms +image not found$'
+exits 0 chroma hkr connector requests DomNet7Kq2Xp --json
+stdout '"ReqExe7Kq2Xp"'
