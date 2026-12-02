@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.2
 
 - `chroma hkr connector hosts <network>`: the hosts the connector slowed
   or stopped during scans, and why. `connector release <network>
