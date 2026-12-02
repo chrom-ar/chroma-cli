@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.0
 
 - HKr's internal networks, tested from inside through a connector the
   customer runs: `chroma hkr networks create <name> --root-domain
