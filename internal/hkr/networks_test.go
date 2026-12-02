@@ -143,3 +143,38 @@ func TestConnectorTimeoutHint(t *testing.T) {
 		t.Errorf("hint = %q, want %q", got, want)
 	}
 }
+
+// The exclusions chroma sends: the current ones, changed as asked, with
+// what's added as typed (HKr normalises it) and nothing twice.
+func TestExclusionsAfter(t *testing.T) {
+	cur := []string{"10.0.5.0/24", "10.0.9.7/32"}
+	for _, tt := range []struct {
+		name        string
+		add, remove []string
+		clear       bool
+		want        string
+		err         string
+	}{
+		{name: "add", add: []string{"10.0.8.1"}, want: "10.0.5.0/24 10.0.9.7/32 10.0.8.1"},
+		{name: "add again", add: []string{"10.0.9.7", "10.0.5.0/24"}, want: "10.0.5.0/24 10.0.9.7/32"},
+		{name: "add unparsable", add: []string{"nope"}, want: "10.0.5.0/24 10.0.9.7/32 nope"},
+		{name: "remove as typed", remove: []string{"10.0.9.7"}, want: "10.0.5.0/24"},
+		{name: "remove missing", remove: []string{"10.0.6.0/24"}, err: "10.0.6.0/24 isn't excluded"},
+		{name: "clear", clear: true, want: ""},
+		{name: "clear then add", clear: true, add: []string{"10.0.1.0/24"}, want: "10.0.1.0/24"},
+	} {
+		got, err := exclusionsAfter(cur, tt.add, tt.remove, tt.clear)
+		if tt.err != "" {
+			if err == nil || err.Error() != tt.err {
+				t.Errorf("%s: err = %v, want %q", tt.name, err, tt.err)
+			}
+			continue
+		}
+		if err != nil || strings.Join(got, " ") != tt.want {
+			t.Errorf("%s: got %q, %v; want %q", tt.name, got, err, tt.want)
+		}
+		if got == nil {
+			t.Errorf("%s: nil, which would send null instead of []", tt.name)
+		}
+	}
+}

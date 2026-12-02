@@ -94,3 +94,26 @@ env CHROMA_LANG=
 exec chroma hkr connector hosts --help
 stdout '--cursor'
 stdout '--all'
+
+# Exclusions: shown, or changed without dropping the others.
+fake-hkr network.get.ok network.exclusions.ok
+exits 0 chroma hkr networks exclusions DomNet7Kq2Xp
+stdout '^Excluded: 10\.0\.5\.0/24$'
+! stderr 'scan is refused'
+exits 0 chroma hkr networks exclusions DomNet7Kq2Xp --add 10.0.9.7
+stdout '^Excluded: 10\.0\.5\.0/24, 10\.0\.9\.7/32$'
+stderr 'until it reports back, usually a few seconds, a scan is refused'
+exits 1 chroma hkr networks exclusions DomNet7Kq2Xp --remove 10.0.6.0/24
+stderr '^error: 10\.0\.6\.0/24 isn''t excluded$'
+exits 2 chroma hkr networks exclusions DomNet7Kq2Xp --clear
+stderr 'pass --yes to clear them'
+
+fake-hkr network.get.ok network.exclusions.invalid
+env CHROMA_LANG=en
+exits 1 chroma hkr networks exclusions DomNet7Kq2Xp --add nope
+stderr '^  lan_exclusions: must be addresses or networks, like 10\.0\.5\.0/24$'
+
+fake-hkr domain.get.ok network.exclusions.not_on_prem
+exits 1 chroma hkr networks exclusions DomShop7Kq2X --add 10.0.5.0/24
+stderr '^error: Only a network has exclusions; this is a domain\.$'
+env CHROMA_LANG=

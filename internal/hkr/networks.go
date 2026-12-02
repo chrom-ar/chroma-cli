@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/netip"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,7 +18,7 @@ import (
 func newNetworksCmd(a *app) *cobra.Command {
 	return group("networks", "Internal networks HKr tests from inside, through a connector",
 		"  chroma hkr networks create HQ --root-domain corp.internal --exclude 10.0.5.0/24",
-		newNetworksCreateCmd(a))
+		newNetworksCreateCmd(a), newNetworksExclusionsCmd(a))
 }
 
 func newNetworksCreateCmd(a *app) *cobra.Command {
@@ -449,4 +451,110 @@ func newConnectorFramesCmd(a *app) *cobra.Command {
 	}
 	l.add(c)
 	return c
+}
+
+func newNetworksExclusionsCmd(a *app) *cobra.Command {
+	var (
+		add, remove []string
+		clear       bool
+	)
+	c := &cobra.Command{
+		Use:   "exclusions <network>",
+		Short: "What the connector leaves out of a network: show or change it",
+		Long: "Show a network's exclusions, or change them: --add and --remove an\n" +
+			"address or network, --clear leaves nothing out (then --add starts the\n" +
+			"list afresh). An online connector takes the change at once; until it\n" +
+			"reports back, usually a few seconds, a scan is refused.",
+		Example: "  chroma hkr networks exclusions corp.internal\n" +
+			"  chroma hkr networks exclusions corp.internal --add 10.0.9.7 --remove 10.0.5.0/24",
+		Args: argsBetween(1, 1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := cmd.Context()
+			a.domainArg = args[0]
+			change := clear || len(add) > 0 || len(remove) > 0
+			if clear && len(remove) > 0 {
+				return usageError{errors.New("--clear already removes every exclusion: pass --clear or --remove")}
+			}
+			if clear {
+				if err := a.confirm(fmt.Sprintf("Leave nothing of %s out of its scans?", render.Safe(args[0])), "pass --yes to clear them"); err != nil {
+					return err
+				}
+			}
+			cl, org, id, err := a.inDomain(ctx, args[0])
+			if err != nil {
+				return err
+			}
+			d, raw, err := cl.Domain(ctx, org, id)
+			if err != nil {
+				return err
+			}
+			if change {
+				list, err := exclusionsAfter(d.LANExclusions, add, remove, clear)
+				if err != nil {
+					return err
+				}
+				if d, raw, err = cl.SendDomain(ctx, http.MethodPatch, api.DomainPath(org, id)+"/exclusions",
+					map[string]any{"lan_exclusions": list}); err != nil {
+					return err
+				}
+			}
+			if a.rt.Flags.JSON {
+				return a.printJSON(raw)
+			}
+			if len(d.LANExclusions) == 0 {
+				a.out("Nothing excluded.")
+			} else {
+				a.out("Excluded: %s", render.Safe(strings.Join(d.LANExclusions, ", ")))
+			}
+			if change {
+				a.progress("An online connector takes it at once; until it reports back, usually a few seconds, a scan is refused.")
+			}
+			return nil
+		},
+	}
+	c.Flags().StringArrayVar(&add, "add", nil, "an address or network to leave out, like 10.0.9.7 or 10.0.5.0/24 (repeat for more)")
+	c.Flags().StringArrayVar(&remove, "remove", nil, "an exclusion to drop (repeat for more)")
+	c.Flags().BoolVar(&clear, "clear", false, "leave nothing out")
+	return c
+}
+
+// exclusionsAfter is the list to send: current, without remove (or
+// emptied by clear), then add as typed, since HKr normalises and checks
+// it. Never nil: HKr reads null as no change, [] as nothing left out.
+func exclusionsAfter(current, add, remove []string, clear bool) ([]string, error) {
+	list := []string{}
+	if !clear {
+		list = append(list, current...)
+	}
+	for _, r := range remove {
+		i := slices.IndexFunc(list, func(e string) bool { return sameRange(e, r) })
+		if i < 0 {
+			return nil, fmt.Errorf("%s isn't excluded", render.Safe(r))
+		}
+		list = slices.Delete(list, i, i+1)
+	}
+	for _, e := range add {
+		e = strings.TrimSpace(e)
+		if e != "" && !slices.ContainsFunc(list, func(x string) bool { return sameRange(x, e) }) {
+			list = append(list, e)
+		}
+	}
+	return list, nil
+}
+
+// sameRange compares two exclusions as HKr stores them: 10.0.9.7 is
+// 10.0.9.7/32. What doesn't parse is compared as typed.
+func sameRange(a, b string) bool {
+	return rangeKey(a) == rangeKey(b)
+}
+
+func rangeKey(s string) string {
+	s = strings.TrimSpace(s)
+	if p, err := netip.ParsePrefix(s); err == nil {
+		return p.Masked().String()
+	}
+	if addr, err := netip.ParseAddr(s); err == nil {
+		return netip.PrefixFrom(addr, addr.BitLen()).String()
+	}
+	return s
 }

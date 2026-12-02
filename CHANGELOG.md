@@ -4,6 +4,10 @@ What changed in each release of `chroma`, for the people who use it.
 
 ## Unreleased
 
+- `chroma hkr networks exclusions <network>` shows what the connector
+  leaves out of a network, and changes it with `--add`, `--remove` and
+  `--clear`, keeping the rest; it says a scan is refused for the few
+  seconds until the connector takes the change.
 - `chroma hkr connector hosts` pages like the other lists (`--limit`,
   `--cursor`, `--all`), and `connector release` finds the halted host on
   any page. A release the connector didn't answer in time says to run

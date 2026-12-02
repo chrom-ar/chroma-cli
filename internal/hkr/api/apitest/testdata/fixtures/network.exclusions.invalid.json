@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/exclusions",
+    "headers": {
+      "Accept-Language": "en"
+    },
+    "body": {
+      "lan_exclusions": [
+        "10.0.5.0/24",
+        "nope"
+      ]
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "lan_exclusions": [
+            "must be addresses or networks, like 10.0.5.0/24"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    }
+  }
+}

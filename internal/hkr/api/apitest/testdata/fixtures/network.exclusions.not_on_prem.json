@@ -1,0 +1,23 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/orgs/acme/domains/DomShop7Kq2X/exclusions",
+    "headers": {
+      "Accept-Language": "en"
+    },
+    "body": {
+      "lan_exclusions": [
+        "10.0.5.0/24"
+      ]
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "not_on_prem",
+        "message": "Only a network has exclusions; this is a domain."
+      }
+    }
+  }
+}
