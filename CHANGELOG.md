@@ -2,6 +2,13 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr connector status` shows the machine the connector runs on:
+  its architecture, how it runs (Docker, Podman or bundled) and its
+  kernel. A scan refused because that machine isn't 64-bit Intel or AMD
+  says to enroll the connector on one.
+
 ## 0.8.3
 
 - `chroma hkr networks exclusions <network>` shows what the connector

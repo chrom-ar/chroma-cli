@@ -39,10 +39,23 @@ func TestConnectorHints(t *testing.T) {
 		"no_connector":          "run: chroma hkr connector enroll DomNet7Kq2Xp",
 		"connector_offline":     "start the connector on its machine; see it: chroma hkr connector status DomNet7Kq2Xp",
 		"boundary_not_reported": "the connector reports it when it first connects; see it: chroma hkr connector status DomNet7Kq2Xp",
+		"unsupported_arch":      "enroll it on an amd64 machine: chroma hkr connector enroll DomNet7Kq2Xp",
 	} {
 		if got := a.hint(&api.Error{Status: 409, Code: code}); got != want {
 			t.Errorf("%s: hint = %q, want %q", code, got, want)
 		}
+	}
+}
+
+// A connector that hasn't connected yet has no machine to show.
+func TestConnectorTextHost(t *testing.T) {
+	a := newTestApp(Env{})
+	if got := connectorText(api.Connector{Hostname: "probe", Version: "0.1.0"}, a); strings.Contains(got, "Host") {
+		t.Errorf("no host: %q", got)
+	}
+	c := api.Connector{Hostname: "probe", Version: "0.1.0", Host: &api.ConnectorHost{Arch: "arm64", Runtime: "bundled", Kernel: "6.1.0\x1b[2J"}}
+	if got := connectorText(c, a); !strings.Contains(got, "Host      arm64 · bundled · kernel 6.1.0") || strings.Contains(got, "\x1b") {
+		t.Errorf("host: %q", got)
 	}
 }
 

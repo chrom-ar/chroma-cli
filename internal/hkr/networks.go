@@ -223,6 +223,9 @@ func connectorText(c api.Connector, a *app) string {
 			fmt.Fprintf(&b, "%-10s%s\n", label, value)
 		}
 	}
+	if h := c.Host; h != nil {
+		line("Host", render.Safe(h.Arch+" · "+h.Runtime+" · kernel "+h.Kernel))
+	}
 	if r := c.ReportedBoundary; r != nil {
 		reaches := render.Safe(strings.Join(r.Segments, ", "))
 		if len(r.Interfaces) > 0 {

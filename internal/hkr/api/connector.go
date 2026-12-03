@@ -5,18 +5,26 @@ import "github.com/chrom-ar/chroma-cli/internal/secret"
 // Connector is GET …/domains/:domain/connector: what a network's
 // connector is, and what it reported it can reach.
 type Connector struct {
-	ID                 string    `json:"id"`
-	Hostname           string    `json:"hostname"`
-	Version            string    `json:"version"`
-	Online             bool      `json:"online"`
-	EnrolledAt         string    `json:"enrolled_at"`
-	LastSeenAt         string    `json:"last_seen_at"`
-	RevokedAt          string    `json:"revoked_at"`
-	ReportedBoundary   *Boundary `json:"reported_boundary"` // nil until it first connects.
-	BoundaryReportedAt string    `json:"boundary_reported_at"`
+	ID                 string         `json:"id"`
+	Hostname           string         `json:"hostname"`
+	Version            string         `json:"version"`
+	Online             bool           `json:"online"`
+	Host               *ConnectorHost `json:"host"` // nil until it first connects.
+	EnrolledAt         string         `json:"enrolled_at"`
+	LastSeenAt         string         `json:"last_seen_at"`
+	RevokedAt          string         `json:"revoked_at"`
+	ReportedBoundary   *Boundary      `json:"reported_boundary"` // nil until it first connects.
+	BoundaryReportedAt string         `json:"boundary_reported_at"`
 	// BoundaryMismatch is when the exclusions it was last given differ
 	// from the network's: scans are refused until it reports again.
 	BoundaryMismatch bool `json:"boundary_mismatch"`
+}
+
+// ConnectorHost is the machine a connector runs on.
+type ConnectorHost struct {
+	Arch    string `json:"arch"`
+	Runtime string `json:"runtime"` // docker, podman, or bundled when it runs the toolbox itself.
+	Kernel  string `json:"kernel"`
 }
 
 // Boundary is what a connector found it can reach and enforces: the
