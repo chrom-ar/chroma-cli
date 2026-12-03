@@ -28,6 +28,12 @@ fake-hkr scan.start.run_already_active
 exits 1 chroma hkr scans start DomShop7Kq2X --yes
 stderr '^see it: chroma hkr scans show DomShop7Kq2X$'
 
+# A network whose connector runs on a machine HKr can't test from.
+fake-hkr scan.start.unsupported_arch
+exits 1 chroma hkr scans start DomNet7Kq2Xp --yes
+stderr '^error: HKr can.t test from the machine the connector runs on\. Run it on a 64-bit Intel or AMD machine\.$'
+stderr '^enroll it on an amd64 machine: chroma hkr connector enroll DomNet7Kq2Xp$'
+
 fake-hkr scan.start.insufficient_balance
 exits 1 chroma hkr scans start DomShop7Kq2X --yes
 stderr '^add credit: http://localhost:4999/o/acme/billing\?app=hkr$'

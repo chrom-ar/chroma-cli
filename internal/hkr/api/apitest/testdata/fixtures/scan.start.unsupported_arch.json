@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/scans"
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "unsupported_arch",
+        "message": "HKr can't test from the machine the connector runs on. Run it on a 64-bit Intel or AMD machine."
+      }
+    }
+  }
+}
