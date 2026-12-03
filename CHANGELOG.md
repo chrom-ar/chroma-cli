@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.4
 
 - `chroma hkr connector status` shows the machine the connector runs on:
   its architecture, how it runs (Docker, Podman or bundled) and its
