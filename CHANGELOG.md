@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.6
 
 - `chroma hkr connector status` lists the scan toolboxes the connector
   couldn't remove from its machine, with the latest error, when any.
