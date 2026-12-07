@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.5
 
 - `chroma hkr connector status` lists each host the connector found in
   an exclusion on its own line, with every hardware address it refuses
