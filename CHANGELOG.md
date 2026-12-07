@@ -2,6 +2,13 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr connector status` lists each host the connector found in
+  an exclusion on its own line, with every hardware address it refuses
+  for it; the gateway's can't be refused, so the gateway is blocked by
+  address only, and says so. It reads HKr's new connector report.
+
 ## 0.8.4
 
 - `chroma hkr connector status` shows the machine the connector runs on:

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/spf13/cobra"
 
@@ -232,12 +233,12 @@ func connectorText(c api.Connector, a *app) string {
 			reaches += " on " + render.Safe(strings.Join(r.Interfaces, ", "))
 		}
 		line("Reaches", reaches)
-		for i, e := range r.Excluded {
-			label := ""
-			if i == 0 {
-				label = "Excluded"
+		label := "Excluded"
+		for _, e := range r.Excluded {
+			for _, l := range exclusionLines(e) {
+				line(label, l)
+				label = ""
 			}
-			line(label, exclusionText(e))
 		}
 		if c.BoundaryMismatch {
 			line("Boundary", "differs from the network's exclusions (it was given "+render.Safe(strings.Join(r.Requested, ", "))+
@@ -281,34 +282,30 @@ func setupText(d api.Domain) []string {
 	return setup
 }
 
-// exclusionText is a range the connector leaves out and the hosts it
-// found there: "10.0.5.0/24: 10.0.5.7, 10.0.5.1 (by address only: …)".
-func exclusionText(e api.Exclusion) string {
-	text := render.Safe(e.Prefix)
-	if len(e.Hosts) == 0 {
-		return text
-	}
-	ips := make([]string, 0, len(e.Hosts))
-	shared := false
-	for _, h := range e.Hosts {
-		ips = append(ips, render.Safe(h.IP))
-		shared = shared || h.Shared
-	}
-	text += ": " + strings.Join(ips, ", ")
-	if shared {
-		var only []string
-		for _, h := range e.Hosts {
-			if h.Shared {
-				only = append(only, render.Safe(h.IP))
-			}
-		}
-		if len(only) < len(e.Hosts) {
-			text += " (" + strings.Join(only, ", ") + " by address only: its hardware address also answers for something in scope)"
-		} else {
-			text += " (by address only: its hardware address also answers for something in scope)"
+// exclusionLines is a range the connector leaves out, then each host it
+// found there, its hardware addresses aligned under one another.
+func exclusionLines(e api.Exclusion) []string {
+	lines := []string{render.Safe(e.Prefix)}
+	ips := make([]string, len(e.Hosts))
+	width := 0
+	for i, h := range e.Hosts {
+		ips[i] = render.Safe(h.IP)
+		if len(h.MACs) > 0 {
+			width = max(width, utf8.RuneCountInString(ips[i]))
 		}
 	}
-	return text
+	for i, h := range e.Hosts {
+		if len(h.MACs) == 0 {
+			lines = append(lines, "  "+ips[i])
+			continue
+		}
+		line := fmt.Sprintf("  %-*s  %s", width, ips[i], render.Safe(strings.Join(h.MACs, ", ")))
+		if h.Gateway {
+			line += " (the gateway's, so blocked by address only)"
+		}
+		lines = append(lines, line)
+	}
+	return lines
 }
 
 func newConnectorHostsCmd(a *app) *cobra.Command {

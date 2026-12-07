@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -189,5 +190,24 @@ func TestExclusionsAfter(t *testing.T) {
 		if got == nil {
 			t.Errorf("%s: nil, which would send null instead of []", tt.name)
 		}
+	}
+}
+
+// Each host found in an exclusion gets its own line with every hardware
+// address the connector refuses for it; the gateway's can't be refused.
+func TestExclusionLines(t *testing.T) {
+	e := api.Exclusion{Prefix: "10.0.5.0/24", Hosts: []api.ExcludedHost{
+		{IP: "10.0.5.7", MACs: []string{"aa:bb:cc:dd:ee:07", "aa:bb:cc:dd:ee:17"}},
+		{IP: "10.0.5.100", MACs: []string{"aa:bb:cc:dd:ee:01"}, Gateway: true},
+		{IP: "10.0.5.9\x1b"},
+	}}
+	want := []string{
+		"10.0.5.0/24",
+		"  10.0.5.7    aa:bb:cc:dd:ee:07, aa:bb:cc:dd:ee:17",
+		"  10.0.5.100  aa:bb:cc:dd:ee:01 (the gateway's, so blocked by address only)",
+		"  10.0.5.9\ufffd",
+	}
+	if got := exclusionLines(e); !slices.Equal(got, want) {
+		t.Errorf("exclusionLines =\n%q\nwant\n%q", got, want)
 	}
 }

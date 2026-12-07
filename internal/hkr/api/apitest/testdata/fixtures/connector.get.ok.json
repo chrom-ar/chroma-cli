@@ -24,12 +24,17 @@
             "hosts": [
               {
                 "ip": "10.0.5.7",
-                "mac": "aa:bb:cc:dd:ee:07"
+                "macs": [
+                  "aa:bb:cc:dd:ee:07",
+                  "aa:bb:cc:dd:ee:17"
+                ]
               },
               {
+                "gateway": true,
                 "ip": "10.0.5.1",
-                "mac": "aa:bb:cc:dd:ee:01",
-                "shared": true
+                "macs": [
+                  "aa:bb:cc:dd:ee:01"
+                ]
               }
             ],
             "prefix": "10.0.5.0/24"

@@ -43,13 +43,13 @@ type Exclusion struct {
 	Hosts  []ExcludedHost `json:"hosts"`
 }
 
-// ExcludedHost is blocked by address and by hardware address, unless
-// Shared: its hardware address also answers for something in scope (a
-// gateway, a proxy), so it's blocked by address only.
+// ExcludedHost is blocked by address and by every hardware address seen
+// for it, unless it's the Gateway: the gateway's hardware address can't
+// be refused, so that host is blocked by address only.
 type ExcludedHost struct {
-	IP     string `json:"ip"`
-	MAC    string `json:"mac"`
-	Shared bool   `json:"shared"`
+	IP      string   `json:"ip"`
+	MACs    []string `json:"macs"`
+	Gateway bool     `json:"gateway"`
 }
 
 // Enrollment is a connector's one-time token, valid for an hour on one

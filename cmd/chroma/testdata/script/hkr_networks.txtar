@@ -32,7 +32,9 @@ exits 0 chroma hkr connector status DomNet7Kq2Xp
 stdout '^probe \(0\.1\.0\), offline$'
 stdout '^Host +amd64 · docker · kernel 6\.8\.0$'
 stdout '^Reaches +10\.0\.0\.0/24 on eth0$'
-stdout '^Excluded +10\.0\.5\.0/24: 10\.0\.5\.7, 10\.0\.5\.1 \(10\.0\.5\.1 by address only: its hardware address also answers for something in scope\)$'
+stdout '^Excluded  10\.0\.5\.0/24$'
+stdout '^            10\.0\.5\.7  aa:bb:cc:dd:ee:07, aa:bb:cc:dd:ee:17$'
+stdout '^            10\.0\.5\.1  aa:bb:cc:dd:ee:01 \(the gateway.s, so blocked by address only\)$'
 ! stdout 'differs'
 stdout '^Last seen +never$'
 exits 0 chroma hkr connector status DomNet7Kq2Xp --json
