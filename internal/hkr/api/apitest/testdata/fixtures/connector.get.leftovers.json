@@ -1,0 +1,65 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/connector"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "boundary_mismatch": false,
+      "boundary_reported_at": "2026-11-18T12:00:00Z",
+      "enrolled_at": "2026-11-18T12:00:00Z",
+      "host": {
+        "arch": "amd64",
+        "kernel": "6.8.0",
+        "runtime": "docker"
+      },
+      "hostname": "probe",
+      "id": "ConPrb7Kq2Xp",
+      "last_seen_at": null,
+      "leftovers": [
+        {
+          "container_id": "3f9a1c2b7d4e",
+          "error": "device busy",
+          "failed_at": "2026-11-18T12:00:00Z",
+          "run_id": "RunHtd7Kq2Xp"
+        }
+      ],
+      "online": false,
+      "reported_boundary": {
+        "excluded": [
+          {
+            "hosts": [
+              {
+                "ip": "10.0.5.7",
+                "macs": [
+                  "aa:bb:cc:dd:ee:07",
+                  "aa:bb:cc:dd:ee:17"
+                ]
+              },
+              {
+                "gateway": true,
+                "ip": "10.0.5.1",
+                "macs": [
+                  "aa:bb:cc:dd:ee:01"
+                ]
+              }
+            ],
+            "prefix": "10.0.5.0/24"
+          }
+        ],
+        "interfaces": [
+          "eth0"
+        ],
+        "requested": [
+          "10.0.5.0/24"
+        ],
+        "segments": [
+          "10.0.0.0/24"
+        ]
+      },
+      "revoked_at": null,
+      "version": "0.1.0"
+    }
+  }
+}

@@ -18,6 +18,18 @@ type Connector struct {
 	// BoundaryMismatch is when the exclusions it was last given differ
 	// from the network's: scans are refused until it reports again.
 	BoundaryMismatch bool `json:"boundary_mismatch"`
+	// Leftovers are scan toolboxes it couldn't remove from its machine,
+	// oldest first; HKr retries them until they're gone.
+	Leftovers []Leftover `json:"leftovers"`
+}
+
+// Leftover is a toolbox a connector couldn't remove, and its latest
+// error ("offline" while the connector is away).
+type Leftover struct {
+	ContainerID string `json:"container_id"`
+	RunID       string `json:"run_id"` // "" when no scan is known.
+	Error       string `json:"error"`
+	FailedAt    string `json:"failed_at"`
 }
 
 // ConnectorHost is the machine a connector runs on.

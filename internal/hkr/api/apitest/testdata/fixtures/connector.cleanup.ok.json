@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/connector/cleanup",
+    "body": {
+      "container_id": "3f9a1c2b7d4e"
+    }
+  },
+  "response": {
+    "status": 202,
+    "body": {
+      "retrying": true
+    }
+  }
+}

@@ -1,6 +1,8 @@
 package hkr
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -73,16 +75,17 @@ func newConnectorCmd(a *app) *cobra.Command {
 	return group("connector", "A network's connector: enrolling it, its status, revoking it",
 		"  chroma hkr connector enroll corp.internal\n  chroma hkr connector status corp.internal",
 		newConnectorEnrollCmd(a), newConnectorStatusCmd(a), newConnectorHostsCmd(a), newConnectorReleaseCmd(a),
-		newConnectorFramesCmd(a), newConnectorRequestsCmd(a), newConnectorRevokeCmd(a))
+		newConnectorFramesCmd(a), newConnectorRequestsCmd(a), newConnectorCleanupCmd(a), newConnectorRevokeCmd(a))
 }
 
 func newConnectorEnrollCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:   "enroll <network>",
-		Short: "The command that enrolls a connector, on a machine inside the network",
-		Long: "Print the command that enrolls a network's connector. Run it on a machine\n" +
-			"inside the network within the hour; it works on one machine, and HKr\n" +
-			"shows it only now. Enrolling again replaces the connector.",
+		Short: "The command and token that enroll a connector, on a machine inside the network",
+		Long: "Print the command that enrolls a network's connector, and the token it\n" +
+			"asks for. Run it on a machine inside the network within the hour; the\n" +
+			"token works on one machine, and HKr shows it only now. Enrolling again\n" +
+			"replaces the connector.",
 		Example: "  chroma hkr connector enroll corp.internal",
 		Args:    argsBetween(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -99,11 +102,15 @@ func newConnectorEnrollCmd(a *app) *cobra.Command {
 			if a.rt.Flags.JSON {
 				return a.printJSON(raw)
 			}
-			// Printed on purpose: it's what the person copies to the
-			// network's machine.
-			a.out("%s", render.Safe(e.Command.Reveal()))
-			a.progress("Run it on a machine inside the network before %s. It works on one machine; HKr shows it only now.",
+			// The token is printed on purpose, for the person to paste on the
+			// network's machine, and apart from the command: in a command
+			// line, other processes there could read it.
+			command := render.Safe(e.Command.Reveal())
+			a.out("1. Run this on a machine inside the network:\n   %s", command)
+			a.out("2. Paste this token when it asks:\n   %s", render.Safe(e.Token.Reveal()))
+			a.progress("Before %s, on one machine; HKr shows it only now.",
 				render.Time(e.ExpiresAt, a.env.Location, "2 Jan 2006 15:04"))
+			a.progress("Scripted: pipe it in, e.g. %s < token-file", command)
 			a.progress("Then: chroma hkr connector status %s", render.Safe(args[0]))
 			return nil
 		},
@@ -246,6 +253,19 @@ func connectorText(c api.Connector, a *app) string {
 		}
 	} else {
 		line("Reaches", "not reported yet: it reports when it first connects")
+	}
+	if len(c.Leftovers) > 0 {
+		width := 0
+		for _, l := range c.Leftovers {
+			width = max(width, utf8.RuneCountInString(render.Safe(l.ContainerID)))
+		}
+		label := "Leftovers"
+		for _, l := range c.Leftovers {
+			line(label, fmt.Sprintf("%-*s  %s (%s)", width, render.Safe(l.ContainerID), render.Safe(l.Error),
+				render.Time(l.FailedAt, a.env.Location, "2 Jan 2006 15:04")))
+			label = ""
+		}
+		line("", "HKr retries them; now: chroma hkr connector cleanup "+render.Safe(a.domainArg)+" <id>")
 	}
 	seen := "never"
 	if c.LastSeenAt != "" {
@@ -557,4 +577,99 @@ func rangeKey(s string) string {
 		return netip.PrefixFrom(addr, addr.BitLen()).String()
 	}
 	return s
+}
+
+func newConnectorCleanupCmd(a *app) *cobra.Command {
+	return &cobra.Command{
+		Use:   "cleanup <network> [<id>]",
+		Short: "Retry removing scan toolboxes the connector left on its machine",
+		Long: "Ask the connector to remove now a scan toolbox it couldn't before, or,\n" +
+			"without an id, every one (chroma hkr connector status lists them). HKr\n" +
+			"retries them by itself too; this doesn't wait for the connector's answer.",
+		Example: "  chroma hkr connector cleanup corp.internal 3f9a1c2b7d4e\n  chroma hkr connector cleanup corp.internal",
+		Args:    argsBetween(1, 2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			ctx := cmd.Context()
+			a.domainArg = args[0]
+			cl, org, id, err := a.inDomain(ctx, args[0])
+			if err != nil {
+				return err
+			}
+			path := api.ConnectorPath(org, id) + "/cleanup"
+			if len(args) == 2 {
+				raw, err := cl.Send(ctx, http.MethodPost, path, nil, map[string]string{"container_id": args[1]}, nil)
+				if err != nil {
+					return err
+				}
+				if a.rt.Flags.JSON {
+					return a.printJSON(raw)
+				}
+				a.out("Retrying the removal of %s.", render.Safe(args[1]))
+				a.progress("see it: chroma hkr connector status %s", render.Safe(args[0]))
+				return nil
+			}
+			var c struct {
+				Leftovers []api.Leftover `json:"leftovers"`
+			}
+			raw, err := cl.Get(ctx, api.ConnectorPath(org, id), nil, &c)
+			if err != nil {
+				return err
+			}
+			// --json prints the leftovers retried as HKr listed them.
+			var listed struct {
+				Leftovers []json.RawMessage `json:"leftovers"`
+			}
+			if err := json.Unmarshal(raw, &listed); err != nil {
+				return fmt.Errorf("reading the connector: %w", err)
+			}
+			ids := make([]string, len(c.Leftovers))
+			for i, l := range c.Leftovers {
+				ids[i] = l.ContainerID
+			}
+			retried, err := retryLeftovers(ctx, cl, path, ids)
+			switch {
+			case a.rt.Flags.JSON:
+				done := make([]json.RawMessage, 0, len(retried))
+				for _, i := range retried {
+					done = append(done, listed.Leftovers[i])
+				}
+				out, jsonErr := json.Marshal(done)
+				if jsonErr != nil {
+					return jsonErr
+				}
+				if printErr := a.printJSON(out); printErr != nil {
+					return printErr
+				}
+			case len(ids) == 0:
+				a.out("Nothing to clean up: the connector removed every toolbox.")
+			default:
+				for _, i := range retried {
+					a.out("Retrying the removal of %s.", render.Safe(ids[i]))
+				}
+				if len(retried) > 0 {
+					a.progress("see it: chroma hkr connector status %s", render.Safe(args[0]))
+				}
+			}
+			return err
+		},
+	}
+}
+
+// retryLeftovers asks the connector to remove each toolbox in ids, and
+// returns the indexes of those it was asked about. One removed since
+// the leftovers were read is unknown by then: skipped, as it's done.
+func retryLeftovers(ctx context.Context, cl *api.Client, path string, ids []string) ([]int, error) {
+	var retried []int
+	for i, id := range ids {
+		_, err := cl.Send(ctx, http.MethodPost, path, nil, map[string]string{"container_id": id}, nil)
+		var apiErr *api.Error
+		switch {
+		case errors.As(err, &apiErr) && apiErr.Code == "unknown_leftover":
+			continue
+		case err != nil:
+			return retried, err
+		}
+		retried = append(retried, i)
+	}
+	return retried, nil
 }

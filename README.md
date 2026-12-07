@@ -401,20 +401,23 @@ organization admins.
 ```sh
 chroma hkr networks create HQ --root-domain corp.internal --exclude 10.0.5.0/24
 chroma hkr networks exclusions corp.internal --add 10.0.9.7 --remove 10.0.5.0/24
-chroma hkr connector enroll corp.internal   # the command to run on a machine inside it
+chroma hkr connector enroll corp.internal   # the command and token for a machine inside it
 chroma hkr connector status corp.internal   # online or not, and what it can reach
 chroma hkr connector requests corp.internal # what HKr asked it to do there
 chroma hkr connector hosts corp.internal    # hosts it slowed or stopped during scans
 chroma hkr connector release corp.internal 10.0.0.51  # let the scan reach a halted host (admins)
 chroma hkr connector frames corp.internal   # link-layer frames scans sent, or it blocked
+chroma hkr connector cleanup corp.internal  # retry removing toolboxes it left behind
 chroma hkr connector revoke corp.internal --yes
 ```
 
 HKr tests a network from inside, through a connector you run on a
 machine there, instead of proving and attesting it: a 64-bit Intel or
-AMD (amd64) one, or scans are refused. `enroll` prints a one-time
-command, valid for an hour on one machine; HKr shows it only then, and
-`status` shows the machine it runs on. Once the connector reports what it can reach, scans, schedules and
+AMD (amd64) one, or scans are refused. `enroll` prints the command to
+run there and a one-time token to paste when it asks (or pipe in),
+valid for an hour on one machine; HKr shows it only then. The token
+never goes in the command line, where other processes on the machine
+could read it. `status` shows the machine the connector runs on. Once the connector reports what it can reach, scans, schedules and
 findings take the network like any domain.
 
 ### Findings

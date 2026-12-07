@@ -2,6 +2,17 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr connector status` lists the scan toolboxes the connector
+  couldn't remove from its machine, with the latest error, when any.
+  HKr retries them by itself; `chroma hkr connector cleanup <network>
+  [<id>]` retries one now, or every one without an id.
+- `chroma hkr connector enroll` prints the command to run on the
+  network's machine and, apart, the token to paste when it asks (or to
+  pipe in, for a scripted install), as HKr no longer puts the token in
+  the command, where other processes on that machine could read it.
+
 ## 0.8.5
 
 - `chroma hkr connector status` lists each host the connector found in

@@ -1,6 +1,7 @@
 package hkr
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
@@ -8,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/chrom-ar/chroma-cli/internal/hkr/api"
 )
@@ -41,6 +43,7 @@ func TestConnectorHints(t *testing.T) {
 		"connector_offline":     "start the connector on its machine; see it: chroma hkr connector status DomNet7Kq2Xp",
 		"boundary_not_reported": "the connector reports it when it first connects; see it: chroma hkr connector status DomNet7Kq2Xp",
 		"unsupported_arch":      "enroll it on an amd64 machine: chroma hkr connector enroll DomNet7Kq2Xp",
+		"unknown_leftover":      "see them: chroma hkr connector status DomNet7Kq2Xp",
 	} {
 		if got := a.hint(&api.Error{Status: 409, Code: code}); got != want {
 			t.Errorf("%s: hint = %q, want %q", code, got, want)
@@ -60,15 +63,18 @@ func TestConnectorTextHost(t *testing.T) {
 	}
 }
 
-// A network's missing connector is a real 404, not a token narrowed to
-// another organization: no GET /me is made to tell them apart.
-func TestLimitsNoConnectorIsNotOtherOrg(t *testing.T) {
+// A network's missing connector, or a leftover it no longer has, is a
+// real 404, not a token narrowed to another organization: no GET /me is
+// made to tell them apart.
+func TestLimitsNetworkNotFoundIsNotOtherOrg(t *testing.T) {
 	srv := limitsServer(t, map[string]string{})
 	a := limitsApp(t, srv.URL, "", "")
 	a.org = "acme"
-	err := &api.Error{Status: 404, Code: "no_connector"}
-	if got := a.limits(t.Context(), err); !errors.Is(got, err) {
-		t.Errorf("limits = %v", got)
+	for _, code := range []string{"no_connector", "unknown_leftover"} {
+		err := &api.Error{Status: 404, Code: code}
+		if got := a.limits(t.Context(), err); !errors.Is(got, err) {
+			t.Errorf("%s: limits = %v", code, got)
+		}
 	}
 }
 
@@ -209,5 +215,65 @@ func TestExclusionLines(t *testing.T) {
 	}
 	if got := exclusionLines(e); !slices.Equal(got, want) {
 		t.Errorf("exclusionLines =\n%q\nwant\n%q", got, want)
+	}
+}
+
+// Toolboxes the connector couldn't remove show under the status, with
+// how to retry one now.
+func TestConnectorTextLeftovers(t *testing.T) {
+	a := newTestApp(Env{Location: time.UTC})
+	a.domainArg = "corp.internal"
+	c := api.Connector{Hostname: "probe", Version: "0.1.0", Leftovers: []api.Leftover{
+		{ContainerID: "3f9a1c2b7d4e", Error: "device busy", FailedAt: "2026-12-03T14:02:00Z"},
+		{ContainerID: "a71e0c9d2b11", Error: "offline\x1b", FailedAt: "2026-12-03T15:40:00Z"},
+	}}
+	got := connectorText(c, a)
+	for _, want := range []string{
+		"\nLeftovers 3f9a1c2b7d4e  device busy (3 Dec 2026 14:02)\n",
+		"\n          a71e0c9d2b11  offline� (3 Dec 2026 15:40)\n",
+		"\n          HKr retries them; now: chroma hkr connector cleanup corp.internal <id>\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in\n%s", want, got)
+		}
+	}
+	if got := connectorText(api.Connector{Hostname: "probe"}, a); strings.Contains(got, "Leftovers") {
+		t.Errorf("no leftovers: %q", got)
+	}
+}
+
+// Retrying every leftover skips one removed in the meantime, and stops
+// at any other refusal.
+func TestRetryLeftovers(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			ContainerID string `json:"container_id"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		w.Header().Set("Content-Type", "application/json")
+		switch body.ContainerID {
+		case "gone":
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"error":{"code":"unknown_leftover","message":"gone"}}`))
+		case "broken":
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"error":{"code":"forbidden","message":"no"}}`))
+		default:
+			w.WriteHeader(http.StatusAccepted)
+			_, _ = w.Write([]byte(`{"retrying":true}`))
+		}
+	}))
+	t.Cleanup(srv.Close)
+	cl, err := api.New(api.Options{URL: srv.URL, Token: "hkrp_test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := retryLeftovers(t.Context(), cl, "/cleanup", []string{"a", "gone", "c"})
+	if err != nil || !slices.Equal(got, []int{0, 2}) {
+		t.Errorf("retried %v, %v", got, err)
+	}
+	got, err = retryLeftovers(t.Context(), cl, "/cleanup", []string{"a", "broken", "c"})
+	if err == nil || !slices.Equal(got, []int{0}) {
+		t.Errorf("retried %v, %v", got, err)
 	}
 }

@@ -64,7 +64,7 @@ attested:
 
 ```sh
 chroma hkr networks create HQ --root-domain corp.internal --exclude 10.0.5.0/24
-chroma hkr connector enroll corp.internal   # prints the command for a machine inside it
+chroma hkr connector enroll corp.internal   # prints the command and token for a machine inside it
 chroma hkr connector status corp.internal   # until it's online and has reported what it reaches
 ```
 
@@ -75,7 +75,7 @@ An agent stops and asks the person for these:
 - **Approving the login** in the browser (`chroma login`).
 - **Running the connector** on a machine inside the network, which the
   person picks (64-bit Intel or AMD): `chroma hkr connector enroll`
-  prints the command.
+  prints the command and the token to paste.
 - **Publishing the DNS record** that `chroma hkr domains verify` prints, if the
   agent can't change DNS itself.
 - **The attestation.** `chroma hkr domains attest` records, in the person's

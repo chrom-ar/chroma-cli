@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/domains/DomNet7Kq2Xp/connector/cleanup",
+    "headers": {
+      "Accept-Language": "en"
+    },
+    "body": {
+      "container_id": "3f9a1c2b7d4e"
+    }
+  },
+  "response": {
+    "status": 404,
+    "body": {
+      "error": {
+        "code": "unknown_leftover",
+        "message": "The connector has no toolbox left behind with that id."
+      }
+    }
+  }
+}

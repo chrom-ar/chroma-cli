@@ -27,8 +27,9 @@ func (a *app) limits(ctx context.Context, err error) error {
 		r.Limit = core.ReadOnly
 	case apiErr.Code == "setup_scope":
 		r.Limit = core.NoSetup
-	// no_connector is a network without one, never another organization.
-	case apiErr.Status == http.StatusNotFound && a.org != "" && apiErr.Code != "no_connector":
+	// A network without a connector, or a leftover its connector no longer
+	// has, is never another organization.
+	case apiErr.Status == http.StatusNotFound && a.org != "" && apiErr.Code != "no_connector" && apiErr.Code != "unknown_leftover":
 		me, ok := a.sessionMe(ctx)
 		if !ok || me.Token.Organization == "" || me.Token.Organization == a.org {
 			return err

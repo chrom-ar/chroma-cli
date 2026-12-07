@@ -17,6 +17,7 @@
       "hostname": "probe",
       "id": "ConPrb7Kq2Xp",
       "last_seen_at": null,
+      "leftovers": [],
       "online": false,
       "reported_boundary": {
         "excluded": [
