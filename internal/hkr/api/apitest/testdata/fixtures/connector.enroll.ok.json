@@ -6,7 +6,7 @@
   "response": {
     "status": 201,
     "body": {
-      "command": "sudo hkr-connector enroll --url http://hkr.test --token enrollment_token_shown_once_0000000000000000",
+      "command": "sudo hkr-connector enroll --url http://hkr.test",
       "expires_at": "2026-11-18T12:00:00Z",
       "token": "enrollment_token_shown_once_0000000000000000"
     }
