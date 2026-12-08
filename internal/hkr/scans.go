@@ -107,6 +107,9 @@ func newScansListCmd(a *app) *cobra.Command {
 // scanStatus is the status, with what's been asked of it.
 func (a *app) scanStatus(s *api.Scan) string {
 	switch {
+	// Older HKr kept the stop asked of a scan after it ended.
+	case s.Over():
+		return s.Status
 	case s.Stopping:
 		return s.Status + ", stopping"
 	case s.WindingDown:

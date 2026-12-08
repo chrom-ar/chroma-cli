@@ -2,6 +2,12 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- A scan that ended no longer shows as "cancelled, stopping" or
+  "completed, winding down" in `chroma hkr scans list` and `scans show`:
+  the stop asked of it only shows while it runs.
+
 ## 0.8.7
 
 - When Collector asks chroma to slow down (HTTP 429, as it will when an
