@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.7
 
 - When Collector asks chroma to slow down (HTTP 429, as it will when an
   organization reads too much at once), chroma waits as long as it says,
