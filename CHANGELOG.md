@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.8
 
 - A scan that ended no longer shows as "cancelled, stopping" or
   "completed, winding down" in `chroma hkr scans list` and `scans show`:
