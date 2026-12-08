@@ -92,6 +92,9 @@ func (a *app) hint(err error) string {
 		return "run: chroma login"
 	case errors.Is(err, target.ErrAmbiguous):
 		return "or set a default for this Collector: chroma collector use <org>[/<project>]"
+	case errors.As(err, &apiErr) && apiErr.Status == http.StatusTooManyRequests:
+		// The client already waited as told, several times.
+		return "Collector still asked to wait after several tries: run fewer commands against this organization at once, then try again"
 	case errors.As(err, &apiErr) && apiErr.Code == "forbidden":
 		if a.org != "" {
 			return "ask an owner or admin of " + a.org

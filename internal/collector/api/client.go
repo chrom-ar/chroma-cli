@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"net/url"
@@ -27,6 +28,11 @@ const (
 	defaultMaxBody    = 32 << 20
 	maxRedirects      = 5
 	maxRetryAfter     = 60 * time.Second
+	// A 429 is asked again this many times: Collector answers it when an
+	// organization reads too much at once, and lets it in seconds later.
+	maxRateRetries = 5
+	// defaultRetryAfter is the wait after a 429 that doesn't say.
+	defaultRetryAfter = 2 * time.Second
 )
 
 // backoffs are the waits before each retry of a GET.
@@ -49,6 +55,8 @@ type Options struct {
 
 	// Sleep waits between retries; tests replace it to not sleep.
 	Sleep func(context.Context, time.Duration) error
+	// Jitter lengthens a wait a little; tests replace it to keep waits exact.
+	Jitter func(time.Duration) time.Duration
 }
 
 // Client talks to one Collector with one token.
@@ -105,6 +113,9 @@ func New(opts Options) (*Client, error) {
 	if opts.Sleep == nil {
 		opts.Sleep = Sleep
 	}
+	if opts.Jitter == nil {
+		opts.Jitter = jitter
+	}
 	return &Client{origin: origin, base: base, http: &hc, o: opts}, nil
 }
 
@@ -152,14 +163,14 @@ func (c *Client) SendRaw(ctx context.Context, method, path string, q Query, payl
 	return c.do(ctx, method, path, q, payload, "application/json")
 }
 
-// do is one logical request: redirects, one 429 retry, and for GETs
+// do is one logical request: redirects, 429 retries, and for GETs
 // retries on server and network errors.
 func (c *Client) do(ctx context.Context, method, path string, q Query, payload []byte, accept string) ([]byte, error) {
 	u, err := c.url(path, q)
 	if err != nil {
 		return nil, err
 	}
-	redirects, failures, rateRetried := 0, 0, false
+	redirects, failures, rateRetries := 0, 0, 0
 	for {
 		resp, data, err := c.attempt(ctx, method, u, payload, accept)
 		if err != nil {
@@ -186,17 +197,21 @@ func (c *Client) do(ctx context.Context, method, path string, q Query, payload [
 			u = next
 		case status < 300:
 			return data, nil
-		case status == http.StatusTooManyRequests && !rateRetried && !c.o.NoRetry:
-			rateRetried = true
+		case status == http.StatusTooManyRequests && rateRetries < maxRateRetries && !c.o.NoRetry:
+			rateRetries++
 			wait := retryAfter(resp.Header.Get("Retry-After"))
 			if wait <= 0 {
-				wait = time.Second
+				wait = defaultRetryAfter
 			}
 			if err := c.wait(ctx, min(wait, maxRetryAfter), method, u, nil); err != nil {
 				return nil, err
 			}
 		case status >= 500 && method == http.MethodGet && failures < c.o.MaxRetries:
-			if err := c.wait(ctx, backoffs[failures], method, u, nil); err != nil {
+			wait := backoffs[failures]
+			if status == http.StatusServiceUnavailable {
+				wait = max(wait, min(retryAfter(resp.Header.Get("Retry-After")), maxRetryAfter))
+			}
+			if err := c.wait(ctx, wait, method, u, nil); err != nil {
 				return nil, err
 			}
 			failures++
@@ -207,6 +222,7 @@ func (c *Client) do(ctx context.Context, method, path string, q Query, payload [
 }
 
 func (c *Client) wait(ctx context.Context, d time.Duration, method string, u *url.URL, cause error) error {
+	d = c.o.Jitter(d)
 	c.o.Logger.Debug("retrying", "method", method, "path", u.Path, "after", d, "error", cause)
 	return c.o.Sleep(ctx, d)
 }
@@ -377,4 +393,10 @@ func Sleep(ctx context.Context, d time.Duration) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
+}
+
+// jitter adds up to a fifth to d, so processes refused together don't
+// all ask again at once.
+func jitter(d time.Duration) time.Duration {
+	return d + rand.N(d/5+1) //nolint:gosec // Spreads retries apart; nothing to guess.
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -104,6 +105,7 @@ func (f *fake) client(t *testing.T, mod ...func(*Options)) (*Client, *[]time.Dur
 			sleeps = append(sleeps, d)
 			return nil
 		},
+		Jitter: func(d time.Duration) time.Duration { return d },
 	}
 	for _, m := range mod {
 		m(&o)
@@ -268,14 +270,28 @@ func TestRedirectToAnotherOriginIsRefused(t *testing.T) {
 	}
 }
 
-func TestRateLimitWaitsRetryAfterOnce(t *testing.T) {
+// Collector answers 429 while an organization reads too much at once:
+// chroma waits as told and asks again, a few times, before giving up.
+func TestRateLimitWaitsRetryAfter(t *testing.T) {
 	limited := func(after string) *answer {
 		a := v1Error(429, "rate_limited", "Slow down.")
-		a.headers = map[string]string{"Retry-After": after}
+		if after != "" {
+			a.headers = map[string]string{"Retry-After": after}
+		}
 		return a
 	}
-	t.Run("waits", func(t *testing.T) {
-		f := newFake(t, map[string][]*answer{"GET /me": {limited("2"), ok(`{}`)}})
+	t.Run("waits each time", func(t *testing.T) {
+		f := newFake(t, map[string][]*answer{"GET /me": {limited("2"), limited("3"), ok(`{}`)}})
+		c, sleeps := f.client(t)
+		if _, err := c.Get(context.Background(), "/me", nil, nil); err != nil {
+			t.Fatal(err)
+		}
+		if diff := cmp.Diff([]time.Duration{2 * time.Second, 3 * time.Second}, *sleeps); diff != "" {
+			t.Error(diff)
+		}
+	})
+	t.Run("2 s when not told", func(t *testing.T) {
+		f := newFake(t, map[string][]*answer{"GET /me": {limited(""), ok(`{}`)}})
 		c, sleeps := f.client(t)
 		if _, err := c.Get(context.Background(), "/me", nil, nil); err != nil {
 			t.Fatal(err)
@@ -294,18 +310,51 @@ func TestRateLimitWaitsRetryAfterOnce(t *testing.T) {
 			t.Error(diff)
 		}
 	})
-	t.Run("only once, also for writes", func(t *testing.T) {
-		f := newFake(t, map[string][]*answer{"POST /x": {limited("3")}})
-		c, _ := f.client(t)
+	t.Run("gives up after 5 waits, also for writes", func(t *testing.T) {
+		answers := make([]*answer, 7)
+		for i := range answers {
+			answers[i] = limited("3")
+		}
+		f := newFake(t, map[string][]*answer{"POST /x": answers})
+		c, sleeps := f.client(t)
 		_, err := c.Send(context.Background(), http.MethodPost, "/x", nil, map[string]string{}, nil)
 		e := asError(t, err)
 		if e.Status != 429 || e.Code != "rate_limited" || e.RetryAfter != 3*time.Second {
 			t.Errorf("error = %+v", e)
 		}
-		if len(f.calls) != 2 {
-			t.Errorf("calls = %d, want 2", len(f.calls))
+		if len(f.calls) != 6 || len(*sleeps) != 5 {
+			t.Errorf("calls = %d, sleeps = %d; want 6 and 5", len(f.calls), len(*sleeps))
 		}
 	})
+}
+
+// A 503 that says when to come back is asked again then, not sooner.
+func TestUnavailableWaitsRetryAfter(t *testing.T) {
+	unavailable := v1Error(503, "unavailable", "Try again shortly.")
+	unavailable.headers = map[string]string{"Retry-After": "4"}
+	f := newFake(t, map[string][]*answer{"GET /me": {unavailable, ok(`{}`)}})
+	c, sleeps := f.client(t)
+	if _, err := c.Get(context.Background(), "/me", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff([]time.Duration{4 * time.Second}, *sleeps); diff != "" {
+		t.Error(diff)
+	}
+}
+
+// Processes that were refused together don't all come back together.
+func TestJitterSpreadsWaits(t *testing.T) {
+	seen := map[time.Duration]bool{}
+	for range 100 {
+		got := jitter(2 * time.Second)
+		if got < 2*time.Second || got > 2400*time.Millisecond {
+			t.Fatalf("jitter(2s) = %v, want 2s to 2.4s", got)
+		}
+		seen[got] = true
+	}
+	if len(seen) < 2 {
+		t.Errorf("jitter(2s) was always %v", maps.Keys(seen))
+	}
 }
 
 func TestGetsRetryServerAndNetworkErrorsTwice(t *testing.T) {

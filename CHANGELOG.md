@@ -2,6 +2,15 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- When Collector asks chroma to slow down (HTTP 429, as it will when an
+  organization reads too much at once), chroma waits as long as it says,
+  a little longer at random so commands refused together don't come back
+  together, and asks again up to five times instead of once. A 503 that
+  says when to come back is asked again then. When it still can't, it
+  says to run fewer commands against the organization at once.
+
 ## 0.8.6
 
 - `chroma hkr connector status` lists the scan toolboxes the connector
