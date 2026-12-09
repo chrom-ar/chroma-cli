@@ -8,7 +8,7 @@
     "body": {
       "error": {
         "code": "unsupported_arch",
-        "message": "HKr can't test from the machine the connector runs on. Run it on a 64-bit Intel or AMD machine."
+        "message": "HKr can't test from the machine the connector runs on. Run it on a 64-bit Intel, AMD or ARM machine."
       }
     }
   }
