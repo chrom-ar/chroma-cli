@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.9
 
 - HKr now tests from connectors on 64-bit ARM machines too, so a scan
   refused for the connector's machine says to enroll it on a 64-bit
