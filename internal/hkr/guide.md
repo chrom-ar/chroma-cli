@@ -74,7 +74,7 @@ An agent stops and asks the person for these:
 
 - **Approving the login** in the browser (`chroma login`).
 - **Running the connector** on a machine inside the network, which the
-  person picks (64-bit Intel or AMD): `chroma hkr connector enroll`
+  person picks (64-bit Intel, AMD or ARM): `chroma hkr connector enroll`
   prints the command and the token to paste.
 - **Publishing the DNS record** that `chroma hkr domains verify` prints, if the
   agent can't change DNS itself.

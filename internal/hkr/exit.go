@@ -146,7 +146,7 @@ func (a *app) hint(err error) string {
 		return "start the connector on its machine; see it: chroma hkr connector status " + a.domainArg
 	case errors.As(err, &apiErr) && apiErr.Code == "unsupported_arch" && a.domainArg != "":
 		// Enrolling again replaces the connector, so a new machine is all it takes.
-		return "enroll it on an amd64 machine: chroma hkr connector enroll " + a.domainArg
+		return "enroll it on a 64-bit Intel, AMD or ARM machine: chroma hkr connector enroll " + a.domainArg
 	case errors.As(err, &apiErr) && apiErr.Code == "unknown_leftover" && a.domainArg != "":
 		return "see them: chroma hkr connector status " + a.domainArg
 	case errors.As(err, &apiErr) && apiErr.Code == "connector_timeout":

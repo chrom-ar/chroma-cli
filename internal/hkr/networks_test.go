@@ -42,7 +42,7 @@ func TestConnectorHints(t *testing.T) {
 		"no_connector":          "run: chroma hkr connector enroll DomNet7Kq2Xp",
 		"connector_offline":     "start the connector on its machine; see it: chroma hkr connector status DomNet7Kq2Xp",
 		"boundary_not_reported": "the connector reports it when it first connects; see it: chroma hkr connector status DomNet7Kq2Xp",
-		"unsupported_arch":      "enroll it on an amd64 machine: chroma hkr connector enroll DomNet7Kq2Xp",
+		"unsupported_arch":      "enroll it on a 64-bit Intel, AMD or ARM machine: chroma hkr connector enroll DomNet7Kq2Xp",
 		"unknown_leftover":      "see them: chroma hkr connector status DomNet7Kq2Xp",
 	} {
 		if got := a.hint(&api.Error{Status: 409, Code: code}); got != want {

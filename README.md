@@ -412,8 +412,8 @@ chroma hkr connector revoke corp.internal --yes
 ```
 
 HKr tests a network from inside, through a connector you run on a
-machine there, instead of proving and attesting it: a 64-bit Intel or
-AMD (amd64) one, or scans are refused. `enroll` prints the command to
+machine there, instead of proving and attesting it: a 64-bit Intel, AMD
+or ARM one, or scans are refused. `enroll` prints the command to
 run there and a one-time token to paste when it asks (or pipe in),
 valid for an hour on one machine; HKr shows it only then. The token
 never goes in the command line, where other processes on the machine
