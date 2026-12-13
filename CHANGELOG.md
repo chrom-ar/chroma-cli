@@ -4,6 +4,8 @@ What changed in each release of `chroma`, for the people who use it.
 
 ## 0.8.10
 
+- Built with Go 1.27.5, which fixes security issues in Go's HTTP, JSON
+  and multipart code.
 - `chroma hkr scans follow` reports a role without `scans: read` like
   any other refusal: HKr's message, exit 1 and "ask an admin of <org>",
   whether HKr refuses the stream or the role loses it mid-follow. It was
