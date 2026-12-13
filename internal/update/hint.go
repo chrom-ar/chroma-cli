@@ -32,15 +32,15 @@ func UpgradeHint(in Install) string {
 	switch {
 	case strings.Contains(in.Exe, "/Caskroom/") || strings.Contains(in.Exe, "/Cellar/") ||
 		strings.Contains(in.Exe, "/.linuxbrew/"):
-		return "brew upgrade chroma"
+		return "brew upgrade --cask chrom-ar/tap/chroma"
 	case dir == "/usr/bin":
 		switch {
 		case in.Has("/usr/bin/apt-get"):
-			return "sudo apt update && sudo apt upgrade chroma"
+			return "sudo apt update && sudo apt upgrade chroma-cli"
 		case in.Has("/usr/bin/dnf"):
-			return "sudo dnf upgrade chroma"
+			return "sudo dnf upgrade chroma-cli"
 		case in.Has("/usr/bin/zypper"):
-			return "sudo zypper update chroma"
+			return "sudo zypper update chroma-cli"
 		}
 		return releases
 	case isGoBin(dir, in):

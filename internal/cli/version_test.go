@@ -47,7 +47,7 @@ func TestVersionCommandNamesTheUpgrade(t *testing.T) {
 	}
 	want := "chroma 0.1.0 (commit abc1234, built 2026-11-18T00:00:00Z)\n" +
 		"A new version of chroma is available: 0.2.0.\n" +
-		"Update with: brew upgrade chroma\n"
+		"Update with: brew upgrade --cask chrom-ar/tap/chroma\n"
 	if stdout.String() != want {
 		t.Errorf("stdout = %q, want %q", stdout, want)
 	}
@@ -100,7 +100,7 @@ func TestVersionCommandJSON(t *testing.T) {
 	}{
 		"newer": {http.StatusOK, `v0.2.0`, map[string]any{
 			"version": "0.1.0", "commit": "abc1234", "date": "2026-11-18T00:00:00Z",
-			"latest": "0.2.0", "update_available": true, "upgrade": "brew upgrade chroma",
+			"latest": "0.2.0", "update_available": true, "upgrade": "brew upgrade --cask chrom-ar/tap/chroma",
 		}},
 		"check failed": {http.StatusInternalServerError, ``, map[string]any{
 			"version": "0.1.0", "commit": "abc1234", "date": "2026-11-18T00:00:00Z",

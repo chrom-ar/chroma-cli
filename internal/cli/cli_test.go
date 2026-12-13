@@ -162,7 +162,7 @@ func TestUpdateNoticeNamesTheUpgrade(t *testing.T) {
 	if code := Run(context.Background(), []string{"--help"}, env); code != exit.OK {
 		t.Fatalf("exit code = %d; stderr: %s", code, stderr.String())
 	}
-	want := "\nA new version of chroma is available: 0.2.0 (you have 0.1.0).\nUpdate with: brew upgrade chroma\n"
+	want := "\nA new version of chroma is available: 0.2.0 (you have 0.1.0).\nUpdate with: brew upgrade --cask chrom-ar/tap/chroma\n"
 	if stderr.String() != want {
 		t.Errorf("stderr = %q, want %q", stderr.String(), want)
 	}

@@ -2,6 +2,19 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr scans follow` reports a role without `scans: read` like
+  any other refusal: HKr's message, exit 1 and "ask an admin of <org>",
+  whether HKr refuses the stream or the role loses it mid-follow. It was
+  reported as a revoked sign-in (exit 3).
+- The update notice and `chroma version` name the right upgrade:
+  `brew upgrade --cask chrom-ar/tap/chroma` (plain `brew upgrade chroma`
+  upgraded an unrelated program), and `chroma-cli` for apt, dnf and
+  zypper.
+- `chroma collector guide --help` names `CHROMA_LANG`, the variable
+  chroma reads, not `COLLECTOR_LANG`.
+
 ## 0.8.9
 
 - HKr now tests from connectors on 64-bit ARM machines too, so a scan

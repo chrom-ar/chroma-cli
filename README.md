@@ -287,7 +287,7 @@ claude "Fix the error in issue.md. When the fix is merged, run: chroma collector
   with the code around your app's lines, the request, breadcrumbs and
   tags, written for an AI asked to fix it.
 - Collector's messages and the Markdown follow your language in Collector
-  (English or Spanish); `--lang en` or `--lang es` (or `COLLECTOR_LANG`)
+  (English or Spanish); `--lang en` or `--lang es` (or `CHROMA_LANG`)
   asks for one. The CLI's own text is English.
 - `chroma collector api <path>` makes a raw, authenticated request under
   `/api/v1`, for anything without a command of its own.

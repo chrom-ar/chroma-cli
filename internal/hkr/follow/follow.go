@@ -83,7 +83,9 @@ type Options struct {
 //   - an error matching channel.ErrRevoked when the token loses access
 //     (access_lost unauthorized), or api.ErrNotFound when the scan goes
 //     out of its reach (access_lost not_found);
-//   - the *channel.JoinError of a refused join;
+//   - an *api.Error forbidden, as REST's 403, when the person's role
+//     can't read scans, at the join or later;
+//   - the *channel.JoinError of another refused join;
 //   - the *api.Error of a REST answer not worth retrying: after a failed
 //     connect, REST is asked whether the token still works;
 //   - a *NeverOpenedError after 5 failed attempts, if the socket never
@@ -294,6 +296,10 @@ func (f *follower) session(ctx context.Context, topic string) (end *api.Scan, op
 		switch {
 		case ctx.Err() != nil:
 			return nil, false, false, ctx.Err()
+		case errors.As(err, &je) && je.Code == "forbidden":
+			// The person's role, not the token: the channel's ErrRevoked
+			// would send them to sign in again, which changes nothing.
+			return nil, false, false, &api.Error{Status: http.StatusForbidden, Code: je.Code, Message: je.Message}
 		case errors.Is(err, channel.ErrRevoked), errors.As(err, &je) && !errors.Is(err, channel.ErrDropped):
 			return nil, false, false, err
 		}
@@ -365,6 +371,10 @@ func (f *follower) handle(pushes []channel.Push) (*api.Scan, bool, error) {
 				} `json:"error"`
 			}
 			_ = json.Unmarshal(p.Payload, &e)
+			if e.Error.Code == "forbidden" {
+				return nil, true, &api.Error{Status: http.StatusForbidden, Code: e.Error.Code,
+					Message: "HKr closed the stream: your role no longer lets you see scans"}
+			}
 			return nil, true, &AccessLostError{Code: e.Error.Code}
 		}
 	}

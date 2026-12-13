@@ -20,7 +20,7 @@ func newGuideCmd(a *app) *cobra.Command {
 		Short: "Print the setup guide for AI agents, as Markdown",
 		Long: "Print Collector's guide for AI coding agents: how to set a project up,\n" +
 			"send errors and logs, and read what broke, as Markdown. No sign-in\n" +
-			"needed. Its language: --lang en or es (or $COLLECTOR_LANG), else the\n" +
+			"needed. Its language: --lang en or es (or $CHROMA_LANG), else the\n" +
 			"locale's ($LANG), else Collector's default.",
 		Example: "  chroma collector guide\n" +
 			"  chroma collector guide --lang es > COLLECTOR.md",

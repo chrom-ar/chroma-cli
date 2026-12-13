@@ -21,12 +21,12 @@ func TestUpgradeHint(t *testing.T) {
 		has                     func(string) bool
 		want                    string
 	}{
-		{"homebrew cask", "/opt/homebrew/Caskroom/chroma/0.1.1/chroma", "darwin", "", none, "brew upgrade chroma"},
-		{"homebrew on intel", "/usr/local/Caskroom/chroma/0.1.1/chroma", "darwin", "", none, "brew upgrade chroma"},
-		{"linuxbrew", "/home/linuxbrew/.linuxbrew/Caskroom/chroma/0.1.1/chroma", "linux", "", none, "brew upgrade chroma"},
-		{"apt", "/usr/bin/chroma", "linux", "", has("/usr/bin/apt-get"), "sudo apt update && sudo apt upgrade chroma"},
-		{"dnf", "/usr/bin/chroma", "linux", "", has("/usr/bin/dnf"), "sudo dnf upgrade chroma"},
-		{"zypper", "/usr/bin/chroma", "linux", "", has("/usr/bin/zypper"), "sudo zypper update chroma"},
+		{"homebrew cask", "/opt/homebrew/Caskroom/chroma/0.1.1/chroma", "darwin", "", none, "brew upgrade --cask chrom-ar/tap/chroma"},
+		{"homebrew on intel", "/usr/local/Caskroom/chroma/0.1.1/chroma", "darwin", "", none, "brew upgrade --cask chrom-ar/tap/chroma"},
+		{"linuxbrew", "/home/linuxbrew/.linuxbrew/Caskroom/chroma/0.1.1/chroma", "linux", "", none, "brew upgrade --cask chrom-ar/tap/chroma"},
+		{"apt", "/usr/bin/chroma", "linux", "", has("/usr/bin/apt-get"), "sudo apt update && sudo apt upgrade chroma-cli"},
+		{"dnf", "/usr/bin/chroma", "linux", "", has("/usr/bin/dnf"), "sudo dnf upgrade chroma-cli"},
+		{"zypper", "/usr/bin/chroma", "linux", "", has("/usr/bin/zypper"), "sudo zypper update chroma-cli"},
 		{"apk or unknown", "/usr/bin/chroma", "linux", "", none, "download it from https://github.com/chrom-ar/chroma-cli/releases"},
 		{"go install default", home + "/go/bin/chroma", "linux", "", none, "go install github.com/chrom-ar/chroma-cli/cmd/chroma@latest"},
 		{"go install GOPATH", "/opt/go/bin/chroma", "linux", "/opt/go", none, "go install github.com/chrom-ar/chroma-cli/cmd/chroma@latest"},

@@ -21,3 +21,8 @@ exits 3 chroma collector projects create Docs --org acme --json
 stderr '"agent":true'
 stderr '"run":"chroma login --agent"'
 ! stderr 'cltp_|auth_access_token_test'
+
+# The guide's help names the variable chroma reads for the language.
+exits 0 chroma collector guide --help
+stdout '\$CHROMA_LANG'
+! stdout 'COLLECTOR_LANG'

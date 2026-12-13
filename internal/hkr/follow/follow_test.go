@@ -410,3 +410,43 @@ func TestTermsLostSaysAnAdminAccepts(t *testing.T) {
 		t.Errorf("message = %q", msg)
 	}
 }
+
+// A role without scans: read is refused like REST's 403, not as a revoked
+// token: HKr's message, and no sign-in fixes it.
+func TestJoinForbiddenIsLikeREST(t *testing.T) {
+	noLeaks(t)
+	srv := channeltest.New(t, channeltest.Options{Token: token, Join: func(string, json.RawMessage) channeltest.Reply {
+		return channeltest.Reply{Status: "error", Response: map[string]any{"error": map[string]any{
+			"code": "forbidden", "message": "Your role can't see scans.", "area": "scans", "right": "read"}}}
+	}})
+	out := start(t, srv.URL, &rest{scan: running(), next: map[string]string{"": "c1"}}, nil)
+	_, err := out.result()
+	var apiErr *api.Error
+	if !errors.As(err, &apiErr) || apiErr.Status != http.StatusForbidden || apiErr.Code != "forbidden" || apiErr.Message != "Your role can't see scans." {
+		t.Fatalf("err = %#v", err)
+	}
+	if errors.Is(err, channel.ErrRevoked) {
+		t.Error("a role's refusal matches ErrRevoked")
+	}
+}
+
+// A role that loses scans: read mid-follow ends it like REST's 403, in
+// chroma's words since HKr sends none.
+func TestAccessLostForbiddenIsLikeREST(t *testing.T) {
+	noLeaks(t)
+	srv := channeltest.New(t, channeltest.Options{Token: token})
+	out := start(t, srv.URL, &rest{scan: running(), next: map[string]string{"": "c1"}}, nil)
+	waitJoins(t, srv, 1)
+	push(t, srv, "access_lost", map[string]any{"error": map[string]any{"code": "forbidden"}})
+	_, err := out.result()
+	var apiErr *api.Error
+	if !errors.As(err, &apiErr) || apiErr.Status != http.StatusForbidden || apiErr.Code != "forbidden" {
+		t.Fatalf("err = %#v", err)
+	}
+	if want := "HKr closed the stream: your role no longer lets you see scans"; err.Error() != want {
+		t.Errorf("err = %q, want %q", err, want)
+	}
+	if errors.Is(err, api.ErrNotFound) || errors.Is(err, channel.ErrRevoked) {
+		t.Error("a role's loss matches not found or revoked")
+	}
+}
