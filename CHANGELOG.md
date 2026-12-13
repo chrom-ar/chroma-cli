@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.10
 
 - `chroma hkr scans follow` reports a role without `scans: read` like
   any other refusal: HKr's message, exit 1 and "ask an admin of <org>",
