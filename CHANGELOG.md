@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.11
 
 - `chroma update` upgrades chroma with the command its install uses
   (Homebrew, apt, dnf, zypper, `go install` or the installer), and checks
