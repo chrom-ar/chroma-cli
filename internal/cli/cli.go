@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 	"runtime"
 
@@ -109,7 +108,7 @@ func (r *root) command() *cobra.Command {
 	for _, p := range r.products {
 		add("products", p.Command(rt))
 	}
-	add("more", r.versionCmd())
+	add("more", r.updateCmd(), r.versionCmd())
 	c.SetHelpCommandGroupID("more")
 	c.SetCompletionCommandGroupID("more")
 	return c
@@ -124,7 +123,7 @@ func (r *root) updateNotice(ctx context.Context) {
 		return
 	}
 	if n := r.updateChecker().Notice(ctx); n != "" {
-		fmt.Fprintf(env.Stderr, "\n%s\nUpdate with: %s\n", n, r.upgradeHint())
+		fmt.Fprintf(env.Stderr, "\n%s\nUpdate with: %s\n", n, r.updateWith())
 	}
 }
 
@@ -143,19 +142,30 @@ func (r *root) updateChecker() *update.Checker {
 	}
 }
 
-// upgradeHint is the command that upgrades chroma, by how it was
-// installed.
-func (r *root) upgradeHint() string {
+// upgradePlan is how to upgrade chroma, by how it was installed.
+func (r *root) upgradePlan() update.Upgrade {
 	env := r.rt.Env
-	return update.UpgradeHint(update.Install{
+	return update.Plan(update.Install{
 		Exe:    env.Executable,
 		GOOS:   cmp.Or(env.GOOS, runtime.GOOS),
 		Home:   env.Getenv("HOME"),
 		GOPATH: env.Getenv("GOPATH"),
 		GOBIN:  env.Getenv("GOBIN"),
-		Has: func(p string) bool {
-			_, err := os.Stat(p)
-			return err == nil
-		},
+		Has:    env.HasFile,
 	})
 }
+
+// updateWith is what the notice and chroma version say to update with:
+// chroma update when it can, so an agent runs it as is, and the
+// command it runs for those who'd rather.
+func (r *root) updateWith() string {
+	p := r.upgradePlan()
+	if p.Argv == nil {
+		return p.Hint
+	}
+	return "chroma update (or: " + p.Hint + ")"
+}
+
+// upgradeHint is the command that upgrades chroma, by how it was
+// installed.
+func (r *root) upgradeHint() string { return r.upgradePlan().Hint }

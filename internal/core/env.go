@@ -4,8 +4,10 @@ package core
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -48,6 +50,10 @@ type Env struct {
 	// the update notice tells how to upgrade from how it was installed.
 	Executable string
 	GOOS       string // The operating system; "" is runtime.GOOS.
+	// HasFile reports whether a file exists; it tells package managers apart.
+	HasFile func(string) bool
+	// Run runs argv from PATH with no stdin, for chroma update.
+	Run func(ctx context.Context, argv []string, stdout, stderr io.Writer) error
 	// Dir is the working directory, where the project file is looked for
 	// upwards from; "" looks nowhere.
 	Dir string
@@ -84,6 +90,17 @@ func WithDefaults(env Env) Env {
 	}
 	if env.Sleep == nil {
 		env.Sleep = sleep
+	}
+	if env.HasFile == nil {
+		env.HasFile = func(p string) bool {
+			_, err := os.Stat(p)
+			return err == nil
+		}
+	}
+	if env.Run == nil {
+		env.Run = func(context.Context, []string, io.Writer, io.Writer) error {
+			return errors.New("running commands isn't available")
+		}
 	}
 	return env
 }

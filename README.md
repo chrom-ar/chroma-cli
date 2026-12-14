@@ -32,6 +32,10 @@ puts `chroma` in `/usr/local/bin` when it can, else `~/.local/bin`
 At a terminal, `chroma` says when a new version is out, at most once a
 day, with the command to upgrade (`CHROMA_NO_UPDATE_NOTIFIER=1` turns
 it off). `chroma version` checks now, anywhere (`--json` too).
+`chroma update` upgrades it with its install's own command (Homebrew,
+apt, dnf, zypper, `go install` or the installer), so an agent can act on
+the notice; apt, dnf and zypper need sudo without a password, or it
+prints the command for you to run.
 
 On Debian, Ubuntu and derivatives, add Chroma's apt repository once, and
 `sudo apt upgrade` brings each new release:

@@ -17,39 +17,55 @@ type Install struct {
 	Has func(string) bool
 }
 
-const (
-	releases  = "download it from https://github.com/chrom-ar/chroma-cli/releases"
-	installer = "curl -fsSL https://packages.chrom.ar/chroma/install.sh | sh"
-)
+const releases = "download it from https://github.com/chrom-ar/chroma-cli/releases"
+
+// Upgrade is how to upgrade chroma the way it was installed.
+type Upgrade struct {
+	Hint string   // The command for people, or where to download chroma.
+	Argv []string // What chroma update runs; nil when it can't.
+	// Sudo says Argv starts with sudo -n, which fails rather than ask for
+	// a password nobody is there to type.
+	Sudo bool
+}
 
 // UpgradeHint is the command that upgrades chroma the way it was
 // installed: Homebrew, a Linux package, go install or the install script.
-func UpgradeHint(in Install) string {
+func UpgradeHint(in Install) string { return Plan(in).Hint }
+
+// Plan is how to upgrade chroma the way it was installed.
+func Plan(in Install) Upgrade {
 	if in.Exe == "" || in.GOOS == "windows" {
-		return releases
+		return Upgrade{Hint: releases}
 	}
 	dir := path.Dir(in.Exe)
 	switch {
 	case strings.Contains(in.Exe, "/Caskroom/") || strings.Contains(in.Exe, "/Cellar/") ||
 		strings.Contains(in.Exe, "/.linuxbrew/"):
-		return "brew upgrade --cask chrom-ar/tap/chroma"
+		return Upgrade{Hint: "brew upgrade --cask chrom-ar/tap/chroma",
+			Argv: []string{"brew", "upgrade", "--cask", "chrom-ar/tap/chroma"}}
 	case dir == "/usr/bin":
 		switch {
 		case in.Has("/usr/bin/apt-get"):
-			return "sudo apt update && sudo apt upgrade chroma-cli"
+			return Upgrade{Hint: "sudo apt update && sudo apt upgrade chroma-cli", Sudo: true,
+				Argv: []string{"sudo", "-n", "sh", "-c", "apt-get update && apt-get install -y --only-upgrade chroma-cli"}}
 		case in.Has("/usr/bin/dnf"):
-			return "sudo dnf upgrade chroma-cli"
+			return Upgrade{Hint: "sudo dnf upgrade chroma-cli", Sudo: true,
+				Argv: []string{"sudo", "-n", "dnf", "upgrade", "-y", "chroma-cli"}}
 		case in.Has("/usr/bin/zypper"):
-			return "sudo zypper update chroma-cli"
+			return Upgrade{Hint: "sudo zypper update chroma-cli", Sudo: true,
+				Argv: []string{"sudo", "-n", "zypper", "--non-interactive", "update", "chroma-cli"}}
 		}
-		return releases
+		return Upgrade{Hint: releases}
 	case isGoBin(dir, in):
-		return "go install github.com/chrom-ar/chroma-cli/cmd/chroma@latest"
-	case dir == "/usr/local/bin" || dir == path.Join(in.Home, ".local/bin"):
-		return installer
+		const pkg = "github.com/chrom-ar/chroma-cli/cmd/chroma@latest"
+		return Upgrade{Hint: "go install " + pkg, Argv: []string{"go", "install", pkg}}
 	}
-	return "curl -fsSL https://packages.chrom.ar/chroma/install.sh | CHROMA_INSTALL_DIR='" +
+	// The directory, always: without it the installer switches to
+	// Homebrew when brew is there, or picks ~/.local/bin when
+	// /usr/local/bin isn't writable, leaving this copy behind.
+	script := "curl -fsSL https://packages.chrom.ar/chroma/install.sh | CHROMA_INSTALL_DIR='" +
 		strings.ReplaceAll(dir, "'", `'\''`) + "' sh"
+	return Upgrade{Hint: script, Argv: []string{"sh", "-c", script}}
 }
 
 func isGoBin(dir string, in Install) bool {

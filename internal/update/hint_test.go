@@ -15,7 +15,9 @@ func TestUpgradeHint(t *testing.T) {
 	}
 	none := has()
 	const home = "/home/ana"
-	installer := "curl -fsSL https://packages.chrom.ar/chroma/install.sh | sh"
+	installer := func(dir string) string {
+		return "curl -fsSL https://packages.chrom.ar/chroma/install.sh | CHROMA_INSTALL_DIR='" + dir + "' sh"
+	}
 	tests := []struct {
 		name, exe, goos, gopath string
 		has                     func(string) bool
@@ -30,8 +32,8 @@ func TestUpgradeHint(t *testing.T) {
 		{"apk or unknown", "/usr/bin/chroma", "linux", "", none, "download it from https://github.com/chrom-ar/chroma-cli/releases"},
 		{"go install default", home + "/go/bin/chroma", "linux", "", none, "go install github.com/chrom-ar/chroma-cli/cmd/chroma@latest"},
 		{"go install GOPATH", "/opt/go/bin/chroma", "linux", "/opt/go", none, "go install github.com/chrom-ar/chroma-cli/cmd/chroma@latest"},
-		{"installer, system", "/usr/local/bin/chroma", "darwin", "", none, installer},
-		{"installer, user", home + "/.local/bin/chroma", "linux", "", none, installer},
+		{"installer, system", "/usr/local/bin/chroma", "darwin", "", none, installer("/usr/local/bin")},
+		{"installer, user", home + "/.local/bin/chroma", "linux", "", none, installer(home + "/.local/bin")},
 		{"installer, elsewhere", "/opt/tools/chroma", "linux", "", none, "curl -fsSL https://packages.chrom.ar/chroma/install.sh | CHROMA_INSTALL_DIR='/opt/tools' sh"},
 		{"windows", `C:\tools\chroma.exe`, "windows", "", none, "download it from https://github.com/chrom-ar/chroma-cli/releases"},
 		{"unknown path", "", "linux", "", none, "download it from https://github.com/chrom-ar/chroma-cli/releases"},

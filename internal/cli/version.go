@@ -14,9 +14,10 @@ func (r *root) versionCmd() *cobra.Command {
 		Use:   "version",
 		Short: "This chroma's version, and whether a newer one is out",
 		Long: "Prints this chroma's version and asks GitHub for the latest release, in a\n" +
-			"pipe or CI too, then says how to upgrade. When the check fails it\n" +
-			"warns and still exits 0. --json: {version, commit, date, latest,\n" +
-			"update_available, upgrade}; latest and upgrade are null when unknown.",
+			"pipe or CI too, then says how to upgrade (chroma update does it). When\n" +
+			"the check fails it warns and still exits 0. --json: {version, commit,\n" +
+			"date, latest, update_available, upgrade}; latest and upgrade are null\n" +
+			"when unknown.",
 		Example: "  chroma version\n  chroma version --json",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -44,7 +45,7 @@ func (r *root) versionCmd() *cobra.Command {
 				r.rt.Warn("couldn't check for a newer version: %v", err)
 			case newer:
 				r.rt.Out("A new version of chroma is available: %s.", latest)
-				r.rt.Out("Update with: %s", r.upgradeHint())
+				r.rt.Out("Update with: %s", r.updateWith())
 			case latest == b.Version:
 				r.rt.Out("This is the latest version.")
 			default:

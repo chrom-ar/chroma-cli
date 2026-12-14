@@ -2,6 +2,18 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma update` upgrades chroma with the command its install uses
+  (Homebrew, apt, dnf, zypper, `go install` or the installer), and checks
+  the result. The update notice and `chroma version` name it:
+  "Update with: chroma update (or: <command>)".
+- A chroma installed with `go install` knows its version, so it gets the
+  update notice too.
+- The upgrade command for the installer names chroma's directory, so it
+  updates that copy rather than installing another with Homebrew or in
+  `~/.local/bin`.
+
 ## 0.8.10
 
 - Built with Go 1.27.5, which fixes security issues in Go's HTTP, JSON

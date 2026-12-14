@@ -1,5 +1,5 @@
 // Package update tells people, at most once a day, when a newer chroma has
-// been released. It never updates anything itself.
+// been released, and how to upgrade it. It runs nothing itself.
 package update
 
 import (
@@ -88,6 +88,13 @@ func (c *Checker) Latest(ctx context.Context) (string, error) {
 	st.CheckedAt, st.Latest = c.Now(), tag
 	c.save(st)
 	return strings.TrimPrefix(tag, "v"), nil
+}
+
+// IsRelease reports whether v is a release's version, not a development
+// build's.
+func IsRelease(v string) bool {
+	_, ok := parse(v)
+	return ok
 }
 
 // Newer reports whether version a is a release newer than b.

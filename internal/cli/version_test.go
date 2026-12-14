@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/chrom-ar/chroma-cli/internal/exit"
@@ -47,7 +48,7 @@ func TestVersionCommandNamesTheUpgrade(t *testing.T) {
 	}
 	want := "chroma 0.1.0 (commit abc1234, built 2026-11-18T00:00:00Z)\n" +
 		"A new version of chroma is available: 0.2.0.\n" +
-		"Update with: brew upgrade --cask chrom-ar/tap/chroma\n"
+		"Update with: chroma update (or: brew upgrade --cask chrom-ar/tap/chroma)\n"
 	if stdout.String() != want {
 		t.Errorf("stdout = %q, want %q", stdout, want)
 	}
@@ -125,5 +126,17 @@ func TestVersionCommandJSON(t *testing.T) {
 				t.Errorf("keys = %v", got)
 			}
 		})
+	}
+}
+
+// Where chroma update can't help, version names only the way that can.
+func TestVersionCommandWithoutUpdate(t *testing.T) {
+	env, stdout, stderr := versionEnv(t, "0.1.0", http.StatusOK, `v0.2.0`, false)
+	env.GOOS = "windows"
+	if code := Run(context.Background(), []string{"version"}, env); code != exit.OK {
+		t.Fatalf("exit = %d; stderr: %s", code, stderr)
+	}
+	if want := "Update with: download it from https://github.com/chrom-ar/chroma-cli/releases\n"; !strings.HasSuffix(stdout.String(), want) {
+		t.Errorf("stdout = %q, want it to end %q", stdout, want)
 	}
 }
