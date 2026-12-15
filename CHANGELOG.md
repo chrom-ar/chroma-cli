@@ -2,6 +2,14 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma collector actions` lists what Collector asked your app to do,
+  blocks and unblocks IPs (`unblock` takes the IP or the action's id) and
+  cuts a user's or an account's sessions; `chroma collector never-block`
+  keeps the addresses and ranges Collector never blocks.
+- `logs` and `threats show` mark a request the app refused for a block.
+
 ## 0.8.11
 
 - `chroma update` upgrades chroma with the command its install uses

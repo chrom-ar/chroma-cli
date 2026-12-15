@@ -205,6 +205,7 @@ type record struct {
 	Outcome    string `json:"outcome"`
 	Account    string `json:"account"`
 	SignIn     string `json:"sign_in_method"`
+	Blocked    bool   `json:"blocked"` // The app refused the request for a block.
 }
 
 func decodeRecords(raw []json.RawMessage) []record {
@@ -262,7 +263,11 @@ func (p *recordPrinter) line(r record) string {
 		if s := num(r.DurationMS); s != "" {
 			dur = s + "ms"
 		}
-		parts = append(parts, r.Method, r.Path, num(r.Status), dur, r.IP, r.RequestID)
+		blocked := ""
+		if r.Blocked {
+			blocked = "blocked"
+		}
+		parts = append(parts, r.Method, r.Path, num(r.Status), blocked, dur, r.IP, r.RequestID)
 	case "sign_in":
 		parts = append(parts, "sign_in", r.Outcome, r.Account, r.SignIn, r.IP)
 	default:

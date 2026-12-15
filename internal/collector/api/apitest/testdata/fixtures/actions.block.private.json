@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/actions/block",
+    "body": {
+      "ip": "10.0.0.1"
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "private",
+        "message": "That's a private or reserved address: Collector never blocks those."
+      }
+    }
+  }
+}

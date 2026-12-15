@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/actions/block",
+    "body": {
+      "expires_in": 604800,
+      "ip": "203.0.113.9"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "account": null,
+      "active": true,
+      "created_at": "2026-11-13T12:00:00Z",
+      "detection_id": null,
+      "expires_at": "2026-11-20T12:00:00Z",
+      "id": "Act7Kq2XpAb2",
+      "incident_id": null,
+      "ip": "203.0.113.9",
+      "kind": "block_ip",
+      "picked_up_at": null,
+      "refused": 0,
+      "taken_by": {
+        "id": "UsrAda7Kq2Xp",
+        "last_name": "Lovelace",
+        "name": "Ada"
+      },
+      "undone_at": null,
+      "user": null,
+      "webhook": {
+        "error": null,
+        "state": "none"
+      }
+    }
+  }
+}

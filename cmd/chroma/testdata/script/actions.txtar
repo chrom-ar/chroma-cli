@@ -1,0 +1,86 @@
+env COLLECTOR_TOKEN=cltp_test_token_laptop
+env COLLECTOR_ORG=acme
+env COLLECTOR_PROJECT=shop
+
+# Newest first: what was done, to what, whether it stands, and by whom.
+fake-collector actions.list.ok actions.list.active_blocks
+exits 0 chroma collector actions list
+stdout '^ID +KIND +TARGET +STATUS +REFUSED +BY +WHEN$'
+stdout '^Act9Pq4ZrCd4 +cut +user u-81 +final +Ada Lovelace +5m ago$'
+stdout '^Act8Mn3YqBc3 +block +203\.0\.113\.10 +blocked until undone +0 +5m ago$'
+stdout '^Act7Kq2XpAb2 +block +203\.0\.113\.9 +blocked until 2026-11-20 12:00 +0 +Ada Lovelace +5m ago$'
+exits 0 chroma collector actions list --active
+! stdout 'Act9Pq4ZrCd4'
+exits 0 chroma collector actions list --json
+stdout '"kind": "cut_sessions"'
+
+fake-collector actions.list.empty
+exits 0 chroma collector actions list
+stdout '^No actions yet\.$'
+
+# A block says in words how long it stands; without --for, Collector's day.
+fake-collector actions.block.ok actions.block.forever
+exits 0 chroma collector actions block 203.0.113.9 --for 7d
+stdout '^203\.0\.113\.9 is blocked until 2026-11-20 12:00 \(Act7Kq2XpAb2\)\.$'
+exits 0 chroma collector actions block 203.0.113.9 --for forever
+stdout '^203\.0\.113\.9 is blocked until undone \(Act7Kq2XpAb2\)\.$'
+exits 2 chroma collector actions block 203.0.113.9 --for 2d
+stderr '--for must be 1h, 24h, 7d or forever'
+
+# Refusals say why, with Collector's code in --json.
+fake-collector actions.block.private
+exits 1 chroma collector actions block 10.0.0.1
+stderr 'private or reserved address'
+fake-collector actions.block.never_block
+exits 1 chroma collector actions block 203.0.113.9 --json
+stderr '"code":"never_block"'
+stderr '203\.0\.113\.0/24'
+fake-collector actions.block.forbidden
+exits 1 chroma collector actions block 203.0.113.9
+stderr 'ask an owner or admin of acme'
+fake-collector actions.block.read_only
+exits 3 chroma collector actions block 203.0.113.9
+
+# Unblock by id, or by the IP the block stands on.
+fake-collector actions.unblock.ok actions.list.active_blocks
+exits 0 chroma collector actions unblock Act7Kq2XpAb2
+stdout '^203\.0\.113\.9 is no longer blocked\.$'
+exits 0 chroma collector actions unblock 203.0.113.9
+stdout '^203\.0\.113\.9 is no longer blocked\.$'
+exits 1 chroma collector actions unblock 198.51.100.7
+stderr '198\.51\.100\.7 isn''t blocked'
+fake-collector actions.unblock.ended
+exits 1 chroma collector actions unblock Act7Kq2XpAb2
+stderr 'that block already ended'
+fake-collector actions.unblock.not_found
+exits 1 chroma collector actions unblock Nope7Kq2XpAb
+
+# Cutting sessions is final: it asks, and needs --yes without a terminal.
+fake-collector actions.cut.ok
+exits 2 chroma collector actions cut
+stderr 'give --user, --account or both'
+exits 2 chroma collector actions cut --user u-81 --account carol@example.com
+stderr 'pass --yes'
+exits 0 chroma collector actions cut --user u-81 --account carol@example.com --yes
+stdout '^Cut the sessions of user u-81 and account carol@example\.com: the app ends every one started before now \(Act9Pq4ZrCd4\)\.$'
+
+# The never-block list: addresses and ranges Collector refuses to block.
+fake-collector never_block.list.ok never_block.create.ok never_block.create.invalid never_block.delete.ok
+exits 0 chroma collector never-block list
+stdout '^ID            CIDR            LABEL   ADDED$'
+stdout '^Nbk7Kq2XpAb2  203\.0\.113\.0/24  Office  5m ago$'
+exits 0 chroma collector never-block add 203.0.113.0/24 --label Office
+stdout '^203\.0\.113\.0/24 \(Office\) is never blocked now \(Nbk7Kq2XpAb2\)\.$'
+stderr '^Blocks already standing in it stay; see them with: chroma collector actions list --active$'
+exits 1 chroma collector never-block add nope
+stderr 'Some values aren''t valid'
+exits 0 chroma collector never-block remove Nbk7Kq2XpAb2
+stdout '^Removed Nbk7Kq2XpAb2 from the never-block list\.$'
+fake-collector never_block.list.forbidden
+exits 1 chroma collector never-block list
+stderr 'ask an owner or admin of acme'
+
+# A request the app refused for a block says so.
+fake-collector logs.list.blocked
+exits 0 chroma collector logs --type request
+stdout ' POST /users/log-in 403 blocked 0ms 203\.0\.113\.9 req-0002$'

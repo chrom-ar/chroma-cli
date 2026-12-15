@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/actions/block",
+    "body": {
+      "ip": "203.0.113.9"
+    }
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "read_only",
+        "message": "This token is read-only."
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/actions/cut",
+    "body": {
+      "account": "carol@example.com",
+      "user": "u-81"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "account": "carol@example.com",
+      "active": false,
+      "created_at": "2026-11-13T12:00:00Z",
+      "detection_id": null,
+      "expires_at": null,
+      "id": "Act9Pq4ZrCd4",
+      "incident_id": null,
+      "ip": null,
+      "kind": "cut_sessions",
+      "picked_up_at": null,
+      "refused": 0,
+      "taken_by": {
+        "id": "UsrAda7Kq2Xp",
+        "last_name": "Lovelace",
+        "name": "Ada"
+      },
+      "undone_at": null,
+      "user": "u-81",
+      "webhook": {
+        "error": null,
+        "state": "none"
+      }
+    }
+  }
+}

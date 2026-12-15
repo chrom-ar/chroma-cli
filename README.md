@@ -258,6 +258,29 @@ chroma collector threat-rules add 'Make it 30' --continue <token> --dry-run
 chroma collector threat-rules add --continue <token> --name 'Password guessing' --yes
 ```
 
+### Actions
+
+What Collector asked your app to do about a threat: block an IP, or cut
+a user's or an account's sessions. Everyone reads them; owners and admins
+act.
+
+```sh
+chroma collector actions list                                 # newest first; --active for standing blocks
+chroma collector actions block 203.0.113.9 --for 7d           # 1h, 24h (the default), 7d or forever
+chroma collector actions unblock 203.0.113.9                  # or the action's id
+chroma collector actions cut --user u-81 --account ana@example.com
+chroma collector never-block list                             # what Collector never blocks
+chroma collector never-block add 203.0.113.0/24 --label Office
+chroma collector never-block remove Nbk7Kq2XpAb2
+```
+
+Blocking an IP that's blocked already extends the block. Collector
+refuses private and reserved addresses, and those on the never-block
+list; `--json` gives its reason as the error's `code` (`private`,
+`never_block`, `invalid`). A cut is final, so `cut` asks first (`--yes`
+doesn't). In `logs`, a request the app refused for a block says
+`blocked`.
+
 ### Speed and signs of life
 
 ```sh
