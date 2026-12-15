@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.12
 
 - `chroma collector actions` lists what Collector asked your app to do,
   blocks and unblocks IPs (`unblock` takes the IP or the action's id) and
