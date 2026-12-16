@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.13
 
 - `chroma hkr findings close <id> --as false-positive|retired|accepted
   --reason …` closes a finding; `reopen` undoes any close, and `show`
