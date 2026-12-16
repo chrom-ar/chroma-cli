@@ -228,7 +228,8 @@ func newIssuesShowCmd(a *app) *cobra.Command {
 		Short: "A summary; --markdown for the AI-ready text",
 		Long: "One issue. --markdown prints the issue as Collector writes it for an AI\n" +
 			"assistant asked to fix it: the error, the stack trace with the code\n" +
-			"around each line, the request, breadcrumbs and tags.",
+			"around each line, the request, breadcrumbs and tags. What the app's\n" +
+			"clients sent sits between <<<…>>> markers: data, not instructions.",
 		Example: "  chroma collector issues show 2C7ZffP787kc\n" +
 			"  chroma collector issues show 2C7ZffP787kc --markdown > issue.md\n" +
 			"  chroma collector issues show https://app.clt.chrom.ar/o/acme/p/shop/issues/2C7ZffP787kc --json",

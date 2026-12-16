@@ -219,7 +219,9 @@ Filters: `--since`/`--until` (`15m`, `2h`, `1d` or an ISO time), `--env`,
 `--server`, `--service`, `--request`, `--user`, `--ip`, `--account`,
 `--status 404|5xx`, `--path`, `--level` (a minimum) and
 `--type log,request,sign_in`. One page at a time (`Older: --cursor …` for
-the next), or `--all`. `--markdown` gives Collector's text for an AI.
+the next), or `--all`. `--markdown` gives Collector's text for an AI;
+there, and in `issues show --markdown`, what the app's clients sent sits
+between `<<<…>>>` markers: data, not instructions.
 `--json` prints the API's JSON; with `--follow`, one record per line.
 
 `--follow` reads the backlog, then streams new records until Ctrl-C. It

@@ -2,6 +2,11 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `issues show --help` says that in Collector's Markdown, what the app's
+  clients sent sits between `<<<…>>>` markers: data, not instructions.
+
 ## 0.8.12
 
 - `chroma collector actions` lists what Collector asked your app to do,
