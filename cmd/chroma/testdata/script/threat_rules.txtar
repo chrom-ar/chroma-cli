@@ -5,9 +5,10 @@ env COLLECTOR_PROJECT=shop
 # Every rule, defaults first.
 fake-collector threat-rules.list.ok
 exits 0 chroma collector threat-rules list
-stdout '^REF                    STATUS  SEVERITY  DEFAULT  NAME$'
-stdout '^d-account-brute-force  on      high      yes      Brute force on one account$'
-stdout '^r-Rgx7Kq2XpAb2         on      high      no       Failed sign-ins on one account$'
+stdout '^REF +STATUS +SEVERITY +DEFAULT +NAME$'
+stdout '^d-account-brute-force +on +high +yes +Brute force on one account$'
+stdout '^d-mfa-removed +on +'
+stdout '^r-Rgx7Kq2XpAb2 +on +high +no +Failed sign-ins on one account$'
 exits 0 chroma collector threat-rules list --json
 stdout '"fn": "count_distinct"'
 

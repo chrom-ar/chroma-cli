@@ -200,6 +200,8 @@ func TestRecordLines(t *testing.T) {
 		[]byte(`{"kind":"sign_in","id":"3","at":"2026-11-13T00:00:01Z","outcome":"failure","account":"\u001b]52;c;aGk=\u0007x\rhidden"}`),
 		[]byte(`{"kind":"log","id":"4","at":"2026-11-13T00:00:02Z","message":"` + strings.Repeat("x", 300) + `"}`),
 		[]byte(`{"kind":"request","id":"5","at":"2026-11-13T00:00:03Z","method":"GET"}`),
+		[]byte(`{"kind":"account_change","id":"6","at":"2026-11-13T00:00:04Z","action":"mfa_removed","outcome":"succeeded","account":"ana@example.com","actor":"admin@example.com","ip":"203.0.113.9","provider":"auth0"}`),
+		[]byte(`{"kind":"account_change","id":"7","at":"2026-11-13T00:00:05Z","action":"other","outcome":"failed","account":"ana@example.com","description":"` + strings.Repeat("y", 300) + `"}`),
 	})
 	var got []string
 	for _, r := range recs {
@@ -211,6 +213,8 @@ func TestRecordLines(t *testing.T) {
 		"2026-11-13 00:00:01.000 sign_in failure �]52;c;aGk=�x⏎hidden",
 		"00:00:02.000 " + strings.Repeat("x", 199) + "…",
 		"00:00:03.000 GET",
+		"00:00:04.000 account_change mfa_removed succeeded ana@example.com by admin@example.com 203.0.113.9",
+		"00:00:05.000 account_change other failed ana@example.com " + strings.Repeat("y", 199) + "…",
 	}
 	for i := range want {
 		if got[i] != want[i] {

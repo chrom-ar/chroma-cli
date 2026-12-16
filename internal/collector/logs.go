@@ -16,7 +16,7 @@ import (
 )
 
 // logFilters are the flags sent under the endpoint's own names.
-var logFilterNames = []string{"env", "server", "service", "request", "user", "ip", "account", "status", "path", "level", "type"}
+var logFilterNames = []string{"env", "server", "service", "request", "user", "ip", "account", "status", "path", "level", "type", "action", "provider"}
 
 type logsFlags struct {
 	l                listFlags
@@ -58,9 +58,10 @@ func newLogsCmd(a *app) *cobra.Command {
 	f := &logsFlags{filters: map[string]*string{}}
 	c := &cobra.Command{
 		Use:   "logs [words...]",
-		Short: "Log lines, requests and sign-ins, oldest at the top",
-		Long: "What a project's servers sent: log lines, requests and sign-ins, in one\n" +
-			"timeline, oldest at the top. Words search messages, paths and accounts.\n\n" +
+		Short: "Log lines, requests, sign-ins and account changes, oldest at the top",
+		Long: "What a project's servers sent: log lines, requests, sign-ins and account\n" +
+			"changes, in one timeline, oldest at the top. Words search messages,\n" +
+			"paths and accounts.\n\n" +
 			"One page at a time (Older: --cursor … for the next), or --all. --follow\n" +
 			"streams new records live until Ctrl-C; with --json, one record per line.",
 		Example: "  chroma collector logs --since 15m\n" +
@@ -134,17 +135,19 @@ func newLogsCmd(a *app) *cobra.Command {
 	}
 	fl := c.Flags()
 	help := map[string]string{
-		"env":     "only this environment",
-		"server":  "only this server",
-		"service": "only this OpenTelemetry service.name",
-		"request": "only this request (the id on its error)",
-		"user":    "only this user",
-		"ip":      "requests and sign-ins from this address, and their lines",
-		"account": "sign-ins of this account",
-		"status":  "requests with this status: 404, 5xx…",
-		"path":    "requests to this path",
-		"level":   "this level or worse: warning, error…",
-		"type":    "log, request, sign_in (comma separated)",
+		"env":      "only this environment",
+		"server":   "only this server",
+		"service":  "only this OpenTelemetry service.name",
+		"request":  "only this request (the id on its error)",
+		"user":     "only this user",
+		"ip":       "requests, sign-ins and account changes from this address, and their lines",
+		"account":  "sign-ins and account changes of this account",
+		"status":   "requests with this status: 404, 5xx…",
+		"path":     "requests to this path",
+		"level":    "this level or worse: warning, error…",
+		"type":     "log, request, sign_in, account_change (comma separated)",
+		"action":   "account changes of this kind: mfa_removed, admin_granted, password_reset_requested…",
+		"provider": "sign-ins and account changes from this identity provider: auth0, okta",
 	}
 	for _, name := range logFilterNames {
 		f.filters[name] = fl.String(name, "", help[name])
@@ -190,22 +193,25 @@ func emptyLogs(q api.Query) string {
 
 // record is one log record; only what a line shows is typed.
 type record struct {
-	Kind       string `json:"kind"`
-	ID         string `json:"id"`
-	At         string `json:"at"`
-	Server     string `json:"server"`
-	RequestID  string `json:"request_id"`
-	Level      string `json:"level"`
-	Message    string `json:"message"`
-	Method     string `json:"method"`
-	Path       string `json:"path"`
-	Status     any    `json:"status"`
-	DurationMS any    `json:"duration_ms"`
-	IP         string `json:"ip"`
-	Outcome    string `json:"outcome"`
-	Account    string `json:"account"`
-	SignIn     string `json:"sign_in_method"`
-	Blocked    bool   `json:"blocked"` // The app refused the request for a block.
+	Kind        string `json:"kind"`
+	ID          string `json:"id"`
+	At          string `json:"at"`
+	Server      string `json:"server"`
+	RequestID   string `json:"request_id"`
+	Level       string `json:"level"`
+	Message     string `json:"message"`
+	Method      string `json:"method"`
+	Path        string `json:"path"`
+	Status      any    `json:"status"`
+	DurationMS  any    `json:"duration_ms"`
+	IP          string `json:"ip"`
+	Outcome     string `json:"outcome"`
+	Account     string `json:"account"`
+	SignIn      string `json:"sign_in_method"`
+	Blocked     bool   `json:"blocked"` // The app refused the request for a block.
+	Action      string `json:"action"`
+	Actor       string `json:"actor"`
+	Description string `json:"description"`
 }
 
 func decodeRecords(raw []json.RawMessage) []record {
@@ -270,6 +276,12 @@ func (p *recordPrinter) line(r record) string {
 		parts = append(parts, r.Method, r.Path, num(r.Status), blocked, dur, r.IP, r.RequestID)
 	case "sign_in":
 		parts = append(parts, "sign_in", r.Outcome, r.Account, r.SignIn, r.IP)
+	case "account_change":
+		by := ""
+		if r.Actor != "" {
+			by = "by " + r.Actor
+		}
+		parts = append(parts, "account_change", r.Action, r.Outcome, r.Account, by, r.IP, render.Clip(r.Description, 200))
 	default:
 		parts = append(parts, r.Level, render.Clip(r.Message, 200), r.RequestID)
 	}

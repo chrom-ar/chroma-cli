@@ -226,6 +226,132 @@
           "text": null
         },
         {
+          "default": true,
+          "description": "Someone was given admin rights: check it was meant.",
+          "enabled": true,
+          "labels": {
+            "en": {
+              "description": "Someone was given admin rights: check it was meant.",
+              "name": "Admin rights granted"
+            },
+            "es": {
+              "description": "Someone was given admin rights: check it was meant.",
+              "name": "Admin rights granted"
+            }
+          },
+          "name": "Admin rights granted",
+          "paused": false,
+          "ref": "d-admin-granted",
+          "sentence": "Account changes where action is admin_granted and outcome is succeeded, per account.",
+          "severity": "medium",
+          "spec": {
+            "group_by": [
+              "account"
+            ],
+            "kind": "match",
+            "severity": "medium",
+            "source": "account_changes",
+            "version": 1,
+            "where": [
+              {
+                "field": "action",
+                "op": "eq",
+                "value": "admin_granted"
+              },
+              {
+                "field": "outcome",
+                "op": "eq",
+                "value": "succeeded"
+              }
+            ]
+          },
+          "text": null
+        },
+        {
+          "default": true,
+          "description": "An account lost a second factor: after a takeover, attackers often remove it.",
+          "enabled": true,
+          "labels": {
+            "en": {
+              "description": "An account lost a second factor: after a takeover, attackers often remove it.",
+              "name": "Two-step verification removed"
+            },
+            "es": {
+              "description": "An account lost a second factor: after a takeover, attackers often remove it.",
+              "name": "Two-step verification removed"
+            }
+          },
+          "name": "Two-step verification removed",
+          "paused": false,
+          "ref": "d-mfa-removed",
+          "sentence": "Account changes where action is mfa_removed and outcome is succeeded, per account.",
+          "severity": "low",
+          "spec": {
+            "group_by": [
+              "account"
+            ],
+            "kind": "match",
+            "severity": "low",
+            "source": "account_changes",
+            "version": 1,
+            "where": [
+              {
+                "field": "action",
+                "op": "eq",
+                "value": "mfa_removed"
+              },
+              {
+                "field": "outcome",
+                "op": "eq",
+                "value": "succeeded"
+              }
+            ]
+          },
+          "text": null
+        },
+        {
+          "default": true,
+          "description": "Several password resets asked for one account within an hour.",
+          "enabled": true,
+          "labels": {
+            "en": {
+              "description": "Several password resets asked for one account within an hour.",
+              "name": "Many password resets for one account"
+            },
+            "es": {
+              "description": "Several password resets asked for one account within an hour.",
+              "name": "Many password resets for one account"
+            }
+          },
+          "name": "Many password resets for one account",
+          "paused": false,
+          "ref": "d-password-reset-burst",
+          "sentence": "Account changes where action is password_reset_requested, counted per account over 1 hour: a detection at 3 or more.",
+          "severity": "low",
+          "spec": {
+            "group_by": [
+              "account"
+            ],
+            "kind": "threshold",
+            "measure": {
+              "fn": "count"
+            },
+            "severity": "low",
+            "source": "account_changes",
+            "threshold": 3,
+            "version": 1,
+            "where": [
+              {
+                "field": "action",
+                "op": "eq",
+                "value": "password_reset_requested"
+              }
+            ],
+            "window": 3600
+          },
+          "text": null
+        },
+        {
           "default": false,
           "description": "Someone may be guessing an account's password.",
           "enabled": true,
