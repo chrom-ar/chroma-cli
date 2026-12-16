@@ -7,8 +7,10 @@
     "status": 403,
     "body": {
       "error": {
+        "area": "alerts",
         "code": "forbidden",
-        "message": "Your role here doesn't allow it."
+        "message": "Your role here doesn't allow it.",
+        "right": "read"
       }
     }
   }

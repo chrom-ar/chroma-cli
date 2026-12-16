@@ -32,4 +32,4 @@ fake-hkr code.forbidden
 env HKR_TOKEN=hkrp_test_token_member
 exits 1 chroma hkr repos list
 stderr '^error: Your role here doesn''t allow it\.$'
-stderr '^ask an admin of acme$'
+stderr '^ask an admin of acme for the right to read code$'

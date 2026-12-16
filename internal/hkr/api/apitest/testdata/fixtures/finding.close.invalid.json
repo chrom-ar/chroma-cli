@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/findings/FndHigh7Kq2X/close",
+    "body": {
+      "kind": "fixed",
+      "reason": ""
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "kind": [
+            "must be one of: accepted, false_positive, retired"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    }
+  }
+}

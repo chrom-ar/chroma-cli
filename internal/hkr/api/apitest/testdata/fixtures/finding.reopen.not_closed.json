@@ -7,8 +7,8 @@
     "status": 409,
     "body": {
       "error": {
-        "code": "not_accepted",
-        "message": "This finding isn't accepted."
+        "code": "not_closed",
+        "message": "Only a finding someone closed can be reopened."
       }
     }
   }

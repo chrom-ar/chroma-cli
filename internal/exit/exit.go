@@ -32,6 +32,7 @@ type Err struct {
 	URL    string              // A page the server named (where to accept terms); JSON only.
 	Fixes  []Fix               // Every way to get past it, printed after the hint.
 	Agent  bool                // The token was made for an agent; JSON only.
+	Extra  map[string]string   // More the server said, under its own names; JSON only.
 	Err    error
 }
 
@@ -96,14 +97,19 @@ func Report(w io.Writer, asJSON bool, err error, usageHelp string) {
 		fields map[string][]string
 		fixes  []Fix
 		agent  bool
+		extra  map[string]string
 	)
 	hint, page := "", ""
 	if errors.As(err, &e) {
-		fields, hint, page, fixes, agent = e.Fields, e.Hint, e.URL, e.Fixes, e.Agent
+		fields, hint, page, fixes, agent, extra = e.Fields, e.Hint, e.URL, e.Fixes, e.Agent, e.Extra
 	}
 	msg := render.Safe(err.Error())
 	if asJSON {
-		out := map[string]any{"code": kind, "message": msg}
+		out := map[string]any{}
+		for k, v := range extra {
+			out[k] = render.Safe(v)
+		}
+		out["code"], out["message"] = kind, msg
 		if len(fields) > 0 {
 			out["fields"] = fields
 		}

@@ -48,6 +48,7 @@ type Finding struct {
 	FirstSeenScan         *ScanRef  `json:"first_seen_scan"`
 	LastSeenScan          *ScanRef  `json:"last_seen_scan"`
 	Accepted              *Accepted `json:"accepted"`
+	Closed                *Closed   `json:"closed"`
 
 	PoE                   *int     `json:"poe"`         // The agent's proof-of-exploitation level, 0 to 4.
 	ProofBasis            string   `json:"proof_basis"` // executed_live, executed_lab, static_unexecuted.
@@ -75,6 +76,15 @@ type ScanRef struct {
 
 // Accepted is who accepted a finding's risk, when and why.
 type Accepted struct {
+	Reason string `json:"reason"`
+	At     string `json:"at"`
+	By     *User  `json:"by"`
+}
+
+// Closed is who closed a finding, how (accepted, false_positive,
+// retired), when and why.
+type Closed struct {
+	Kind   string `json:"kind"`
 	Reason string `json:"reason"`
 	At     string `json:"at"`
 	By     *User  `json:"by"`

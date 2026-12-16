@@ -26,6 +26,8 @@ type Error struct {
 	Message    string              // For people, shown as given.
 	Fields     map[string][]string // Per-field messages on 422.
 	URL        string              // Where the person acts, when HKr says (terms_not_accepted).
+	Area       string              // On forbidden: the part of HKr the role lacks a right in (scans).
+	Right      string              // On forbidden: the right it lacks there (read, change).
 	RetryAfter time.Duration       // From Retry-After, when given.
 }
 

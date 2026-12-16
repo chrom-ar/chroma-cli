@@ -4,6 +4,14 @@ What changed in each release of `chroma`, for the people who use it.
 
 ## Unreleased
 
+- `chroma hkr findings close <id> --as false-positive|retired|accepted
+  --reason …` closes a finding; `reopen` undoes any close, and `show`
+  says how it was closed, by whom and why. `findings list --state` takes
+  `false-positive`, `retired` and `closed` (all three).
+- When HKr refuses for a role, the hint names the missing right ("ask an
+  admin of acme for the right to change scans"), and `--json` gives HKr's
+  `area` and `right`.
+
 - `issues show --help` says that in Collector's Markdown, what the app's
   clients sent sits between `<<<…>>>` markers: data, not instructions.
 

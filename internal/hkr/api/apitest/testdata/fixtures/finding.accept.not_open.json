@@ -11,7 +11,7 @@
     "body": {
       "error": {
         "code": "not_open",
-        "message": "Only an open finding can be accepted."
+        "message": "Only an open finding can be closed."
       }
     }
   }

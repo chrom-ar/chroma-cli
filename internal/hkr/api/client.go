@@ -335,13 +335,15 @@ func (c *Client) parseError(resp *reply, data []byte) *Error {
 		Message string              `json:"message"`
 		Fields  map[string][]string `json:"fields"`
 		URL     string              `json:"url"`
+		Area    string              `json:"area"`
+		Right   string              `json:"right"`
 	}
 	var rfc string
 	switch {
 	case json.Unmarshal(data, &env) != nil:
 		e.Code = ""
 	case json.Unmarshal(env.Error, &obj) == nil && obj.Message != "":
-		e.Code, e.Message, e.Fields, e.URL = obj.Code, obj.Message, obj.Fields, obj.URL
+		e.Code, e.Message, e.Fields, e.URL, e.Area, e.Right = obj.Code, obj.Message, obj.Fields, obj.URL, obj.Area, obj.Right
 		if e.Code == "" {
 			e.Code = "http_error"
 		}

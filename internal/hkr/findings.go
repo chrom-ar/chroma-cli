@@ -20,8 +20,8 @@ func newFindingsCmd(a *app) *cobra.Command {
 		newFindingsListCmd(a), newFindingsShowCmd(a), newFindingsEvidenceCmd(a),
 		newFindingsFixCmd(a), newFindingsFixesCmd(a),
 		newFindingChangeCmd(a, "mark-fixed", "Confirm HKr's suggestion that it's fixed", "is marked fixed"),
-		newFindingsAcceptCmd(a),
-		newFindingChangeCmd(a, "reopen", "Undo an acceptance: open it again", ""))
+		newFindingsCloseCmd(a), newFindingsAcceptCmd(a),
+		newFindingChangeCmd(a, "reopen", "Undo a close (accepted, false positive, retired): open it again", ""))
 }
 
 // severities, least severe first.
@@ -64,14 +64,15 @@ func newFindingsListCmd(a *app) *cobra.Command {
 		Short: "Findings across your domains, most severe first",
 		Long: "Findings across your domains, most severe first. --state open (the\n" +
 			"default) is suspected, confirmed, not fixed and partially fixed; fixed\n" +
-			"includes refuted. --severity high means high and critical; a list\n" +
-			"(high,low) means exactly those.",
+			"includes refuted; closed is accepted, false-positive and retired\n" +
+			"together. --severity high means high and critical; a list (high,low)\n" +
+			"means exactly those.",
 		Example: "  chroma hkr findings list\n" +
 			"  chroma hkr findings list --severity high --json\n" +
 			"  chroma hkr findings list --state accepted --domain Dm2Kq2XpAb2m",
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			if err := oneOf("--state", state, "open", "fixed", "accepted", "all"); err != nil {
+			if err := oneOf("--state", state, "open", "fixed", "accepted", "false-positive", "retired", "closed", "all"); err != nil {
 				return err
 			}
 			if err := oneOf("--source", source, "scan", "review"); err != nil {
@@ -85,14 +86,16 @@ func newFindingsListCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			q := api.Query{"state": state, "severity": sev, "domain": domain, "class": class, "source": source}
+			q := api.Query{"state": strings.ReplaceAll(state, "-", "_"), "severity": sev, "domain": domain, "class": class, "source": source}
 			if state == "open" {
 				delete(q, "state") // The default; leaving it out keeps the request what HKr expects.
 			}
 			empty := "No open findings."
 			switch state {
-			case "fixed", "accepted":
+			case "fixed", "accepted", "retired", "closed":
 				empty = "No " + state + " findings."
+			case "false-positive":
+				empty = "No findings closed as false positives."
 			case "all":
 				empty = "No findings."
 			}
@@ -100,7 +103,7 @@ func newFindingsListCmd(a *app) *cobra.Command {
 		},
 	}
 	f := c.Flags()
-	f.StringVar(&state, "state", "", "open (default), fixed, accepted or all")
+	f.StringVar(&state, "state", "", "open (default), fixed, accepted, false-positive, retired, closed or all")
 	f.StringVar(&severity, "severity", "", "a minimum (high), or a list (high,low)")
 	f.StringVar(&domain, "domain", "", "only this domain (its id)")
 	f.StringVar(&class, "class", "", "only this class: idor, sqli, xss-stored, …")
@@ -193,7 +196,13 @@ func (a *app) findingText(f *api.Finding) string {
 	}
 	line("Severity", sev)
 	status := f.Status
-	if f.Accepted != nil {
+	switch {
+	case f.Closed != nil:
+		status = strings.ReplaceAll(f.Closed.Kind, "_", " ") + ": " + f.Closed.Reason
+		if f.Closed.By != nil {
+			status += " (" + f.Closed.By.FullName() + ")"
+		}
+	case f.Accepted != nil:
 		status += ": " + f.Accepted.Reason
 		if f.Accepted.By != nil {
 			status += " (" + f.Accepted.By.FullName() + ")"
@@ -268,6 +277,53 @@ func (a *app) changed(f *api.Finding, raw []byte, done string) error {
 	}
 	a.out("%s %s.", render.Safe(cmpOr(f.Ref, f.ID)), done)
 	return nil
+}
+
+// closeAs is what --as takes, HKr's kind for it, and how chroma says it's done.
+var closeAs = map[string]struct{ kind, done string }{
+	"false-positive": {"false_positive", "is closed as a false positive"},
+	"retired":        {"retired", "is retired"},
+	"accepted":       {"accepted", "is accepted"},
+}
+
+func newFindingsCloseCmd(a *app) *cobra.Command {
+	var as, reason string
+	c := &cobra.Command{
+		Use:   "close <id|url> --as false-positive|retired|accepted --reason <why>",
+		Short: "Close it: a false positive, retired, or its risk accepted",
+		Long: "Close an open finding, saying why: false-positive (it was never real),\n" +
+			"retired (what it was about is gone) or accepted (the organization lives\n" +
+			"with the risk). It stops counting as open; the reason is kept with it,\n" +
+			"and chroma hkr findings reopen undoes it. A scan that finds a retired\n" +
+			"finding again reopens it.",
+		Example: "  chroma hkr findings close Fx7Kq2XpAb2m --as false-positive --reason 'The page escapes it'\n" +
+			"  chroma hkr findings close Fx7Kq2XpAb2m --as retired --reason 'The repository was deleted'",
+		Args: argsBetween(1, 1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if as == "" {
+				return usageError{errors.New("close needs --as: false-positive, retired or accepted")}
+			}
+			to, ok := closeAs[as]
+			if !ok {
+				return usageError{fmt.Errorf("unknown --as %q: use false-positive, retired or accepted", as)}
+			}
+			if strings.TrimSpace(reason) == "" {
+				return usageError{errors.New("close needs --reason: why it's closed")}
+			}
+			cl, org, id, err := a.finding(cmd, args[0])
+			if err != nil {
+				return err
+			}
+			f, raw, err := cl.ChangeFinding(cmd.Context(), org, id, "close", map[string]string{"kind": to.kind, "reason": reason})
+			if err != nil {
+				return err
+			}
+			return a.changed(f, raw, to.done)
+		},
+	}
+	c.Flags().StringVar(&as, "as", "", "false-positive, retired or accepted (required)")
+	c.Flags().StringVar(&reason, "reason", "", "why it's closed (required)")
+	return c
 }
 
 func newFindingsAcceptCmd(a *app) *cobra.Command {

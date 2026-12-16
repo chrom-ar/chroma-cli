@@ -158,10 +158,14 @@ func (a *app) hint(err error) string {
 	case errors.As(err, &apiErr) && apiErr.Code == "run_already_active" && a.domainArg != "":
 		return "see it: chroma hkr scans show " + a.domainArg
 	case errors.As(err, &apiErr) && apiErr.Code == "forbidden":
+		who := "ask an admin of the organization"
 		if a.org != "" {
-			return "ask an admin of " + a.org
+			who = "ask an admin of " + a.org
 		}
-		return "ask an admin of the organization"
+		if apiErr.Area != "" && apiErr.Right != "" {
+			who += " for the right to " + render.Safe(apiErr.Right) + " " + render.Safe(apiErr.Area)
+		}
+		return who
 	}
 	return ""
 }
@@ -184,6 +188,9 @@ func (a *app) toExit(err error) error {
 	)
 	if errors.As(err, &apiErr) {
 		e.Fields, e.URL = apiErr.Fields, apiErr.URL
+		if apiErr.Area != "" {
+			e.Extra = map[string]string{"area": apiErr.Area, "right": apiErr.Right}
+		}
 	}
 	switch {
 	case errors.As(err, &refused):

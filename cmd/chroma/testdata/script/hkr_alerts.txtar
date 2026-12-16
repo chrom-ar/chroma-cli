@@ -54,4 +54,7 @@ stdout '^Deleted alert AwhSoc7Kq2Xp\.$'
 fake-hkr alerts.forbidden
 exits 1 chroma hkr alerts list
 stderr '^error: Your role here doesn''t allow it\.$'
-stderr '^ask an admin of acme$'
+stderr '^ask an admin of acme for the right to read alerts$'
+exits 1 chroma hkr alerts list --json
+stderr '"area":"alerts"'
+stderr '"right":"read"'
