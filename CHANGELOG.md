@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.14
 
 - `chroma collector logs` shows account changes (MFA removed, admin
   granted, password reset…), and filters them with `--action` and
