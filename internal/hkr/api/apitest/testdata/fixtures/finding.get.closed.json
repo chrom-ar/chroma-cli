@@ -33,6 +33,7 @@
       "first_seen_at": "2026-11-18T12:00:00Z",
       "first_seen_scan": null,
       "fix_lives_in": null,
+      "fixed": null,
       "id": "FndHigh7Kq2X",
       "impact": "Names, addresses and order contents of every customer.",
       "last_seen_scan": null,

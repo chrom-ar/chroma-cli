@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/findings/FndHigh7Kq2X/mark-fixed",
+    "body": {
+      "evidence": "Commit 4fa1cd9 checks the order's owner; orders_controller_test covers it.",
+      "links": [
+        "ftp://example.com/c/acae726"
+      ]
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "links": [
+            "must be http(s) links"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    }
+  }
+}

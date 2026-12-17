@@ -17,6 +17,19 @@
       },
       "first_seen_at": "2026-11-18T12:00:00Z",
       "fix_lives_in": null,
+      "fixed": {
+        "at": "2026-11-18T12:00:00Z",
+        "basis": "suggestion",
+        "by": {
+          "id": "UsrAda7Kq2Xp",
+          "last_name": "Lovelace",
+          "name": "Ada"
+        },
+        "evidence": null,
+        "links": [],
+        "verification": null,
+        "verified_by_scan": null
+      },
       "id": "FndHigh7Kq2X",
       "ref": "F-01",
       "severity": "high",

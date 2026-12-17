@@ -8,7 +8,7 @@
     "body": {
       "error": {
         "code": "not_closed",
-        "message": "Only a finding someone closed can be reopened."
+        "message": "Only a finding someone closed, or marked fixed on evidence, can be reopened."
       }
     }
   }
