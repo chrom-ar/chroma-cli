@@ -1,7 +1,10 @@
 name: check
 
 on:
+  # Branches only: a release tag points at a commit master's run already
+  # checked, and release.yml runs make check on the tag itself.
   push:
+    branches: ["**"]
   pull_request:
 
 permissions:
