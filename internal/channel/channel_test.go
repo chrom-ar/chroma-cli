@@ -257,6 +257,29 @@ func TestJoinRefusedWithReasonOnly(t *testing.T) {
 	}
 }
 
+func TestJoinRefusedWithFields(t *testing.T) {
+	noLeaks(t)
+	srv := channeltest.New(t, channeltest.Options{Join: func(string, json.RawMessage) channeltest.Reply {
+		return channeltest.Reply{Status: "error", Response: map[string]any{"error": map[string]any{
+			"code": "invalid", "message": "Some filters aren't valid.",
+			"fields": map[string]any{"action": []string{"must be one of mfa_added"}},
+		}}}
+	}})
+	opts, _ := options(t, srv.URL)
+	conn, err := channel.Dial(t.Context(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	var je *channel.JoinError
+	if err := conn.Join(t.Context(), topic, nil); !errors.As(err, &je) {
+		t.Fatalf("Join error = %v, want a JoinError", err)
+	}
+	if got := je.Fields["action"]; len(got) != 1 || got[0] != "must be one of mfa_added" {
+		t.Errorf("Fields = %v", je.Fields)
+	}
+}
+
 func TestJoinTwiceFails(t *testing.T) {
 	noLeaks(t)
 	srv := channeltest.New(t, channeltest.Options{})

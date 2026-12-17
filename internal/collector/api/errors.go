@@ -25,6 +25,7 @@ type Error struct {
 	Code       string
 	Message    string              // For people, shown as given.
 	Fields     map[string][]string // Per-field messages on 422.
+	Accepted   map[string][]string // The values a field takes, when a 400 named them.
 	RetryAfter time.Duration       // From Retry-After, when given.
 }
 

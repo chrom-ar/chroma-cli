@@ -188,6 +188,42 @@ func TestFollowJoinRefused(t *testing.T) {
 	}
 }
 
+// A filter value Collector doesn't know is refused at the join, with
+// the same fields as the list's 400: they say what it accepts.
+func TestFollowJoinRefusedNamesTheField(t *testing.T) {
+	newSrv := func() *channeltest.Server {
+		return channeltest.New(t, channeltest.Options{
+			Token: followToken,
+			REST:  logsREST(),
+			Join: func(string, json.RawMessage) channeltest.Reply {
+				return channeltest.Reply{Status: "error", Response: map[string]any{"error": map[string]any{
+					"code":     "invalid",
+					"message":  "Some filters aren't valid.",
+					"fields":   map[string]any{"action": []string{"must be one of mfa_added, mfa_removed"}},
+					"accepted": map[string]any{"action": []string{"mfa_added", "mfa_removed"}},
+				}}}
+			},
+		})
+	}
+	r := startFollow(t, newSrv(), "--action", "mfa_remove")
+	if code := r.wait(t); code != exit.Usage {
+		t.Errorf("exit %d, want %d; stderr: %s", code, exit.Usage, r.stderr.String())
+	}
+	want := "error: Some filters aren't valid.\n  action: must be one of mfa_added, mfa_removed\n"
+	if got := r.stderr.String(); !strings.Contains(got, want) {
+		t.Errorf("stderr = %q, want it to hold %q", got, want)
+	}
+
+	r = startFollow(t, newSrv(), "--action", "mfa_remove", "--json")
+	if code := r.wait(t); code != exit.Usage {
+		t.Errorf("--json: exit %d, want %d", code, exit.Usage)
+	}
+	want = `"accepted":{"action":["mfa_added","mfa_removed"]}`
+	if got := r.stderr.String(); !strings.Contains(got, want) {
+		t.Errorf("--json stderr = %q, want it to hold %q", got, want)
+	}
+}
+
 func TestRecordLines(t *testing.T) {
 	a := newTestApp(Env{
 		Location: time.UTC,

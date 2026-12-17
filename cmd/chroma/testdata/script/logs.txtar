@@ -25,6 +25,21 @@ fake-collector logs.list.unavailable
 exits 1 chroma collector logs
 stderr '^error: Logs can''t be read right now'
 
+# Account changes, by what changed and where.
+fake-collector logs.list.account_change
+exits 0 chroma collector logs --type account_change --action mfa_removed --provider okta
+stdout '^12:00:00\.000 account_change mfa_removed succeeded ada@example\.com by admin@example\.com 198\.51\.100\.7$'
+
+# A filter value Collector doesn't know: exit 2, with what it accepts.
+fake-collector logs.list.invalid_action
+exits 2 chroma collector logs --action mfa_remove
+stderr '^error: Some filters aren''t valid\.$'
+stderr '^  action: must be one of mfa_added, mfa_removed, .*, other$'
+exits 2 chroma collector logs --action mfa_remove --json
+stderr '"code":"invalid"'
+stderr '"fields":\{"action":\["must be one of mfa_added'
+stderr '"accepted":\{"action":\["mfa_added","mfa_removed",'
+
 # Usage mistakes exit 2 before calling anything.
 exits 2 chroma collector logs --since 99999999999d
 stderr 'too long ago'

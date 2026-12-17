@@ -70,14 +70,17 @@ func (e *RefusedError) Error() string {
 func (e *RefusedError) Is(target error) bool { return target == ErrDropped }
 
 // JoinError is a refused join: {"status": "error", "response": {"error":
-// {"code", "message"}}}. Code is "" when the server gave only a reason.
-// Message is the server's text, untrusted: neutralize it before printing.
+// {"code", "message", "fields"}}}. Code is "" when the server gave only a
+// reason. Message and Fields are the server's text, untrusted: neutralize
+// them before printing.
 //
 // The codes forbidden, unauthorized and read_only match ErrRevoked;
 // unavailable matches ErrDropped.
 type JoinError struct {
-	Code    string
-	Message string
+	Code     string
+	Message  string
+	Fields   map[string][]string // Per-field messages, when the join's parameters were refused.
+	Accepted map[string][]string // The values those fields take, when the server named them.
 }
 
 func (e *JoinError) Error() string {
@@ -446,13 +449,15 @@ func (c *Conn) nextRef() string {
 func joinError(response json.RawMessage) error {
 	var r struct {
 		Error struct {
-			Code    string `json:"code"`
-			Message string `json:"message"`
+			Code     string              `json:"code"`
+			Message  string              `json:"message"`
+			Fields   map[string][]string `json:"fields"`
+			Accepted map[string][]string `json:"accepted"`
 		} `json:"error"`
 		Reason string `json:"reason"`
 	}
 	_ = json.Unmarshal(response, &r)
-	e := &JoinError{Code: r.Error.Code, Message: r.Error.Message}
+	e := &JoinError{Code: r.Error.Code, Message: r.Error.Message, Fields: r.Error.Fields, Accepted: r.Error.Accepted}
 	if e.Code == "" && e.Message == "" {
 		e.Message = r.Reason
 	}

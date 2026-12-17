@@ -28,12 +28,15 @@ type Err struct {
 	Code   int
 	Kind   string              // The JSON error code: "usage", "unauthorized", an API code...
 	Fields map[string][]string // Validation errors, by field.
-	Hint   string              // What to do next, printed after the error.
-	URL    string              // A page the server named (where to accept terms); JSON only.
-	Fixes  []Fix               // Every way to get past it, printed after the hint.
-	Agent  bool                // The token was made for an agent; JSON only.
-	Extra  map[string]string   // More the server said, under its own names; JSON only.
-	Err    error
+	// The values the server accepts, by field, when it named them; JSON
+	// only, since the field's message already lists them for people.
+	Accepted map[string][]string
+	Hint     string            // What to do next, printed after the error.
+	URL      string            // A page the server named (where to accept terms); JSON only.
+	Fixes    []Fix             // Every way to get past it, printed after the hint.
+	Agent    bool              // The token was made for an agent; JSON only.
+	Extra    map[string]string // More the server said, under its own names; JSON only.
+	Err      error
 }
 
 // Fix is one way past a failure. By says who can take it, so an agent
@@ -94,14 +97,15 @@ func Report(w io.Writer, asJSON bool, err error, usageHelp string) {
 	}
 	var e *Err
 	var (
-		fields map[string][]string
-		fixes  []Fix
-		agent  bool
-		extra  map[string]string
+		fields   map[string][]string
+		accepted map[string][]string
+		fixes    []Fix
+		agent    bool
+		extra    map[string]string
 	)
 	hint, page := "", ""
 	if errors.As(err, &e) {
-		fields, hint, page, fixes, agent, extra = e.Fields, e.Hint, e.URL, e.Fixes, e.Agent, e.Extra
+		fields, accepted, hint, page, fixes, agent, extra = e.Fields, e.Accepted, e.Hint, e.URL, e.Fixes, e.Agent, e.Extra
 	}
 	msg := render.Safe(err.Error())
 	if asJSON {
@@ -112,6 +116,9 @@ func Report(w io.Writer, asJSON bool, err error, usageHelp string) {
 		out["code"], out["message"] = kind, msg
 		if len(fields) > 0 {
 			out["fields"] = fields
+		}
+		if len(accepted) > 0 {
+			out["accepted"] = accepted
 		}
 		if page != "" {
 			out["url"] = render.Safe(page)

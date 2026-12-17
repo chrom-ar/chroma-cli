@@ -2,6 +2,17 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma collector logs` with an `--action` or `--provider` value
+  Collector doesn't know exits 2 and says which values it takes, with
+  `--follow` too; `--json` gives them as a list under `accepted`.
+- `chroma hkr findings mark-fixed <id> --evidence … [--link URL]…` marks
+  a finding fixed on your word, for what a scan can't observe; a later
+  scan retests it when it can. `show` says how a fixed finding was fixed
+  (HKr's suggestion, HKr's fix, evidence, verified by scan N), `list`
+  flags `fixed, unverified`, and `reopen` undoes a fix on evidence.
+
 ## 0.8.14
 
 - `chroma collector logs` shows account changes (MFA removed, admin

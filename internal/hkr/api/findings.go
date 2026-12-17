@@ -49,6 +49,7 @@ type Finding struct {
 	LastSeenScan          *ScanRef  `json:"last_seen_scan"`
 	Accepted              *Accepted `json:"accepted"`
 	Closed                *Closed   `json:"closed"`
+	Fixed                 *Fixed    `json:"fixed"` // How it came to be fixed; nil unless fixed, and for a refuted one.
 
 	PoE                   *int     `json:"poe"`         // The agent's proof-of-exploitation level, 0 to 4.
 	ProofBasis            string   `json:"proof_basis"` // executed_live, executed_lab, static_unexecuted.
@@ -88,6 +89,20 @@ type Closed struct {
 	Reason string `json:"reason"`
 	At     string `json:"at"`
 	By     *User  `json:"by"`
+}
+
+// Fixed is how a finding came to be fixed. Basis is suggestion (someone
+// confirmed HKr's suggestion), hkr_fix (HKr's fix merged; By is nil),
+// evidence (someone's word, which no scan has verified yet) or scan (a
+// later scan verified an evidence fix).
+type Fixed struct {
+	Basis          string   `json:"basis"`
+	Evidence       *string  `json:"evidence"`
+	Links          []string `json:"links"`
+	VerifiedByScan *int     `json:"verified_by_scan"`
+	Verification   *string  `json:"verification"`
+	At             string   `json:"at"`
+	By             *User    `json:"by"`
 }
 
 // Evidence is one evidence file of a finding, from one scan.

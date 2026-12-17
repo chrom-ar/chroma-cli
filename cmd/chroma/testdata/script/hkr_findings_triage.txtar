@@ -1,5 +1,5 @@
-# Settling findings: mark fixed (HKr suggested it), accept the risk,
-# reopen.
+# Settling findings: mark fixed (HKr suggested it, or on evidence),
+# accept the risk, reopen.
 env HKR_TOKEN=hkrp_test_token_laptop
 env HKR_ORG=acme
 fake-hkr finding.mark_fixed.ok finding.mark_fixed.no_suggestion
@@ -7,6 +7,27 @@ exits 0 chroma hkr findings mark-fixed FndHigh7Kq2X
 stdout '^F-01 is marked fixed\.$'
 exits 1 chroma hkr findings mark-fixed FndHigh7Kq2X
 stderr '^error: HKr hasn''t suggested that this finding is fixed\.$'
+
+# On evidence: what a scan can't see, closed on the word of who fixed it.
+fake-hkr finding.mark_fixed.on_evidence finding.mark_fixed.on_evidence_invalid
+exits 0 chroma hkr findings mark-fixed FndHigh7Kq2X --evidence 'Commit 4fa1cd9 checks the order''s owner; orders_controller_test covers it.' --link https://github.com/acme/web/commit/4fa1cd9
+stdout '^F-01 is marked fixed on your evidence; a later scan retests it when it can\.$'
+exits 1 chroma hkr findings mark-fixed FndHigh7Kq2X --evidence 'Commit 4fa1cd9 checks the order''s owner; orders_controller_test covers it.' --link ftp://example.com/c/acae726
+stderr '^error: Some values aren''t valid\.$'
+stderr '^  links: must be http\(s\) links$'
+exits 0 chroma hkr findings mark-fixed FndHigh7Kq2X --evidence 'Commit 4fa1cd9 checks the order''s owner; orders_controller_test covers it.' --link https://github.com/acme/web/commit/4fa1cd9 --json
+stdout '"basis": "evidence"'
+
+# Evidence that says nothing, or links without it, is asked for first.
+exits 2 chroma hkr findings mark-fixed FndHigh7Kq2X --evidence ' '
+stderr 'mark-fixed needs --evidence to say how it was fixed'
+exits 2 chroma hkr findings mark-fixed FndHigh7Kq2X --link https://example.com/c/1
+stderr '--link goes with --evidence'
+
+# Evidence wins over HKr's pending suggestion.
+fake-hkr finding.mark_fixed.on_evidence_over_suggestion
+exits 0 chroma hkr findings mark-fixed FndHigh7Kq2X --evidence 'Commit 4fa1cd9 checks the order''s owner; orders_controller_test covers it.' --link https://github.com/acme/web/commit/4fa1cd9
+stdout '^F-01 is marked fixed on your evidence'
 
 fake-hkr finding.accept.ok finding.accept.not_open
 exits 0 chroma hkr findings accept FndHigh7Kq2X --reason 'Only reachable from the office VPN; revisit in March.'
@@ -31,12 +52,15 @@ stderr 'unknown --as "fixed": use false-positive, retired or accepted'
 exits 2 chroma hkr findings close FndHigh7Kq2X --as retired
 stderr 'close needs --reason'
 
-# Reopen undoes any close.
+# Reopen undoes any close, and a fix on evidence.
 fake-hkr finding.reopen.ok finding.reopen.not_closed
 exits 0 chroma hkr findings reopen FndHigh7Kq2X
 stdout '^F-01 is open again \(confirmed\)\.$'
 exits 1 chroma hkr findings reopen FndHigh7Kq2X
-stderr '^error: Only a finding someone closed can be reopened\.$'
+stderr '^error: Only a finding someone closed, or marked fixed on evidence, can be reopened\.$'
+fake-hkr finding.reopen.fixed_on_evidence
+exits 0 chroma hkr findings reopen FndHigh7Kq2X
+stdout '^F-01 is open again \(confirmed\)\.$'
 
 # A read-only token can't change anything: exit 3.
 fake-hkr finding.accept.read_only me.ok

@@ -341,16 +341,17 @@ func (c *Client) parseError(resp *reply, data []byte) *Error {
 		Error json.RawMessage `json:"error"`
 	}
 	var obj struct {
-		Code    string              `json:"code"`
-		Message string              `json:"message"`
-		Fields  map[string][]string `json:"fields"`
+		Code     string              `json:"code"`
+		Message  string              `json:"message"`
+		Fields   map[string][]string `json:"fields"`
+		Accepted map[string][]string `json:"accepted"`
 	}
 	var rfc string
 	switch {
 	case json.Unmarshal(data, &env) != nil:
 		e.Code = ""
 	case json.Unmarshal(env.Error, &obj) == nil && obj.Message != "":
-		e.Code, e.Message, e.Fields = obj.Code, obj.Message, obj.Fields
+		e.Code, e.Message, e.Fields, e.Accepted = obj.Code, obj.Message, obj.Fields, obj.Accepted
 		if e.Code == "" {
 			e.Code = "http_error"
 		}
@@ -365,11 +366,12 @@ func (c *Client) parseError(resp *reply, data []byte) *Error {
 		}
 	}
 	e.Message = c.o.Token.Scrub(e.Message)
-	for k, msgs := range e.Fields {
-		for i, m := range msgs {
-			msgs[i] = c.o.Token.Scrub(m)
+	for _, byField := range []map[string][]string{e.Fields, e.Accepted} {
+		for _, msgs := range byField {
+			for i, m := range msgs {
+				msgs[i] = c.o.Token.Scrub(m)
+			}
 		}
-		e.Fields[k] = msgs
 	}
 	return e
 }

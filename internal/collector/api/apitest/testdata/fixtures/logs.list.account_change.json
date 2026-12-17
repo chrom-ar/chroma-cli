@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/projects/shop/logs",
+    "query": {
+      "action": "mfa_removed",
+      "provider": "okta",
+      "type": "account_change"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "account": "ada@example.com",
+          "action": "mfa_removed",
+          "actor": "admin@example.com",
+          "at": "2026-11-13T12:00:00Z",
+          "environment": "production",
+          "id": "rec-change-0001",
+          "ip": "198.51.100.7",
+          "kind": "account_change",
+          "outcome": "succeeded",
+          "provider": "okta",
+          "user_agent": "Mozilla/5.0"
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

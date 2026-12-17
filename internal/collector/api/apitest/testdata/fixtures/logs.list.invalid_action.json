@@ -1,0 +1,40 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/projects/shop/logs",
+    "query": {
+      "action": "mfa_remove"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": {
+        "accepted": {
+          "action": [
+            "mfa_added",
+            "mfa_removed",
+            "password_changed",
+            "password_reset_requested",
+            "email_changed",
+            "account_created",
+            "account_deleted",
+            "account_blocked",
+            "account_unblocked",
+            "admin_granted",
+            "admin_revoked",
+            "sessions_ended",
+            "other"
+          ]
+        },
+        "code": "invalid",
+        "fields": {
+          "action": [
+            "must be one of mfa_added, mfa_removed, password_changed, password_reset_requested, email_changed, account_created, account_deleted, account_blocked, account_unblocked, admin_granted, admin_revoked, sessions_ended, other"
+          ]
+        },
+        "message": "Some filters aren't valid."
+      }
+    }
+  }
+}

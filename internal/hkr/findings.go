@@ -19,9 +19,8 @@ func newFindingsCmd(a *app) *cobra.Command {
 			"  chroma hkr findings fix Fx7Kq2XpAb2m --wait",
 		newFindingsListCmd(a), newFindingsShowCmd(a), newFindingsEvidenceCmd(a),
 		newFindingsFixCmd(a), newFindingsFixesCmd(a),
-		newFindingChangeCmd(a, "mark-fixed", "Confirm HKr's suggestion that it's fixed", "is marked fixed"),
-		newFindingsCloseCmd(a), newFindingsAcceptCmd(a),
-		newFindingChangeCmd(a, "reopen", "Undo a close (accepted, false positive, retired): open it again", ""))
+		newFindingsMarkFixedCmd(a), newFindingsCloseCmd(a), newFindingsAcceptCmd(a),
+		newFindingChangeCmd(a, "reopen", "Undo a close (accepted, false positive, retired) or a fix on evidence: open it again", ""))
 }
 
 // severities, least severe first.
@@ -115,7 +114,11 @@ func newFindingsListCmd(a *app) *cobra.Command {
 func findingsTable(fs []api.Finding) string {
 	rows := make([][]string, 0, len(fs))
 	for _, f := range fs {
-		rows = append(rows, []string{f.ID, f.Severity, f.Status, evidenceState(f.VerificationState),
+		status := f.Status
+		if f.Fixed != nil && f.Fixed.Basis == "evidence" {
+			status = "fixed, unverified"
+		}
+		rows = append(rows, []string{f.ID, f.Severity, status, evidenceState(f.VerificationState),
 			render.Safe(f.Domain.RootDomain), render.Safe(render.Clip(f.Title, 80))})
 	}
 	return render.Table([]string{"ID", "SEVERITY", "STATUS", "EVIDENCE", "DOMAIN", "TITLE"}, rows)
@@ -208,7 +211,17 @@ func (a *app) findingText(f *api.Finding) string {
 			status += " (" + f.Accepted.By.FullName() + ")"
 		}
 	}
+	if f.Fixed != nil {
+		status = fixedText(f.Fixed)
+	}
 	line("Status", status)
+	if f.Fixed != nil {
+		label := "Links"
+		for _, link := range f.Fixed.Links {
+			fmt.Fprintf(&b, "%-10s%s\n", label, render.Safe(link))
+			label = ""
+		}
+	}
 	line("Evidence", a.evidenceText(f))
 	line("Proof", proofText(f))
 	line("Class", f.Class)
@@ -244,8 +257,93 @@ func (a *app) findingText(f *api.Finding) string {
 	return strings.TrimRight(b.String(), "\n")
 }
 
+// fixedText says how a finding came to be fixed: "fixed on evidence, not
+// verified by a scan yet (Ada Lovelace): Commit 4fa1cd9…".
+func fixedText(f *api.Fixed) string {
+	by := ""
+	if f.By != nil && f.By.FullName() != "" {
+		by = " (" + f.By.FullName() + ")"
+	}
+	switch f.Basis {
+	case "suggestion":
+		return "fixed: HKr's suggestion, confirmed" + by
+	case "hkr_fix":
+		return "fixed by HKr's fix"
+	case "evidence":
+		return "fixed on evidence, not verified by a scan yet" + by + ": " + deref(f.Evidence)
+	case "scan":
+		s := "fixed on evidence" + by + ", verified by a later scan"
+		if f.VerifiedByScan != nil {
+			s = fmt.Sprintf("fixed on evidence%s, verified by scan %d", by, *f.VerifiedByScan)
+		}
+		if v := deref(f.Verification); v != "" {
+			s += ": " + v
+		}
+		return s
+	}
+	return "fixed"
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
+}
+
+func newFindingsMarkFixedCmd(a *app) *cobra.Command {
+	var (
+		evidence string
+		links    []string
+	)
+	c := &cobra.Command{
+		Use:   "mark-fixed <id|url> [--evidence <how> [--link <url>]...]",
+		Short: "Mark it fixed: confirm HKr's suggestion, or on your evidence",
+		Long: "Without --evidence, confirm HKr's suggestion that a change fixed it.\n\n" +
+			"With --evidence, mark an open finding fixed on your word, for what a scan\n" +
+			"can't observe (a flaw behind a sign-in, a limit that answers the same\n" +
+			"either way). Say how it was fixed, and --link the commit or pull\n" +
+			"request. It shows as not verified until a later scan retests it;\n" +
+			"chroma hkr findings reopen undoes it.",
+		Example: "  chroma hkr findings mark-fixed Fx7Kq2XpAb2m\n" +
+			"  chroma hkr findings mark-fixed Fx7Kq2XpAb2m --evidence 'Orders now check their owner' --link https://github.com/acme/web/commit/4fa1cd9",
+		Args: argsBetween(1, 1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			onEvidence := cmd.Flags().Changed("evidence")
+			switch {
+			case onEvidence && strings.TrimSpace(evidence) == "":
+				return usageError{errors.New("mark-fixed needs --evidence to say how it was fixed")}
+			case !onEvidence && len(links) > 0:
+				return usageError{errors.New("--link goes with --evidence: say how it was fixed")}
+			}
+			cl, org, id, err := a.finding(cmd, args[0])
+			if err != nil {
+				return err
+			}
+			var body any
+			done := "is marked fixed"
+			if onEvidence {
+				b := map[string]any{"evidence": evidence}
+				if len(links) > 0 {
+					b["links"] = links
+				}
+				body = b
+				done = "is marked fixed on your evidence; a later scan retests it when it can"
+			}
+			f, raw, err := cl.ChangeFinding(cmd.Context(), org, id, "mark-fixed", body)
+			if err != nil {
+				return err
+			}
+			return a.changed(f, raw, done)
+		},
+	}
+	c.Flags().StringVar(&evidence, "evidence", "", "how it was fixed, for what a scan can't observe")
+	c.Flags().StringArrayVar(&links, "link", nil, "a commit, pull request or page that shows it (repeatable; with --evidence)")
+	return c
+}
+
 // newFindingChangeCmd is a change that takes nothing but the finding:
-// mark-fixed, reopen.
+// reopen.
 func newFindingChangeCmd(a *app, action, short, done string) *cobra.Command {
 	return &cobra.Command{
 		Use:     action + " <id|url>",

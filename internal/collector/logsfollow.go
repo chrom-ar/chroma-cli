@@ -99,8 +99,12 @@ func (a *app) followLogs(ctx context.Context, cl *api.Client, org, project strin
 		return authError{errors.New("collector closed the stream: the token was revoked or lost access")}
 	case errors.As(err, &je):
 		msg := render.Safe(cmpOr(je.Message, je.Code))
-		if je.Code == "not_found" {
+		switch je.Code {
+		case "not_found":
 			return logsError(&api.Error{Status: 404, Code: je.Code, Message: msg})
+		case "invalid":
+			// The filters' 400 from the list, refused at the join instead.
+			return &api.Error{Status: 400, Code: je.Code, Message: msg, Fields: je.Fields, Accepted: je.Accepted}
 		}
 		return usageError{errors.New(msg)}
 	}

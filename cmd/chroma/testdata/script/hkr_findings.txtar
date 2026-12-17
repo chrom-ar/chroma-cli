@@ -59,6 +59,21 @@ fake-hkr finding.get.closed
 exits 0 chroma hkr findings show FndHigh7Kq2X
 stdout '^Status    false positive: The page escapes it\. \(Ada Lovelace\)$'
 
+fake-hkr finding.get.fixed_on_evidence
+exits 0 chroma hkr findings show FndHigh7Kq2X
+stdout '^Status    fixed on evidence, not verified by a scan yet \(Ada Lovelace\): Commit 4fa1cd9 checks the order''s owner; orders_controller_test covers it\.$'
+stdout '^Links     https://github\.com/acme/web/commit/4fa1cd9$'
+
+fake-hkr finding.get.fixed_by_scan
+exits 0 chroma hkr findings show FndHigh7Kq2X
+stdout '^Status    fixed on evidence \(Ada Lovelace\), verified by scan 1: A request for another customer''s order answers 404\.$'
+stdout '^Links     https://github\.com/acme/web/commit/4fa1cd9$'
+
+fake-hkr finding.get.fixed_by_hkr
+exits 0 chroma hkr findings show FndHigh7Kq2X
+stdout '^Status    fixed by HKr''s fix$'
+! stdout '^Links'
+
 fake-hkr finding.get.not_found
 exits 1 chroma hkr findings show Nope7Kq2XpAb
 stderr '^error: That doesn''t exist, or this token can''t see it\.$'

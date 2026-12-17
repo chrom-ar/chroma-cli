@@ -121,7 +121,7 @@ func (a *app) toExit(err error) error {
 		refused *core.Refused
 	)
 	if errors.As(err, &apiErr) {
-		e.Fields = apiErr.Fields
+		e.Fields, e.Accepted = apiErr.Fields, apiErr.Accepted
 	}
 	switch {
 	case errors.As(err, &refused):

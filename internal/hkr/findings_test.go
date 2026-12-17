@@ -67,3 +67,55 @@ func TestEvidenceTextUnknown(t *testing.T) {
 		t.Errorf("reason = %q", got)
 	}
 }
+
+// show says how a fixed finding came to be fixed, and that a fix on
+// someone's evidence isn't verified until a scan retests it.
+func TestFindingTextFixed(t *testing.T) {
+	a := newTestApp(Env{Location: time.UTC})
+	ada := &api.User{Name: "Ada", LastName: "Lovelace"}
+	for _, tt := range []struct {
+		name  string
+		fixed *api.Fixed
+		want  []string
+	}{
+		{"suggestion", &api.Fixed{Basis: "suggestion", By: ada},
+			[]string{"\nStatus    fixed: HKr's suggestion, confirmed (Ada Lovelace)\n"}},
+		{"hkr fix", &api.Fixed{Basis: "hkr_fix"},
+			[]string{"\nStatus    fixed by HKr's fix\n"}},
+		{"evidence", &api.Fixed{Basis: "evidence", Evidence: ptr("Commit 4fa1cd9 checks the owner."), By: ada,
+			Links: []string{"https://example.com/c/1", "https://example.com/c/2"}},
+			[]string{
+				"\nStatus    fixed on evidence, not verified by a scan yet (Ada Lovelace): Commit 4fa1cd9 checks the owner.\n",
+				"\nLinks     https://example.com/c/1\n          https://example.com/c/2\n",
+			}},
+		{"scan", &api.Fixed{Basis: "scan", Evidence: ptr("Commit 4fa1cd9."), By: ada, VerifiedByScan: ptr(12), Verification: ptr("Another customer's order now answers 404.")},
+			[]string{"\nStatus    fixed on evidence (Ada Lovelace), verified by scan 12: Another customer's order now answers 404.\n"}},
+		{"refuted", nil, []string{"\nStatus    fixed\n"}},
+		{"later basis", &api.Fixed{Basis: "something_new"}, []string{"\nStatus    fixed\n"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := a.findingText(&api.Finding{Ref: "F-1", Title: "x", Status: "fixed", Fixed: tt.fixed}) + "\n"
+			for _, want := range tt.want {
+				if !strings.Contains(got, want) {
+					t.Errorf("show lacks %q:\n%s", want, got)
+				}
+			}
+			if tt.name != "evidence" && strings.Contains(got, "Links") {
+				t.Errorf("Links with none:\n%s", got)
+			}
+		})
+	}
+}
+
+// The list flags a fix no scan has verified.
+func TestFindingsTableUnverifiedFix(t *testing.T) {
+	got := findingsTable([]api.Finding{
+		{ID: "FndHigh7Kq2X", Severity: "high", Status: "fixed", Fixed: &api.Fixed{Basis: "evidence"}, Title: "IDOR"},
+		{ID: "FndMid9Pq4Zr", Severity: "medium", Status: "fixed", Fixed: &api.Fixed{Basis: "scan"}, Title: "SQLi"},
+	})
+	for _, want := range []string{"high      fixed, unverified", "medium    fixed  "} {
+		if !strings.Contains(got, want) {
+			t.Errorf("table lacks %q:\n%s", want, got)
+		}
+	}
+}
