@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.15
 
 - `chroma collector logs` with an `--action` or `--provider` value
   Collector doesn't know exits 2 and says which values it takes, with
