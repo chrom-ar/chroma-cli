@@ -57,6 +57,11 @@
       },
       "series": [
         {
+          "date": "2026-12-18",
+          "open": 0,
+          "serious": 0
+        },
+        {
           "date": "2026-12-19",
           "open": 2,
           "serious": 1
