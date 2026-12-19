@@ -57,8 +57,8 @@ func oneOf(flag, v string, allowed ...string) error {
 
 func newFindingsListCmd(a *app) *cobra.Command {
 	var (
-		l                                                   listFlags
-		state, severity, domain, class, source, closedAfter string
+		l listFlags
+		f findingsFilter
 	)
 	c := &cobra.Command{
 		Use:   "list",
@@ -68,64 +68,112 @@ func newFindingsListCmd(a *app) *cobra.Command {
 			"includes refuted; closed is accepted, false-positive and retired\n" +
 			"together. --severity high means high and critical; a list (high,low)\n" +
 			"means exactly those. --closed-since lists what was fixed or closed on\n" +
-			"or after a UTC day, in every state unless --state narrows it.",
+			"or after a UTC day, in every state unless --state narrows it.\n" +
+			"--fixed-basis lists fixed findings by how they were fixed.",
 		Example: "  chroma hkr findings list\n" +
-			"  chroma hkr findings list --severity high --json\n" +
+			"  chroma hkr findings list --severity high --confirmed --json\n" +
 			"  chroma hkr findings list --state accepted --domain Dm2Kq2XpAb2m\n" +
-			"  chroma hkr findings list --closed-since 30d",
+			"  chroma hkr findings list --closed-since 30d\n" +
+			"  chroma hkr findings list --fixed-basis evidence",
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			if err := oneOf("--state", state, "open", "fixed", "accepted", "false-positive", "retired", "closed", "all"); err != nil {
-				return err
-			}
-			if err := oneOf("--source", source, "scan", "review"); err != nil {
-				return err
-			}
-			sev, err := severityQuery(severity)
+			q, empty, err := f.query(a.env.Now())
 			if err != nil {
 				return err
-			}
-			since := ""
-			if closedAfter != "" {
-				if since, err = closedSince(closedAfter, a.env.Now()); err != nil {
-					return err
-				}
-				if state, err = closedSinceState(state); err != nil {
-					return err
-				}
 			}
 			cl, org, err := a.inOrg(cmd.Context())
 			if err != nil {
 				return err
 			}
-			q := api.Query{"state": strings.ReplaceAll(state, "-", "_"), "severity": sev, "domain": domain, "class": class, "source": source, "closed_since": since}
-			if state == "open" {
-				delete(q, "state") // The default; leaving it out keeps the request what HKr expects.
-			}
-			empty := "No open findings."
-			switch state {
-			case "fixed", "accepted", "retired", "closed":
-				empty = "No " + state + " findings."
-			case "false-positive":
-				empty = "No findings closed as false positives."
-			case "all":
-				empty = "No findings."
-			}
-			if since != "" {
-				empty = "Nothing fixed or closed since " + since + "."
-			}
 			return printList(cmd.Context(), a, cl, &l, api.OrgPath(org)+"/findings", q, findingsTable, empty)
 		},
 	}
-	f := c.Flags()
-	f.StringVar(&state, "state", "", "open (default), fixed, accepted, false-positive, retired, closed or all")
-	f.StringVar(&severity, "severity", "", "a minimum (high), or a list (high,low)")
-	f.StringVar(&domain, "domain", "", "only this domain (its id)")
-	f.StringVar(&class, "class", "", "only this class: idor, sqli, xss-stored, …")
-	f.StringVar(&source, "source", "", "scan or review")
-	f.StringVar(&closedAfter, "closed-since", "", "fixed or closed on or after this UTC day: 2026-12-01, or days ago (30d)")
+	fl := c.Flags()
+	fl.StringVar(&f.state, "state", "", "open (default), fixed, accepted, false-positive, retired, closed or all")
+	fl.StringVar(&f.severity, "severity", "", "a minimum (high), or a list (high,low)")
+	fl.StringVar(&f.domain, "domain", "", "only this domain (its id)")
+	fl.StringVar(&f.class, "class", "", "only this class: idor, sqli, xss-stored, …")
+	fl.StringVar(&f.source, "source", "", "scan or review")
+	fl.BoolVar(&f.confirmed, "confirmed", false, "only proven findings, not suspected ones")
+	fl.StringVar(&f.closedSince, "closed-since", "", "fixed or closed on or after this UTC day: 2026-12-01, or days ago (30d)")
+	fl.StringVar(&f.fixedBasis, "fixed-basis", "", "fixed by: scan, evidence, hkr-fix, suggestion or not-reproduced")
 	l.add(c)
 	return c
+}
+
+// findingsFilter is what findings list narrows by, as its flags spell it.
+type findingsFilter struct {
+	state, severity, domain, class, source, closedSince, fixedBasis string
+	confirmed                                                       bool
+}
+
+// query is HKr's query for f, and what to say when nothing matches.
+func (f findingsFilter) query(now time.Time) (api.Query, string, error) {
+	state := f.state
+	if err := oneOf("--state", state, "open", "fixed", "accepted", "false-positive", "retired", "closed", "all"); err != nil {
+		return nil, "", err
+	}
+	if err := oneOf("--source", f.source, "scan", "review"); err != nil {
+		return nil, "", err
+	}
+	if err := oneOf("--fixed-basis", f.fixedBasis, "scan", "evidence", "hkr-fix", "suggestion", "not-reproduced"); err != nil {
+		return nil, "", err
+	}
+	sev, err := severityQuery(f.severity)
+	if err != nil {
+		return nil, "", err
+	}
+	if f.fixedBasis != "" {
+		switch state {
+		case "":
+			state = "fixed"
+		case "fixed", "all":
+		default:
+			return nil, "", usageError{errors.New("only fixed findings have a --fixed-basis: use --state fixed or all")}
+		}
+	}
+	since := ""
+	if f.closedSince != "" {
+		if since, err = closedSince(f.closedSince, now); err != nil {
+			return nil, "", err
+		}
+		if state, err = closedSinceState(state); err != nil {
+			return nil, "", err
+		}
+	}
+	confirmed := ""
+	if f.confirmed {
+		confirmed = "1"
+	}
+	q := api.Query{
+		"state": strings.ReplaceAll(state, "-", "_"), "severity": sev, "domain": f.domain, "class": f.class,
+		"source": f.source, "confirmed": confirmed, "closed_since": since,
+		"fixed_basis": strings.ReplaceAll(f.fixedBasis, "-", "_"),
+	}
+	if state == "open" {
+		delete(q, "state") // The default; leaving it out keeps the request what HKr expects.
+	}
+	return q, findingsEmpty(state, since, f.fixedBasis), nil
+}
+
+func findingsEmpty(state, since, basis string) string {
+	switch {
+	case basis != "" && since != "":
+		return "Nothing fixed with --fixed-basis " + basis + " since " + since + "."
+	case basis != "":
+		return "No findings fixed with --fixed-basis " + basis + "."
+	case since != "":
+		return "Nothing fixed or closed since " + since + "."
+	}
+	switch state {
+	case "fixed", "accepted", "retired", "closed":
+		return "No " + state + " findings."
+	case "false-positive":
+		return "No findings closed as false positives."
+	case "all":
+		return "No findings."
+	}
+	return "No open findings."
 }
 
 // closedSince reads --closed-since: a day (2026-12-01), or that many days

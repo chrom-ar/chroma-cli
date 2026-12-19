@@ -2,6 +2,17 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr overview [--period 7|30|90]` gives the numbers on the web
+  app's Overview page: confirmed and serious open findings, the one open
+  longest, what was closed and how, the median time to fix, scans,
+  spend, and the domains most at risk, each with the command that lists
+  it. `--json` adds the daily series.
+- `chroma hkr findings list --confirmed` leaves out suspected findings,
+  and `--fixed-basis scan|evidence|hkr-fix|suggestion|not-reproduced`
+  lists fixed findings by how they were fixed.
+
 ## 0.8.16
 
 - `chroma collector sources list|create|rotate|delete` connects Auth0 and

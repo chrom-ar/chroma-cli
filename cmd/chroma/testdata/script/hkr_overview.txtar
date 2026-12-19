@@ -1,0 +1,32 @@
+# chroma hkr overview: the numbers on the web app's Overview page, each
+# with the command that lists what it counts.
+env HKR_TOKEN=hkrp_test_token_laptop
+env HKR_ORG=acme
+fake-hkr overview.get.ok
+exits 0 chroma hkr overview --period 7d
+stdout '^Last 7 days, since 2026-11-18 \(UTC\):$'
+stdout '^Confirmed open +2 +chroma hkr findings list --confirmed$'
+stdout '^Serious open +1, from 0 at the start +chroma hkr findings list --severity high$'
+stdout '^Longest open +0 days: Orders of other customers readable by id \(shop\.example\.com\) +chroma hkr findings show FndHigh7Kq2X$'
+stdout '^Closed +0 +chroma hkr findings list --closed-since 2026-11-18$'
+stdout '^Spend +\$0\.00$'
+stdout '^DomShop7Kq2X +shop\.example\.com +0 +1 +0 +1 +0 +2$'
+! stderr .
+
+exits 0 chroma hkr overview --period 7 --json
+stdout '"serious_open": 1'
+stdout '"spend_usd": "0.00"'
+
+# A role that can't read billing gets no spend_usd: no line, and --json
+# stays HKr's. Without --period HKr picks 30 days.
+fake-hkr overview.get.no_billing
+exits 0 chroma hkr overview
+stdout '^Confirmed open +2 '
+! stdout Spend
+exits 0 chroma hkr overview --json
+stdout '"confirmed_open": 2'
+! stdout spend_usd
+
+exits 2 chroma hkr overview --period 14
+stderr 'period must be 7, 30 or 90 \(days\), not "14"'
+exits 2 chroma hkr overview now

@@ -456,9 +456,11 @@ findings take the network like any domain.
 ### Findings
 
 ```sh
+chroma hkr overview --period 7d                   # open, closed and time to fix, as on the web app
 chroma hkr findings list                          # open ones, most severe first
 chroma hkr findings list --severity high --domain shop.example.com
 chroma hkr findings list --closed-since 30d          # fixed or closed in the last 30 days
+chroma hkr findings list --confirmed --fixed-basis evidence
 chroma hkr findings show Fx7Kq2XpAb2m             # or paste the finding's URL
 chroma hkr findings show Fx7Kq2XpAb2m --markdown  # HKr's finding.md, for an AI
 chroma hkr findings evidence Fx7Kq2XpAb2m         # list the files

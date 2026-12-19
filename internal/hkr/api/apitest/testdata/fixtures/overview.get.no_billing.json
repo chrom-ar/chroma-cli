@@ -1,0 +1,67 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/overview"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "closed": {
+        "accepted": 0,
+        "false_positive": 0,
+        "fixed": {
+          "evidence": 0,
+          "hkr_fix": 0,
+          "not_reproduced": 0,
+          "scan": 0,
+          "suggestion": 0
+        },
+        "retired": 0
+      },
+      "confirmed_open": 2,
+      "has_domains": true,
+      "longest_open": {
+        "days": 0,
+        "domain": {
+          "id": "DomShop7Kq2X",
+          "root_domain": "shop.example.com"
+        },
+        "id": "FndHigh7Kq2X",
+        "title": "Orders of other customers readable by id"
+      },
+      "median_fix_seconds": null,
+      "period": 30,
+      "risk": [
+        {
+          "counts": {
+            "critical": 0,
+            "high": 1,
+            "informational": 0,
+            "low": 1,
+            "medium": 0
+          },
+          "domain": {
+            "id": "DomShop7Kq2X",
+            "root_domain": "shop.example.com"
+          },
+          "total": 2
+        }
+      ],
+      "risk_domains": 1,
+      "scans": {
+        "failed": 0,
+        "total": 0
+      },
+      "series": [
+        {
+          "date": "2026-12-19",
+          "open": 2,
+          "serious": 1
+        }
+      ],
+      "serious_open": 1,
+      "serious_open_at_start": 0,
+      "since": "2026-11-18T12:00:00Z"
+    }
+  }
+}

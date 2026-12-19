@@ -1,6 +1,8 @@
 package hkr
 
 import (
+	"errors"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -148,5 +150,63 @@ func TestClosedSinceState(t *testing.T) {
 	}
 	if _, err := closedSinceState("open"); err == nil {
 		t.Error("open was taken")
+	}
+}
+
+// --confirmed and --fixed-basis are HKr's confirmed=1 and fixed_basis. A
+// basis means fixed findings unless --state says all, and it narrows
+// --closed-since's every state the same way.
+func TestFindingsQuery(t *testing.T) {
+	now := time.Date(2026, 12, 19, 15, 0, 0, 0, time.UTC)
+	for _, tt := range []struct {
+		name  string
+		f     findingsFilter
+		want  api.Query
+		empty string
+	}{
+		{"default", findingsFilter{}, api.Query{}, "No open findings."},
+		{"confirmed", findingsFilter{confirmed: true}, api.Query{"confirmed": "1"}, "No open findings."},
+		{"basis", findingsFilter{fixedBasis: "hkr-fix"}, api.Query{"state": "fixed", "fixed_basis": "hkr_fix"},
+			"No findings fixed with --fixed-basis hkr-fix."},
+		{"basis in all", findingsFilter{state: "all", fixedBasis: "not-reproduced"}, api.Query{"state": "all", "fixed_basis": "not_reproduced"},
+			"No findings fixed with --fixed-basis not-reproduced."},
+		{"basis since", findingsFilter{fixedBasis: "scan", closedSince: "7d"}, api.Query{"state": "fixed", "fixed_basis": "scan", "closed_since": "2026-12-12"},
+			"Nothing fixed with --fixed-basis scan since 2026-12-12."},
+		{"since", findingsFilter{closedSince: "2026-12-01"}, api.Query{"state": "all", "closed_since": "2026-12-01"},
+			"Nothing fixed or closed since 2026-12-01."},
+		{"state", findingsFilter{state: "false-positive", severity: "high"}, api.Query{"state": "false_positive", "severity": "high,critical"},
+			"No findings closed as false positives."},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			q, empty, err := tt.f.query(now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for k, v := range q {
+				if v == "" {
+					delete(q, k)
+				}
+			}
+			if !maps.Equal(q, tt.want) || empty != tt.empty {
+				t.Errorf("query = %v, %q; want %v, %q", q, empty, tt.want, tt.empty)
+			}
+		})
+	}
+}
+
+// Only fixed findings have a basis, and HKr's spelling (hkr_fix) is not
+// the flag's, as with --state false-positive.
+func TestFindingsQueryBasisRefused(t *testing.T) {
+	for _, f := range []findingsFilter{
+		{fixedBasis: "scan", state: "open"},
+		{fixedBasis: "scan", state: "accepted"},
+		{fixedBasis: "scan", state: "closed"},
+		{fixedBasis: "hkr_fix"},
+		{fixedBasis: "manual"},
+	} {
+		var u usageError
+		if _, _, err := f.query(time.Now()); !errors.As(err, &u) {
+			t.Errorf("%+v: err = %v, want a usage error", f, err)
+		}
 	}
 }

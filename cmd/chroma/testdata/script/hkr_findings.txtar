@@ -24,6 +24,12 @@ stdout '"next_cursor": null'
 exits 0 chroma hkr findings list --state closed
 stdout '^FndHigh7Kq2X +high +retired '
 
+# Only fixed findings have a basis: --fixed-basis lists fixed ones.
+exits 2 chroma hkr findings list --fixed-basis scan --state open
+stderr 'only fixed findings have a --fixed-basis: use --state fixed or all'
+exits 2 chroma hkr findings list --fixed-basis hkr_fix
+stderr 'unknown --fixed-basis "hkr_fix": use scan, evidence, hkr-fix, suggestion or not-reproduced'
+
 # What ended in a window: fixed or closed on or after a UTC day.
 fake-hkr findings.list.closed_since
 exits 0 chroma hkr findings list --state closed --closed-since 2026-01-01
