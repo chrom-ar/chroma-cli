@@ -1,0 +1,53 @@
+env COLLECTOR_TOKEN=cltp_test_token_laptop
+env COLLECTOR_ORG=acme
+env COLLECTOR_PROJECT=shop
+
+# Identity providers that post sign-ins to the project, and whether
+# anything has arrived.
+fake-collector sources.list.ok sources.create.ok sources.rotate.ok sources.delete.ok
+exits 0 chroma collector sources list
+stdout '^ID +NAME +PROVIDER +ENV +SECRET +STATUS +CREATED BY +CREATED$'
+stdout '^Src7Kq2XpAb2 +Okta +okta +production +clti_…test +waiting +Ada Lovelace +5m ago$'
+! stdout 'clti_test_source'
+exits 0 chroma collector sources list --json
+stdout '"provider": "okta"'
+
+# Create: what the provider needs on stdout, once; what it is on stderr.
+exits 0 chroma collector sources create Okta --provider okta --env production
+stdout '^URL            http://127\.0\.0\.1:\d+/api/sources/Src7Kq2XpAb2$'
+stdout '^Authorization  Bearer clti_test_source_okta$'
+stderr '^Okta source "Okta" \(Src7Kq2XpAb2\), for production\. Paste both into Okta''s event hook:$'
+stderr '^This is the only time the secret is shown\.$'
+exits 0 chroma collector sources create Okta --provider okta --env production --json
+stdout '"secret": "clti_test_source_okta"'
+stderr 'only time the secret is shown'
+
+# Rotate: the new header, once; the old secret keeps working for a day.
+exits 0 chroma collector sources rotate Src7Kq2XpAb2
+stdout '^Authorization  Bearer clti_test_source_rotated$'
+! stdout 'URL'
+stderr '^New secret for "Okta" \(Src7Kq2XpAb2\)\. Paste it into Okta''s event hook:$'
+stderr '^This is the only time it''s shown\. The previous secret works for 24 hours\.$'
+
+exits 0 chroma collector sources delete Src7Kq2XpAb2
+stdout '^Deleted\.$'
+
+# Usage mistakes are caught before calling Collector.
+exits 2 chroma collector sources create Okta --env production
+stderr 'create needs --provider: auth0 or okta'
+exits 2 chroma collector sources create Okta --provider okta
+stderr 'create needs --env: the environment its sign-ins belong to \(prod, staging…\)'
+exits 2 chroma collector sources create --provider okta --env production
+
+# Collector's refusals.
+fake-collector sources.create.invalid sources.rotate.not_found
+exits 1 chroma collector sources create Keycloak --provider keycloak --env production
+stderr '^  provider: is invalid$'
+exits 1 chroma collector sources rotate Nope7Kq2XpAb
+stderr '^error: That doesn''t exist'
+
+env COLLECTOR_TOKEN=cltp_test_token_bob
+fake-collector sources.list.forbidden
+exits 1 chroma collector sources list
+stderr '^ask an owner or admin of acme$'
+

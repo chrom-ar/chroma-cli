@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/sources",
+    "body": {
+      "environment": "production",
+      "name": "Keycloak",
+      "provider": "keycloak"
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "provider": [
+            "is invalid"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    }
+  }
+}

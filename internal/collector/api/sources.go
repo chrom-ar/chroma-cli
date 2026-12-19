@@ -1,0 +1,28 @@
+package api
+
+import "github.com/chrom-ar/chroma-cli/internal/secret"
+
+// Source is an identity provider (Auth0, Okta) that posts a project's
+// sign-ins and account changes to URL.
+type Source struct {
+	ID          string   `json:"id"`
+	Provider    string   `json:"provider"`
+	Name        string   `json:"name"`
+	Environment string   `json:"environment"`
+	Hint        string   `json:"hint"`
+	URL         string   `json:"url"`
+	LastEventAt *string  `json:"last_event_at"`
+	Refused     *Refusal `json:"refused"` // What was refused since the last event stored, or nil.
+	CreatedBy   *User    `json:"created_by"`
+	CreatedAt   string   `json:"created_at"`
+	// Only in the answers to create and rotate, once.
+	Secret secret.Token `json:"secret"`
+}
+
+// Refusal counts a source's refused events: unauthorized, invalid,
+// rejected, over_budget or over_ceiling.
+type Refusal struct {
+	Count  int    `json:"count"`
+	Reason string `json:"reason"`
+	At     string `json:"at"`
+}

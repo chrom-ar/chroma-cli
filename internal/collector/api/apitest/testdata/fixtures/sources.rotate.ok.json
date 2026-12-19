@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/sources/Src7Kq2XpAb2/rotate"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "created_at": "2026-11-13T12:00:00Z",
+      "created_by": {
+        "id": "UsrAda7Kq2Xp",
+        "last_name": "Lovelace",
+        "name": "Ada"
+      },
+      "environment": "production",
+      "hint": "next",
+      "id": "Src7Kq2XpAb2",
+      "last_event_at": null,
+      "name": "Okta",
+      "provider": "okta",
+      "refused": null,
+      "secret": "clti_test_source_rotated",
+      "url": "http://clt.test/api/sources/Src7Kq2XpAb2"
+    }
+  }
+}

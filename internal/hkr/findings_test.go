@@ -119,3 +119,34 @@ func TestFindingsTableUnverifiedFix(t *testing.T) {
 		}
 	}
 }
+
+// --closed-since takes a day, or days ago counted back from today in UTC.
+func TestClosedSince(t *testing.T) {
+	now := time.Date(2026, 12, 19, 1, 0, 0, 0, time.FixedZone("ART", -3*3600)) // Still the 18th in Buenos Aires.
+	for _, tt := range []struct{ in, want string }{
+		{"2026-12-01", "2026-12-01"},
+		{"7d", "2026-12-12"},
+		{"0d", "2026-12-19"},
+	} {
+		if got, err := closedSince(tt.in, now); err != nil || got != tt.want {
+			t.Errorf("closedSince(%q) = %q, %v; want %q", tt.in, got, err, tt.want)
+		}
+	}
+	for _, bad := range []string{"yesterday", "2026-13-40", "7", "-3d", "d", "2026-12-1"} {
+		if _, err := closedSince(bad, now); err == nil {
+			t.Errorf("closedSince(%q) took it", bad)
+		}
+	}
+}
+
+// Without --state, --closed-since asks for every state: open ones never match.
+func TestClosedSinceState(t *testing.T) {
+	for _, tt := range []struct{ in, want string }{{"", "all"}, {"fixed", "fixed"}, {"closed", "closed"}, {"all", "all"}} {
+		if got, err := closedSinceState(tt.in); err != nil || got != tt.want {
+			t.Errorf("closedSinceState(%q) = %q, %v; want %q", tt.in, got, err, tt.want)
+		}
+	}
+	if _, err := closedSinceState("open"); err == nil {
+		t.Error("open was taken")
+	}
+}

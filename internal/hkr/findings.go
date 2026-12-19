@@ -4,7 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/chrom-ar/chroma-cli/internal/hkr/api"
 	"github.com/chrom-ar/chroma-cli/internal/hkr/target"
@@ -55,8 +57,8 @@ func oneOf(flag, v string, allowed ...string) error {
 
 func newFindingsListCmd(a *app) *cobra.Command {
 	var (
-		l                                      listFlags
-		state, severity, domain, class, source string
+		l                                                   listFlags
+		state, severity, domain, class, source, closedAfter string
 	)
 	c := &cobra.Command{
 		Use:   "list",
@@ -65,10 +67,12 @@ func newFindingsListCmd(a *app) *cobra.Command {
 			"default) is suspected, confirmed, not fixed and partially fixed; fixed\n" +
 			"includes refuted; closed is accepted, false-positive and retired\n" +
 			"together. --severity high means high and critical; a list (high,low)\n" +
-			"means exactly those.",
+			"means exactly those. --closed-since lists what was fixed or closed on\n" +
+			"or after a UTC day, in every state unless --state narrows it.",
 		Example: "  chroma hkr findings list\n" +
 			"  chroma hkr findings list --severity high --json\n" +
-			"  chroma hkr findings list --state accepted --domain Dm2Kq2XpAb2m",
+			"  chroma hkr findings list --state accepted --domain Dm2Kq2XpAb2m\n" +
+			"  chroma hkr findings list --closed-since 30d",
 		Args: noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if err := oneOf("--state", state, "open", "fixed", "accepted", "false-positive", "retired", "closed", "all"); err != nil {
@@ -81,11 +85,20 @@ func newFindingsListCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			since := ""
+			if closedAfter != "" {
+				if since, err = closedSince(closedAfter, a.env.Now()); err != nil {
+					return err
+				}
+				if state, err = closedSinceState(state); err != nil {
+					return err
+				}
+			}
 			cl, org, err := a.inOrg(cmd.Context())
 			if err != nil {
 				return err
 			}
-			q := api.Query{"state": strings.ReplaceAll(state, "-", "_"), "severity": sev, "domain": domain, "class": class, "source": source}
+			q := api.Query{"state": strings.ReplaceAll(state, "-", "_"), "severity": sev, "domain": domain, "class": class, "source": source, "closed_since": since}
 			if state == "open" {
 				delete(q, "state") // The default; leaving it out keeps the request what HKr expects.
 			}
@@ -98,6 +111,9 @@ func newFindingsListCmd(a *app) *cobra.Command {
 			case "all":
 				empty = "No findings."
 			}
+			if since != "" {
+				empty = "Nothing fixed or closed since " + since + "."
+			}
 			return printList(cmd.Context(), a, cl, &l, api.OrgPath(org)+"/findings", q, findingsTable, empty)
 		},
 	}
@@ -107,8 +123,38 @@ func newFindingsListCmd(a *app) *cobra.Command {
 	f.StringVar(&domain, "domain", "", "only this domain (its id)")
 	f.StringVar(&class, "class", "", "only this class: idor, sqli, xss-stored, …")
 	f.StringVar(&source, "source", "", "scan or review")
+	f.StringVar(&closedAfter, "closed-since", "", "fixed or closed on or after this UTC day: 2026-12-01, or days ago (30d)")
 	l.add(c)
 	return c
+}
+
+// closedSince reads --closed-since: a day (2026-12-01), or that many days
+// before today (7d). HKr counts in UTC days, so today is UTC's.
+func closedSince(v string, now time.Time) (string, error) {
+	bad := usageError{fmt.Errorf("--closed-since must be a date (2026-12-01) or days ago (7d), not %q", v)}
+	if days, ok := strings.CutSuffix(v, "d"); ok {
+		n, err := strconv.Atoi(days)
+		if err != nil || n < 0 || n > 36500 || days != strconv.Itoa(n) {
+			return "", bad
+		}
+		return now.UTC().AddDate(0, 0, -n).Format(time.DateOnly), nil
+	}
+	if _, err := time.Parse(time.DateOnly, v); err != nil {
+		return "", bad
+	}
+	return v, nil
+}
+
+// closedSinceState is the state --closed-since lists: every one unless
+// --state says otherwise. Open findings never match it.
+func closedSinceState(state string) (string, error) {
+	switch state {
+	case "":
+		return "all", nil
+	case "open":
+		return "", usageError{errors.New("open findings never match --closed-since: use --state fixed, closed or all")}
+	}
+	return state, nil
 }
 
 func findingsTable(fs []api.Finding) string {

@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/findings",
+    "query": {
+      "closed_since": "yesterday",
+      "state": "fixed"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "message": "closed_since must be a date, as YYYY-MM-DD."
+      }
+    }
+  }
+}

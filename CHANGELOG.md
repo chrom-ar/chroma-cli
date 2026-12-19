@@ -2,6 +2,16 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma collector sources list|create|rotate|delete` connects Auth0 and
+  Okta to a project, so their sign-ins and account changes reach
+  Collector. `create` prints the URL and the `Authorization` header to
+  paste into the provider, once; `list` says whether events arrive.
+- `chroma hkr findings list --closed-since 2026-12-01` (or `30d`) lists
+  what was fixed or closed on or after that UTC day, in every state
+  unless `--state` narrows it.
+
 ## 0.8.15
 
 - `chroma collector logs` with an `--action` or `--provider` value

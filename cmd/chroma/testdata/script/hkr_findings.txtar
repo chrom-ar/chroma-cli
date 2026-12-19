@@ -24,6 +24,17 @@ stdout '"next_cursor": null'
 exits 0 chroma hkr findings list --state closed
 stdout '^FndHigh7Kq2X +high +retired '
 
+# What ended in a window: fixed or closed on or after a UTC day.
+fake-hkr findings.list.closed_since
+exits 0 chroma hkr findings list --state closed --closed-since 2026-01-01
+stdout '^FndHigh7Kq2X +high +'
+exits 2 chroma hkr findings list --closed-since yesterday
+stderr '--closed-since must be a date \(2026-12-01\) or days ago \(7d\)'
+exits 2 chroma hkr findings list --closed-since 2026-13-40
+stderr '--closed-since must be a date'
+exits 2 chroma hkr findings list --state open --closed-since 2026-01-01
+stderr 'open findings never match --closed-since: use --state fixed, closed or all'
+
 # Wrong values are usage mistakes, caught before asking HKr.
 exits 2 chroma hkr findings list --state shut
 stderr 'unknown --state "shut": use open, fixed, accepted, false-positive, retired, closed or all'

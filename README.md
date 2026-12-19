@@ -125,6 +125,10 @@ chroma collector upload-tokens revoke <id>
 chroma collector server-keys create "API servers"  # for sending logs; prints the secret once
 chroma collector server-keys list
 chroma collector server-keys revoke <id>
+chroma collector sources create Okta --provider okta --env prod  # Auth0/Okta sign-ins; prints the URL and secret once
+chroma collector sources list                      # waiting, receiving, or refusing and why
+chroma collector sources rotate <id>               # new secret once; the previous one works for a day
+chroma collector sources delete <id>
 
 chroma collector origins list                      # the project's allowed domains
 chroma collector origins allow shop.example.com    # a bare host means https://
@@ -454,6 +458,7 @@ findings take the network like any domain.
 ```sh
 chroma hkr findings list                          # open ones, most severe first
 chroma hkr findings list --severity high --domain shop.example.com
+chroma hkr findings list --closed-since 30d          # fixed or closed in the last 30 days
 chroma hkr findings show Fx7Kq2XpAb2m             # or paste the finding's URL
 chroma hkr findings show Fx7Kq2XpAb2m --markdown  # HKr's finding.md, for an AI
 chroma hkr findings evidence Fx7Kq2XpAb2m         # list the files
