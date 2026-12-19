@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.18
 
 - `chroma hkr findings list --state ruled-out` lists leads a scan refuted
   before they were confirmed. HKr no longer counts them as fixed, and
