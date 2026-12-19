@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.17
 
 - `chroma hkr overview [--period 7|30|90]` gives the numbers on the web
   app's Overview page: confirmed and serious open findings, the one open
