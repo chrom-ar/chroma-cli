@@ -98,6 +98,14 @@ stderr '^error: That doesn''t exist, or this token can''t see it\.$'
 exits 2 chroma hkr findings show not-an-id
 stderr 'isn''t a finding id or a finding URL'
 
+
+# Proven only, and fixed by how.
+fake-hkr findings.list.confirmed findings.list.fixed_basis
+exits 0 chroma hkr findings list --confirmed
+stdout '^FndHigh7Kq2X '
+stdout '^FndLow8Mn3Yq '
+exits 0 chroma hkr findings list --fixed-basis scan
+stdout '^FndHigh7Kq2X +high +'
 -- finding.md --
 # HKr finding F-01
 
