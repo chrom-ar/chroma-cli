@@ -65,11 +65,13 @@ func newFindingsListCmd(a *app) *cobra.Command {
 		Short: "Findings across your domains, most severe first",
 		Long: "Findings across your domains, most severe first. --state open (the\n" +
 			"default) is suspected, confirmed, not fixed and partially fixed; fixed\n" +
-			"includes refuted; closed is accepted, false-positive and retired\n" +
-			"together. --severity high means high and critical; a list (high,low)\n" +
-			"means exactly those. --closed-since lists what was fixed or closed on\n" +
-			"or after a UTC day, in every state unless --state narrows it.\n" +
-			"--fixed-basis lists fixed findings by how they were fixed.",
+			"includes confirmed findings a later scan refuted; ruled-out is leads a\n" +
+			"scan refuted before they were confirmed; closed is accepted,\n" +
+			"false-positive, retired and ruled-out together. --severity high means\n" +
+			"high and critical; a list (high,low) means exactly those.\n" +
+			"--closed-since lists what was fixed or closed on or after a UTC day,\n" +
+			"in every state unless --state narrows it. --fixed-basis lists fixed\n" +
+			"findings by how they were fixed.",
 		Example: "  chroma hkr findings list\n" +
 			"  chroma hkr findings list --severity high --confirmed --json\n" +
 			"  chroma hkr findings list --state accepted --domain Dm2Kq2XpAb2m\n" +
@@ -89,7 +91,7 @@ func newFindingsListCmd(a *app) *cobra.Command {
 		},
 	}
 	fl := c.Flags()
-	fl.StringVar(&f.state, "state", "", "open (default), fixed, accepted, false-positive, retired, closed or all")
+	fl.StringVar(&f.state, "state", "", "open (default), fixed, accepted, false-positive, retired, ruled-out, closed or all")
 	fl.StringVar(&f.severity, "severity", "", "a minimum (high), or a list (high,low)")
 	fl.StringVar(&f.domain, "domain", "", "only this domain (its id)")
 	fl.StringVar(&f.class, "class", "", "only this class: idor, sqli, xss-stored, …")
@@ -110,7 +112,7 @@ type findingsFilter struct {
 // query is HKr's query for f, and what to say when nothing matches.
 func (f findingsFilter) query(now time.Time) (api.Query, string, error) {
 	state := f.state
-	if err := oneOf("--state", state, "open", "fixed", "accepted", "false-positive", "retired", "closed", "all"); err != nil {
+	if err := oneOf("--state", state, "open", "fixed", "accepted", "false-positive", "retired", "ruled-out", "closed", "all"); err != nil {
 		return nil, "", err
 	}
 	if err := oneOf("--source", f.source, "scan", "review"); err != nil {
@@ -170,6 +172,8 @@ func findingsEmpty(state, since, basis string) string {
 		return "No " + state + " findings."
 	case "false-positive":
 		return "No findings closed as false positives."
+	case "ruled-out":
+		return "No findings ruled out."
 	case "all":
 		return "No findings."
 	}

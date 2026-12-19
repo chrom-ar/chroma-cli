@@ -174,6 +174,7 @@ func TestFindingsQuery(t *testing.T) {
 			"Nothing fixed with --fixed-basis scan since 2026-12-12."},
 		{"since", findingsFilter{closedSince: "2026-12-01"}, api.Query{"state": "all", "closed_since": "2026-12-01"},
 			"Nothing fixed or closed since 2026-12-01."},
+		{"ruled out", findingsFilter{state: "ruled-out"}, api.Query{"state": "ruled_out"}, "No findings ruled out."},
 		{"state", findingsFilter{state: "false-positive", severity: "high"}, api.Query{"state": "false_positive", "severity": "high,critical"},
 			"No findings closed as false positives."},
 	} {
@@ -201,6 +202,7 @@ func TestFindingsQueryBasisRefused(t *testing.T) {
 		{fixedBasis: "scan", state: "open"},
 		{fixedBasis: "scan", state: "accepted"},
 		{fixedBasis: "scan", state: "closed"},
+		{fixedBasis: "scan", state: "ruled-out"},
 		{fixedBasis: "hkr_fix"},
 		{fixedBasis: "manual"},
 	} {

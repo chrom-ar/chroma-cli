@@ -2,6 +2,12 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr findings list --state ruled-out` lists leads a scan refuted
+  before they were confirmed. HKr no longer counts them as fixed, and
+  `--state closed` now includes them.
+
 ## 0.8.17
 
 - `chroma hkr overview [--period 7|30|90]` gives the numbers on the web
