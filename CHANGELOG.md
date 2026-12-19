@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.16
 
 - `chroma collector sources list|create|rotate|delete` connects Auth0 and
   Okta to a project, so their sign-ins and account changes reach
