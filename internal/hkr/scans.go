@@ -420,6 +420,20 @@ func newScansSteerCmd(a *app) *cobra.Command {
 	}
 }
 
+// limitHint is the way past a time or spend limit a paused scan hit:
+// resuming would only pause it again, so a new scan with more of what
+// ran out.
+func limitHint(r scanRef, pausedReason string) string {
+	raise := "--max-spend <USD> or --max-duration <time>"
+	switch pausedReason {
+	case "spend_exceeded", "cost_exceeded":
+		raise = "--max-spend <USD>"
+	case "duration_exceeded":
+		raise = "--max-duration <time>"
+	}
+	return fmt.Sprintf("stop it: chroma hkr scans stop %s %d; then raise the limit: chroma hkr scans start %s %s", r.arg, r.number, r.arg, raise)
+}
+
 // newScanVerbCmd is wind-down, stop or resume: the scan and nothing else.
 // ask makes it confirm first, or need --yes.
 func newScanVerbCmd(a *app, verb, short string, ask bool, done string) *cobra.Command {
@@ -446,6 +460,16 @@ func newScanVerbCmd(a *app, verb, short string, ask bool, done string) *cobra.Co
 				}
 			}
 			_, raw, err := r.cl.ScanVerb(ctx, r.org, r.domain, r.number, verb, nil)
+			var apiErr *api.Error
+			if errors.As(err, &apiErr) && apiErr.Code == "limit_reached" {
+				// The refusal doesn't say which limit; the scan does. Without
+				// it, the hint names both.
+				reason := ""
+				if s, _, err := r.cl.Scan(ctx, r.org, r.domain, r.number); err == nil {
+					reason = s.PausedReason
+				}
+				return hinted{err, limitHint(r, reason)}
+			}
 			if err != nil {
 				return err
 			}

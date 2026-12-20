@@ -23,3 +23,17 @@ stdout '^Scan 1 of DomShop7Kq2X is stopping\.$'
 
 exits 0 chroma hkr scans resume DomShop7Kq2X 1 --yes
 stdout '^Scan 1 of DomShop7Kq2X is starting again\.$'
+
+# Paused at its limit, a scan would pause again at once: stop it and
+# start one with more of what ran out.
+fake-hkr scan.resume.limit_reached scan.get.spend_exceeded
+exits 1 chroma hkr scans resume DomShop7Kq2X 1 --yes
+stderr '^error: This scan used up its time or spend limit'
+stderr 'stop it: chroma hkr scans stop DomShop7Kq2X 1; then raise the limit: chroma hkr scans start DomShop7Kq2X --max-spend <USD>$'
+exits 1 chroma hkr scans resume DomShop7Kq2X 1 --yes --json
+stderr '"code":"limit_reached"'
+
+# When the scan doesn't say which limit, both.
+fake-hkr scan.resume.limit_reached scan.get.ok
+exits 1 chroma hkr scans resume DomShop7Kq2X 1 --yes
+stderr 'chroma hkr scans start DomShop7Kq2X --max-spend <USD> or --max-duration <time>$'

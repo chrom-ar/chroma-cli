@@ -2,6 +2,13 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr scans resume` on a scan paused at its time or spend limit
+  says HKr won't resume it, since it would pause again at once, and gives
+  the way past it: stop it, then `scans start` with a higher
+  `--max-spend` or `--max-duration`, whichever limit it hit.
+
 ## 0.8.18
 
 - `chroma hkr findings list --state ruled-out` lists leads a scan refuted

@@ -106,13 +106,26 @@ func termsNotAccepted(err error) bool {
 		errors.As(err, &lost) && lost.Code == code
 }
 
+// hinted is an error with the next step the command worked out itself,
+// from more than the error says.
+type hinted struct {
+	err  error
+	hint string
+}
+
+func (h hinted) Error() string { return h.err.Error() }
+func (h hinted) Unwrap() error { return h.err }
+
 // hint is what to do next, when there's something to say.
 func (a *app) hint(err error) string {
 	var (
 		ns     notSignedIn
 		apiErr *api.Error
+		h      hinted
 	)
 	switch {
+	case errors.As(err, &h):
+		return h.hint
 	case termsNotAccepted(err):
 		// From terms 2.0 the organization accepts, once, through an admin.
 		if a.org != "" {
