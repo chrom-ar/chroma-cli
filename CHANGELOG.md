@@ -2,6 +2,12 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr scans show` and `scans follow` say when a scan finished as
+  asked: its instruction asked for less than a full pass (one host, one
+  check, a light pass), and HKr ended it once that was done.
+
 ## 0.8.20
 
 - `chroma collector destinations list|create|update|rotate|test|turn-on|delete`

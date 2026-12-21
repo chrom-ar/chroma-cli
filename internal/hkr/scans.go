@@ -349,6 +349,8 @@ func completionText(code string) string {
 		return "wound down when the domain's testing window ended, report and findings kept"
 	case "evidence_found":
 		return "found what it was booked for"
+	case "as_instructed":
+		return "finished as asked: the instruction asked for less than a full pass"
 	}
 	return render.Safe(code)
 }
