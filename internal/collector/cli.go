@@ -85,7 +85,7 @@ func newRootCmd(a *app) *cobra.Command {
 	}
 	add("start", newUseCmd(a))
 	root.AddCommand(movedCmd("login"), movedCmd("logout"), movedCmd("whoami"))
-	add("setup", newProjectsCmd(a), newDSNCmd(a), newSecretsCmd(a, uploadTokens), newSecretsCmd(a, serverKeys), newSourcesCmd(a), newOriginsCmd(a), newNeverBlockCmd(a))
+	add("setup", newProjectsCmd(a), newDSNCmd(a), newSecretsCmd(a, uploadTokens), newSecretsCmd(a, serverKeys), newSourcesCmd(a), newDestinationsCmd(a), newOriginsCmd(a), newNeverBlockCmd(a))
 	add("work", newIssuesCmd(a), newLogsCmd(a), newThreatsCmd(a), newThreatRulesCmd(a), newActionsCmd(a))
 	add("ci", newUploadCmd(a), newTestCmd(a))
 	add("more", newOrgsCmd(a), newMembersCmd(a), newInvitationsCmd(a), newAuditCmd(a), newSpeedCmd(a), newSignalsCmd(a), newOpenCmd(a), newAPICmd(a), newGuideCmd(a))

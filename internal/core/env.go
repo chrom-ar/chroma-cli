@@ -40,6 +40,10 @@ type Env struct {
 	// Sleep waits between retries and polls; tests make it instant.
 	Sleep func(context.Context, time.Duration) error
 
+	// ReadHidden reads a line typed at the terminal without echoing it,
+	// for credentials; nil where there's no terminal to read from.
+	ReadHidden func() (string, error)
+
 	StdinIsTerminal  bool
 	StdoutIsTerminal bool
 	StderrIsTerminal bool

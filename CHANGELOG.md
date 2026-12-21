@@ -2,6 +2,16 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma collector destinations list|create|update|rotate|test|turn-on|delete`
+  sends Collector's news to Slack, Discord, Teams, Google Chat or a signed
+  webhook: the project's own, or with `--org-wide` the organization's, for
+  all its projects or those `--projects` picks. The URL is piped in or
+  pasted at a prompt that doesn't show it, since a chat app's lets anyone
+  post to the channel. A webhook's signing secret prints once, and `test`
+  exits 1, with why, when the message didn't arrive.
+
 ## 0.8.19
 
 - `chroma hkr scans resume` on a scan paused at its time or spend limit

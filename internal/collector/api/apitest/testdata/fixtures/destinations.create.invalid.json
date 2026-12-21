@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/destinations",
+    "body": {
+      "kind": "slack",
+      "kinds": [],
+      "name": "#alerts",
+      "url": "https://hooks.example.com/x"
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "kinds": [
+            "pick at least one"
+          ],
+          "url": [
+            "must be an incoming webhook URL from Slack"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    }
+  }
+}

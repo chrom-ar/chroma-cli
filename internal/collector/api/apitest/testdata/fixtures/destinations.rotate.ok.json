@@ -1,0 +1,36 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/destinations/Dst7Kq2XpAb2/rotate"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "created_at": "2026-11-13T12:00:00Z",
+      "created_by": {
+        "id": "UsrAda7Kq2Xp",
+        "last_name": "Lovelace",
+        "name": "Ada"
+      },
+      "id": "Dst7Kq2XpAb2",
+      "issue_environments": null,
+      "issue_floor": "error",
+      "kind": "webhook",
+      "kinds": [
+        "issues"
+      ],
+      "last_success_at": null,
+      "locale": "en",
+      "name": "Ops",
+      "projects": null,
+      "secret": "whsec_test_destination_rotated",
+      "status": {
+        "error": null,
+        "since": null,
+        "state": "ok"
+      },
+      "threat_floor": "medium",
+      "url": "https://hooks.example.com/collector"
+    }
+  }
+}

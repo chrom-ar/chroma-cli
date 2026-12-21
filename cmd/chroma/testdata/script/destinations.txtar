@@ -1,0 +1,94 @@
+env COLLECTOR_TOKEN=cltp_test_token_laptop
+env COLLECTOR_ORG=acme
+env COLLECTOR_PROJECT=shop
+
+# Where Collector posts news: the project's own destinations.
+fake-collector destinations.list.ok destinations.create.ok destinations.update.ok destinations.rotate.ok destinations.test.ok destinations.turn_on.ok destinations.delete.ok
+exits 0 chroma collector destinations list
+stdout '^ID +NAME +KIND +URL +SENDS +STATUS +LAST DELIVERED$'
+stdout '^Dst7Kq2XpAb2 +Ops +Webhook +https://hooks\.example\.com/collector +issues +ok +never$'
+exits 0 chroma collector destinations list --json
+stdout '"kind": "webhook"'
+
+# Create: the URL comes on stdin, never on the command line; a webhook's
+# signing secret is on stdout, once.
+stdin webhook-url.txt
+exits 0 chroma collector destinations create Ops --kind webhook --kinds issues,actions
+stdout '^whsec_test_destination_ops$'
+stderr '^Webhook destination "Ops" \(Dst7Kq2XpAb2\)\. Its signing secret \(Standard Webhooks\), shown only this once:$'
+stderr '^Try it: chroma collector destinations test Dst7Kq2XpAb2$'
+
+exits 0 chroma collector destinations update Dst7Kq2XpAb2 --name 'On call' --issue-floor warning --issue-envs prod
+stdout '^Updated "On call" \(Dst7Kq2XpAb2\)\.$'
+
+# Rotate: the new secret once; the previous one keeps signing beside it.
+exits 0 chroma collector destinations rotate Dst7Kq2XpAb2
+stdout '^whsec_test_destination_rotated$'
+stderr '^New signing secret for "Ops" \(Dst7Kq2XpAb2\), shown only this once:$'
+stderr '^The previous one keeps signing beside it until the next rotation, so switch the receiver over at your pace\.$'
+
+exits 0 chroma collector destinations test Dst7Kq2XpAb2
+stdout '^Delivered\.$'
+
+exits 0 chroma collector destinations turn-on Dst7Kq2XpAb2
+stdout '^"Ops" \(Dst7Kq2XpAb2\) is on\.$'
+
+exits 0 chroma collector destinations delete Dst7Kq2XpAb2
+stdout '^Deleted\.$'
+
+# A test that didn't arrive fails, with why.
+fake-collector destinations.test.failed
+exits 1 chroma collector destinations test Dst7Kq2XpAb2
+stderr '^error: not delivered: HTTP 404$'
+exits 1 chroma collector destinations test Dst7Kq2XpAb2 --json
+stdout '"delivered": false'
+
+# The organization's, for the projects picked. A chat app's URL is a
+# credential: never printed, not even masked.
+fake-collector destinations.create.organization
+stdin slack-url.txt
+exits 0 chroma collector destinations create '#alerts' --kind slack --kinds threats --threat-floor high --org-wide --projects shop
+stdout '^Created Slack destination "#alerts" \(Dst8Mn3YqBc3\)\.$'
+stderr '^Try it: chroma collector destinations test Dst8Mn3YqBc3 --org-wide$'
+! stdout 'hooks\.slack\.com'
+! stderr 'hooks\.slack\.com'
+
+# Collector's refusals.
+fake-collector destinations.create.invalid
+stdin bad-url.txt
+exits 1 chroma collector destinations create '#alerts' --kind slack
+stderr '^  kinds: pick at least one$'
+stderr '^  url: must be an incoming webhook URL from Slack$'
+! stderr 'hooks\.example\.com'
+
+env COLLECTOR_TOKEN=cltp_test_token_bob
+fake-collector destinations.list.forbidden
+exits 1 chroma collector destinations list
+stderr '^ask an owner or admin of acme$'
+env COLLECTOR_TOKEN=cltp_test_token_laptop
+
+# Usage mistakes are caught before calling Collector.
+stdin webhook-url.txt
+exits 2 chroma collector destinations create Ops --kinds issues
+stderr 'create needs --kind: slack, discord, teams, google-chat or webhook'
+exits 2 chroma collector destinations create Ops --kind fax
+stderr 'unknown --kind "fax": use slack, discord, teams, google-chat or webhook'
+exits 2 chroma collector destinations create Ops --kind webhook --threat-floor severe
+stderr 'unknown --threat-floor "severe": use low, medium or high'
+exits 2 chroma collector destinations create Ops --kind webhook --kinds issues,news
+stderr 'unknown --kinds "news": use issues, threats, environments, origins or actions'
+exits 2 chroma collector destinations create Ops --kind webhook --projects shop
+stderr '--projects goes with --org-wide'
+exits 2 chroma collector destinations update Dst7Kq2XpAb2
+stderr 'update needs something to change'
+stdin empty.txt
+exits 2 chroma collector destinations create Ops --kind webhook
+stderr 'create needs the URL: pipe it in, or run it in a terminal to paste it'
+
+-- webhook-url.txt --
+https://hooks.example.com/collector
+-- slack-url.txt --
+https://hooks.slack.com/services/T000/B000/abcdefWXYZ
+-- bad-url.txt --
+https://hooks.example.com/x
+-- empty.txt --

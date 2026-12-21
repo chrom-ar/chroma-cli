@@ -1,0 +1,50 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/destinations",
+    "body": {
+      "kind": "slack",
+      "kinds": [
+        "threats"
+      ],
+      "name": "#alerts",
+      "projects": [
+        "shop"
+      ],
+      "threat_floor": "high",
+      "url": "https://hooks.slack.com/services/T000/B000/abcdefWXYZ"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "created_at": "2026-11-13T12:00:00Z",
+      "created_by": {
+        "id": "UsrAda7Kq2Xp",
+        "last_name": "Lovelace",
+        "name": "Ada"
+      },
+      "id": "Dst8Mn3YqBc3",
+      "issue_environments": null,
+      "issue_floor": "error",
+      "kind": "slack",
+      "kinds": [
+        "threats"
+      ],
+      "last_success_at": null,
+      "locale": "en",
+      "name": "#alerts",
+      "projects": [
+        "shop"
+      ],
+      "secret": null,
+      "status": {
+        "error": null,
+        "since": null,
+        "state": "ok"
+      },
+      "threat_floor": "high",
+      "url": "hooks.slack.com/…/WXYZ"
+    }
+  }
+}

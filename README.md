@@ -129,6 +129,12 @@ chroma collector sources create Okta --provider okta --env prod  # Auth0/Okta si
 chroma collector sources list                      # waiting, receiving, or refusing and why
 chroma collector sources rotate <id>               # new secret once; the previous one works for a day
 chroma collector sources delete <id>
+chroma collector destinations create '#alerts' --kind slack --kinds issues,threats < slack-url.txt  # the URL piped in or pasted, never a flag
+chroma collector destinations create Ops --kind webhook --kinds issues,actions  # a webhook's signing secret prints once
+chroma collector destinations list --org-wide       # the organization's: for all projects or --projects picks
+chroma collector destinations test <id>             # exits 1, with why, if it didn't arrive
+chroma collector destinations update <id> --issue-floor warning --issue-envs prod
+chroma collector destinations rotate|turn-on|delete <id>
 
 chroma collector origins list                      # the project's allowed domains
 chroma collector origins allow shop.example.com    # a bare host means https://

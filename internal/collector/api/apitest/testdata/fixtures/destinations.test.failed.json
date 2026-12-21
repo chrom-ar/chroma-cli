@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/destinations/Dst7Kq2XpAb2/test"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "delivered": false,
+      "error": "HTTP 404"
+    }
+  }
+}
