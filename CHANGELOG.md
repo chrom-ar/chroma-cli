@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.21
 
 - `chroma hkr scans show` and `scans follow` say when a scan finished as
   asked: its instruction asked for less than a full pass (one host, one
