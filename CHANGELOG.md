@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.20
 
 - `chroma collector destinations list|create|update|rotate|test|turn-on|delete`
   sends Collector's news to Slack, Discord, Teams, Google Chat or a signed
