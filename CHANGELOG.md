@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.22
 
 - `chroma collector roles list|show|create|update|delete` manages the
   organization's roles, a level in each area: `--allow
