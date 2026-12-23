@@ -1,0 +1,24 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/channels",
+    "body": {
+      "name": "Infra",
+      "slug": "infra"
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "slug": [
+            "has already been taken"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    }
+  }
+}

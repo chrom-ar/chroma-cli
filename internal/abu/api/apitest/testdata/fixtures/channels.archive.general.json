@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/channels/general/archive"
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "general_channel",
+        "message": "The general channel can't be archived."
+      }
+    }
+  }
+}

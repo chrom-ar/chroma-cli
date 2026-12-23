@@ -1,0 +1,43 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/channels/general/messages",
+    "query": {
+      "limit": "2"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "author": {
+            "name": "Ada",
+            "type": "person",
+            "you": true
+          },
+          "body": "Thanks!",
+          "channel": "general",
+          "created_at": "2026-11-13T12:00:00Z",
+          "event": null,
+          "id": "Msg4Kq2XpAb2",
+          "request": null
+        },
+        {
+          "author": {
+            "name": "Builder",
+            "type": "agent",
+            "you": false
+          },
+          "body": "The **nightly build** passed.",
+          "channel": "general",
+          "created_at": "2026-11-13T12:00:00Z",
+          "event": null,
+          "id": "Msg3Kq2XpAb2",
+          "request": null
+        }
+      ],
+      "next_cursor": "cursor_test_next"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/login/exchange",
+    "body": {
+      "grant_type": "password"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "unsupported_grant_type",
+      "error_description": "Only the token exchange grant works here."
+    }
+  }
+}

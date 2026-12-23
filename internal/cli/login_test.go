@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"net/http"
 	"path/filepath"
@@ -27,6 +28,7 @@ type machine struct {
 	collector *apitest.Server
 	// products are the ones this chroma knows: Collector alone, unless set.
 	products []core.Product
+	abuURL   string // None, unless set.
 }
 
 func newMachine(t *testing.T, opts authtest.Options, fixtures ...string) *machine {
@@ -95,9 +97,9 @@ func (m *machine) productList() []core.Product {
 }
 
 // vars is the environment: this machine's auth and Collector, and no
-// real HKr.
+// real HKr or Abu.
 func (m *machine) vars() map[string]string {
-	return map[string]string{"CHROMA_AUTH_URL": m.issuer.URL(), "COLLECTOR_URL": m.collector.URL, "HKR_URL": "http://127.0.0.1:1"}
+	return map[string]string{"CHROMA_AUTH_URL": m.issuer.URL(), "COLLECTOR_URL": m.collector.URL, "HKR_URL": "http://127.0.0.1:1", "ABU_URL": cmp.Or(m.abuURL, "http://127.0.0.1:1")}
 }
 
 func (m *machine) configPath() string { return filepath.Join(m.dir, "chroma", "config.json") }

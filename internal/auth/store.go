@@ -25,11 +25,17 @@ var ErrKeyringNotFound = keyring.ErrNotFound
 const keyringService = "chroma"
 
 // Key names a stored token: a product's at one of its URLs, or the
-// sign-in at an issuer (SignInKey).
-type Key struct{ Product, URL string }
+// sign-in at an issuer (SignInKey). Org is set only for a token that is
+// for one organization among several the sign-in covers.
+type Key struct{ Product, URL, Org string }
 
 // account is the key as the keychain and the token file name it.
-func (k Key) account() string { return k.Product + " " + k.URL }
+func (k Key) account() string {
+	if k.Org != "" {
+		return k.Product + " " + k.URL + " " + k.Org
+	}
+	return k.Product + " " + k.URL
+}
 
 // SignInKey is where the sign-in's refresh token for issuer is kept.
 func SignInKey(issuer string) Key { return Key{Product: "auth", URL: issuer} }
@@ -250,6 +256,9 @@ type Config struct {
 type ProductConfig struct {
 	URL  string   `json:"url,omitempty"`  // Where it was last signed in to.
 	URLs []string `json:"urls,omitempty"` // Everywhere it was signed in to.
+	// Orgs are, by URL, the organizations with a token of their own
+	// (Key.Org): the keychain can't list them.
+	Orgs map[string][]string `json:"orgs,omitempty"`
 }
 
 // ProductURL is where product was last signed in to; "" if never.
@@ -264,6 +273,29 @@ func (c *Config) AddProductURL(product, url string) {
 	p.URL = url
 	if !slices.Contains(p.URLs, url) {
 		p.URLs = append(p.URLs, url)
+	}
+	c.Products[product] = p
+}
+
+// ProductOrgs are the organizations product has a token of their own for
+// at url.
+func (c Config) ProductOrgs(product, url string) []string {
+	return slices.Clone(c.Products[product].Orgs[url])
+}
+
+// SetProductOrgs replaces what ProductOrgs answers.
+func (c *Config) SetProductOrgs(product, url string, orgs []string) {
+	p := c.Products[product]
+	if len(orgs) == 0 {
+		delete(p.Orgs, url)
+		return
+	}
+	if p.Orgs == nil {
+		p.Orgs = map[string][]string{}
+	}
+	p.Orgs[url] = orgs
+	if c.Products == nil {
+		c.Products = map[string]ProductConfig{}
 	}
 	c.Products[product] = p
 }

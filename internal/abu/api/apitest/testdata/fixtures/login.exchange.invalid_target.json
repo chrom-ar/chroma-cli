@@ -1,0 +1,19 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/login/exchange",
+    "body": {
+      "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+      "organization": "nowhere",
+      "subject_token": "auth_access_token_test",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:access_token"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "invalid_target",
+      "error_description": "This sign-in reaches no organization with Abu, or not the one asked for."
+    }
+  }
+}

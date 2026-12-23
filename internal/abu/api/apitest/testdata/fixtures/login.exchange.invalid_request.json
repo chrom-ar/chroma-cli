@@ -1,0 +1,13 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/login/exchange"
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "invalid_request",
+      "error_description": "The request is missing something, or has a value of the wrong kind."
+    }
+  }
+}

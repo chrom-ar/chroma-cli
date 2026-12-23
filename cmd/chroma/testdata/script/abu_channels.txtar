@@ -1,0 +1,62 @@
+env ABU_TOKEN=abup_test_token_laptop
+env ABU_ORG=acme
+fake-abu channels.list.ok channels.messages.list.ok channels.messages.create.ok channels.create.ok channels.update.ok channels.archive.ok channels.archive.general channels.messages.create.archived
+exits 0 chroma abu channels list
+stdout '^SLUG +NAME +TOPIC$'
+stdout '^infra +Infra +Servers and deploys$'
+exits 0 chroma abu channels list --json
+stdout '"next_cursor": null'
+
+# The newest is at the bottom, and an agent is told from a person.
+exits 0 chroma abu channels read general
+stdout '(?s)Bob\n  Good morning\n.*Builder \(agent\)\n  The \*\*nightly build\*\* passed\.\n.*Ada \(you\)\n  Thanks!'
+# --json keeps Abu's order.
+exits 0 chroma abu channels read general --json
+stdout '(?s)Thanks!.*Good morning'
+
+exits 0 chroma abu channels post general 'Deploy finished.'
+stdout '^Posted in general as Builder\.$'
+stdin note.md
+exits 0 chroma abu channels post general
+stdout '^Posted in general as Builder\.$'
+stdin empty.md
+exits 2 chroma abu channels post general
+stderr 'the message is missing: pass it as the last argument, or pipe it in'
+exits 1 chroma abu channels post infra Hello?
+stderr 'This channel is archived'
+
+exits 0 chroma abu channels create 'Release notes' --topic 'What shipped'
+stdout '^Created Release notes \(release-notes\)\.$'
+exits 0 chroma abu channels edit infra --topic Servers
+stdout '^Updated Infra \(infra\)\.$'
+exits 2 chroma abu channels edit infra
+stderr 'say what to change: --name or --topic'
+
+# Archiving is for good: never unasked.
+exits 2 chroma abu channels archive infra
+stderr 'pass --yes'
+exits 0 chroma abu channels archive infra --yes
+stdout '^Archived Infra \(infra\)\.$'
+exits 1 chroma abu channels archive general --yes
+stderr 'The general channel can''t be archived'
+
+fake-abu channels.messages.list.next_page channels.create.read_only organization.terms_pending organization.not_found me.narrowed
+exits 0 chroma abu channels read general --limit 2
+stderr '^Older: --cursor cursor_test_next$'
+exits 3 chroma abu channels create 'Release notes'
+stderr 'This token is read-only'
+stderr 'run chroma login, which the person approves with "Read only" off'
+! stderr 'made at'
+exits 3 chroma abu channels list --org beta
+stderr 'an owner of beta accepts them at https://auth.test/o/beta/terms'
+exits 3 chroma abu channels list --org nowhere
+stderr 'only sees acme'
+! stderr abup_test
+
+fake-abu channels.create.forbidden me.ok
+exits 1 chroma abu channels create 'Release notes'
+stderr 'ask an admin of acme'
+
+-- note.md --
+Deploy finished.
+-- empty.md --

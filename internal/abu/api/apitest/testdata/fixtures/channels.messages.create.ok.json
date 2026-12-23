@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/channels/general/messages",
+    "body": {
+      "body": "Deploy finished."
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "author": {
+        "name": "Builder",
+        "type": "agent",
+        "you": true
+      },
+      "body": "Deploy finished.",
+      "channel": "general",
+      "created_at": "2026-11-13T12:00:00Z",
+      "event": null,
+      "id": "New2Kq2XpAb2",
+      "request": null
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/requests/Req2Kq2XpAb2/messages",
+    "body": {
+      "body": "On it."
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "author": {
+        "name": "Ada",
+        "type": "person",
+        "you": true
+      },
+      "body": "On it.",
+      "channel": "infra",
+      "created_at": "2026-11-13T12:00:00Z",
+      "event": null,
+      "id": "New2Kq2XpAb2",
+      "request": "Req2Kq2XpAb2"
+    }
+  }
+}

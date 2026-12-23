@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/requests/Req3Kq2XpAb2/claim"
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "already_claimed",
+        "message": "Bob already holds this request."
+      }
+    }
+  }
+}

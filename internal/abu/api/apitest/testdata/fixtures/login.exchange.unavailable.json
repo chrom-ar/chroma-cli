@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/login/exchange",
+    "body": {
+      "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+      "subject_token": "auth_access_token_test",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:access_token"
+    }
+  },
+  "response": {
+    "status": 503,
+    "headers": {
+      "retry-after": "30"
+    },
+    "body": {
+      "error": "temporarily_unavailable",
+      "error_description": "Chroma's accounts aren't answering right now. Try again in a moment."
+    }
+  }
+}

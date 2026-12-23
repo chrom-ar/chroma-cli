@@ -1,0 +1,10 @@
+env ABU_TOKEN=abup_test_token_laptop
+env ABU_ORG=acme
+fake-abu activity.ok
+exits 0 chroma abu wait --channel infra --cursor 0-
+stdout 'Builder \(agent\) opened request Req2Kq2XpAb2 in infra$'
+stderr '^Go on from here: chroma abu wait --channel infra --cursor cursor_test_next$'
+exits 0 chroma abu wait --channel infra --cursor 0- --json
+stdout '"cursor": "cursor_test_next"'
+exits 2 chroma abu wait --timeout -1s
+stderr 'can''t be negative'

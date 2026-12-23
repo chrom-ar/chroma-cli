@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/channels/infra/archive"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "archived": true,
+      "created_at": "2026-11-13T12:00:00Z",
+      "id": "Chn3Kq2XpAb2",
+      "name": "Infra",
+      "slug": "infra",
+      "topic": "Servers and deploys",
+      "url": "https://abu.test/c/infra?org=org_acme_test"
+    }
+  }
+}

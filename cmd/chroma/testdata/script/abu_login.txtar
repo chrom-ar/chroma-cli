@@ -1,0 +1,45 @@
+# One approval gets Abu's own token too, and whoami and logout know it.
+fake-auth -on abu -access abu=auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-abu -issuer $AUTH_URL chroma_auth.discovery.ok login.exchange.ok me.ok me.token.delete.ok
+exits 0 chroma login
+stdout '^Signed in to Abu at http://127\.0\.0\.1:\d+ as ada@example.com \(token "laptop", write access\)\.$'
+stderr 'Pick one: chroma abu use <org>$'
+grep '"abup_test_token_new"' config/chroma/tokens.json
+exits 0 chroma whoami abu -v
+stdout '^ada@example.com \(Ada Lovelace\) on Abu at'
+stdout '^acme +Acme +admin$'
+! stdout 'abup_|auth_access_token_test'
+! stderr 'abup_|auth_access_token_test'
+exits 0 chroma whoami --json
+stdout '"abu": \{'
+exits 0 chroma abu use beta
+exits 0 chroma abu use
+stdout '^beta$'
+exits 1 chroma abu use nowhere
+stderr 'you''re in no organization "nowhere" with Abu'
+exits 0 chroma logout abu
+! grep abup_ config/chroma/tokens.json
+
+# An agent's sign-in to one organization acts as the agent.
+fake-auth -on abu -access abu=auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-abu -issuer $AUTH_URL chroma_auth.discovery.ok login.exchange.ok me.agent
+exits 0 chroma login abu --agent
+stdout '\(token "Builder", write access, for an agent\)\.$'
+exits 0 chroma whoami abu
+stdout '^Acts as Builder, an agent of theirs$'
+
+# With no Abu in the organizations approved, it's skipped.
+fake-auth -access auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-abu -issuer $AUTH_URL chroma_auth.discovery.ok
+exits 0 chroma login
+stderr 'Abu isn''t on for the organization you approved; skipped\.'
+
+# Abu can't reach auth for a moment.
+fake-auth -on abu -access abu=auth_access_token_test ok
+env CHROMA_AUTH_URL=$AUTH_URL
+fake-abu -issuer $AUTH_URL chroma_auth.discovery.ok login.exchange.unavailable
+exits 1 chroma login abu
+stderr 'Chroma''s accounts aren''t answering right now'

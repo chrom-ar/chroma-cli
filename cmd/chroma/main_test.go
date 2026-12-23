@@ -18,6 +18,7 @@ import (
 
 	"github.com/rogpeppe/go-internal/testscript"
 
+	abutest "github.com/chrom-ar/chroma-cli/internal/abu/api/apitest"
 	"github.com/chrom-ar/chroma-cli/internal/auth/authtest"
 	"github.com/chrom-ar/chroma-cli/internal/collector/api/apitest"
 	hkrtest "github.com/chrom-ar/chroma-cli/internal/hkr/api/apitest"
@@ -64,6 +65,7 @@ func TestScripts(t *testing.T) {
 			// Never a real product: a script that wants one starts its fake.
 			env.Setenv("COLLECTOR_URL", "http://127.0.0.1:1")
 			env.Setenv("HKR_URL", "http://127.0.0.1:1")
+			env.Setenv("ABU_URL", "http://127.0.0.1:1")
 			return nil
 		},
 		Cmds: map[string]func(ts *testscript.TestScript, neg bool, args []string){
@@ -71,6 +73,7 @@ func TestScripts(t *testing.T) {
 			"fake-collector": fakeCollector,
 			"fake-auth":      fakeAuth,
 			"fake-hkr":       fakeHKr,
+			"fake-abu":       fakeAbu,
 			"fixture-body":   fixtureBody,
 		},
 	})
@@ -188,6 +191,31 @@ func fakeHKr(ts *testscript.TestScript, neg bool, args []string) {
 	}
 	ts.Setenv("HKR_URL", srv.URL)
 	ts.Setenv("HKR", srv.URL)
+	ts.Defer(st.cleanup)
+}
+
+// fakeAbu starts a fake Abu answering with the named fixtures and points
+// ABU_URL at it ($ABU in scripts):
+//
+//	fake-abu -issuer $AUTH_URL chroma_auth.discovery.ok login.exchange.ok me.ok
+//
+// -issuer names the auth that the discovery fixture's issuer
+// (https://auth.test) becomes.
+func fakeAbu(ts *testscript.TestScript, neg bool, args []string) {
+	issuer := ""
+	if len(args) >= 2 && args[0] == "-issuer" {
+		issuer, args = args[1], args[2:]
+	}
+	if neg || len(args) == 0 {
+		ts.Fatalf("usage: fake-abu [-issuer <url>] <fixture>...")
+	}
+	st := &scriptT{ts: ts}
+	srv := abutest.NewServer(st, args...)
+	if issuer != "" {
+		srv.RewriteOrigin("https://auth.test", issuer)
+	}
+	ts.Setenv("ABU_URL", srv.URL)
+	ts.Setenv("ABU", srv.URL)
 	ts.Defer(st.cleanup)
 }
 

@@ -62,7 +62,8 @@ func (r *root) command() *cobra.Command {
 		Example: "  chroma login\n" +
 			"  chroma collector issues list --env prod\n" +
 			"  chroma collector logs --request F3xAbCdEfGh --markdown\n" +
-			"  chroma hkr findings list --severity high",
+			"  chroma hkr findings list --severity high\n" +
+			"  chroma abu requests list",
 		Version: fmt.Sprintf("%s (commit %s, built %s)",
 			rt.Env.Build.Version, rt.Env.Build.Commit, rt.Env.Build.Date),
 		SilenceErrors: true,

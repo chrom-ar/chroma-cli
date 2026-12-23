@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/login/exchange",
+    "body": {
+      "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+      "subject_token": "auth_access_token_test",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:access_token"
+    }
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error": "access_denied",
+      "error_description": "This person's access was withdrawn."
+    }
+  }
+}

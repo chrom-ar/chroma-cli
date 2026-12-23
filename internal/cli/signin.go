@@ -11,6 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/chrom-ar/chroma-cli/internal/abu"
 	"github.com/chrom-ar/chroma-cli/internal/auth"
 	"github.com/chrom-ar/chroma-cli/internal/collector"
 	"github.com/chrom-ar/chroma-cli/internal/core"
@@ -20,7 +21,9 @@ import (
 )
 
 // products are the products chroma knows, in the order it signs in.
-func products() []core.Product { return []core.Product{collector.Product{}, hkr.Product{}} }
+func products() []core.Product {
+	return []core.Product{collector.Product{}, hkr.Product{}, abu.Product{}}
+}
 
 // chosen are the products named in args, or all of them. With url set,
 // exactly one must be named.
@@ -98,6 +101,9 @@ func (r *root) loginCmd() *cobra.Command {
 					return err
 				}
 				rt.Out("Signed in to Chroma at %s.", issuer)
+				if err := r.forgetOrgs(ctx); err != nil {
+					return err
+				}
 			}
 			fails, worked := failures{r: r}, 0
 			for _, p := range chosen {
@@ -108,6 +114,12 @@ func (r *root) loginCmd() *cobra.Command {
 				}
 				if errors.Is(err, auth.ErrNotForProduct) && len(args) == 0 {
 					rt.Progress("%s isn't on for the organization you approved; skipped.", p.Title())
+					continue
+				}
+				if pick := new(core.PickOrgError); errors.As(err, &pick) {
+					worked++
+					rt.Out("Signed in to %s at %s.", p.Title(), u)
+					sayPick(rt, pick)
 					continue
 				}
 				if err != nil {
@@ -132,6 +144,31 @@ func (r *root) loginCmd() *cobra.Command {
 	c.Flags().BoolVar(&agent, "agent", false, `pre-selects "Is this for an agent?" at the approval; the person can change it`)
 	c.Flags().StringVar(&r.rt.Flags.AuthURL, "auth-url", "", "where to sign in (or $CHROMA_AUTH_URL; default: "+auth.DefaultIssuer+")")
 	return c
+}
+
+// sayPick says which organizations a sign-in can act in, one at a time.
+func sayPick(rt *core.Runtime, pick *core.PickOrgError) {
+	rt.Progress("%s", render.Safe(upperFirst(pick.Error())+"."))
+	rt.Progress("%s", upperFirst(pick.Hint()))
+}
+
+func upperFirst(s string) string { return strings.ToUpper(s[:1]) + s[1:] }
+
+// forgetOrgs drops every product's tokens for single organizations: a new
+// sign-in replaced the one they came from.
+func (r *root) forgetOrgs(ctx context.Context) error {
+	for _, p := range r.products {
+		urls, err := r.signedInURLs(p, "")
+		if err != nil {
+			return err
+		}
+		for _, u := range urls {
+			if _, err := r.rt.ForgetOrgs(ctx, p, u); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // showCode tells the person what to approve. The device code itself is a
@@ -254,6 +291,10 @@ func (r *root) whoamiCmd() *cobra.Command {
 					continue
 				}
 				if errors.Is(err, auth.ErrNotForProduct) && len(args) == 0 {
+					continue
+				}
+				if pick := new(core.PickOrgError); errors.As(err, &pick) && len(args) == 0 {
+					sayPick(rt, pick)
 					continue
 				}
 				if err == nil {

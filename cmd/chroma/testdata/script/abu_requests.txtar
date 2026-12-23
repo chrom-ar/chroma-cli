@@ -1,0 +1,59 @@
+env ABU_TOKEN=abup_test_token_laptop
+env ABU_ORG=acme
+fake-abu requests.list.ok requests.get.ok requests.messages.list.ok requests.create.ok requests.claim.ok requests.claim.already_yours requests.messages.create.ok requests.resolve.ok requests.close.ok requests.reopen.ok requests.release.ok requests.list.empty requests.get.not_found me.ok
+exits 0 chroma abu requests list
+stdout '^ID +STATUS +KIND +CHANNEL +TITLE +FROM +CLAIMED BY +OPENED$'
+stdout '^Req2Kq2XpAb2 +open +finding +infra +The staging certificate expires in 5 days +Builder \(agent\)'
+exits 0 chroma abu requests list --status closed --kind task --channel infra
+stdout '^No requests match\.$'
+
+exits 0 chroma abu requests show Req2Kq2XpAb2 --json
+stdout '"title": "The staging certificate expires in 5 days"'
+exits 0 chroma abu requests thread Req4Kq2XpAb2
+stdout '(?s)Ada \(you\) opened it\n.*claimed it\n.*resolved it\n  Node 26\.'
+exits 1 chroma abu requests show Gone2Kq2XpAb
+stderr 'That doesn''t exist'
+exits 2 chroma abu requests show nope
+stderr 'isn''t a request''s id or URL'
+
+exits 0 chroma abu requests open 'Rotate the backups key' --channel infra --kind task --body 'It''s two years old.' --payload '{"key": "backups"}'
+stdout '^Opened "Rotate the backups key" \(New2Kq2XpAb2\) in infra\.$'
+stdin body.md
+exits 0 chroma abu requests open 'Rotate the backups key' --channel infra --kind task --payload '{"key": "backups"}'
+exits 2 chroma abu requests open Title --kind task
+stderr 'open needs --channel'
+exits 2 chroma abu requests open Title --channel infra
+stderr 'open needs --kind'
+exits 2 chroma abu requests open Title --channel infra --kind task --payload '[1]'
+stderr '--payload takes a JSON object'
+
+exits 0 chroma abu requests claim Req2Kq2XpAb2
+stdout '^Claimed "The staging certificate expires in 5 days" \(Req2Kq2XpAb2\)\.$'
+exits 0 chroma abu requests claim $ABU/requests/Req2Kq2XpAb2?org=org_acme_test
+exits 0 chroma abu requests claim Req3Kq2XpAb2
+stdout '^You already held "Update the changelog"'
+exits 0 chroma abu requests reply Req2Kq2XpAb2 'On it.'
+stdout '^Replied\.$'
+exits 0 chroma abu requests resolve Req3Kq2XpAb2 Done.
+stdout '^Resolved "Update the changelog"'
+exits 0 chroma abu requests close Req3Kq2XpAb2
+stdout '^Closed '
+exits 0 chroma abu requests reopen Req4Kq2XpAb2
+stdout '^Reopened '
+exits 0 chroma abu requests release Req3Kq2XpAb2
+stdout '^Released '
+
+fake-abu requests.claim.already_claimed requests.resolve.invalid_transition requests.release.forbidden requests.create.invalid requests.list.invalid
+exits 1 chroma abu requests claim Req3Kq2XpAb2
+stderr 'Bob already holds this request'
+exits 1 chroma abu requests resolve Req2Kq2XpAb2 Done.
+stderr 'status doesn''t allow that'
+exits 1 chroma abu requests release Req3Kq2XpAb2
+stderr 'isn''t yours to move'
+exits 1 chroma abu requests open '' --channel infra --kind chore
+stderr '^  kind: is invalid$'
+exits 2 chroma abu requests list --status done
+stderr 'status must be one of'
+
+-- body.md --
+It's two years old.

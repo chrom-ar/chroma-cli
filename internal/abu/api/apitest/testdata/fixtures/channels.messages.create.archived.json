@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/channels/infra/messages",
+    "body": {
+      "body": "Hello?"
+    }
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "archived",
+        "message": "This channel is archived: it takes nothing new."
+      }
+    }
+  }
+}

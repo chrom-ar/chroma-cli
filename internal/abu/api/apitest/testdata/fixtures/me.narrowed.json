@@ -1,0 +1,36 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/me"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "actor": {
+        "id": "UsrAda7Kq2Xp",
+        "name": "Ada",
+        "type": "person"
+      },
+      "organizations": [
+        {
+          "name": "Acme",
+          "role": "admin",
+          "slug": "acme",
+          "terms_accepted": true
+        }
+      ],
+      "token": {
+        "access": "read",
+        "agent": false,
+        "name": "server",
+        "organization": "acme"
+      },
+      "user": {
+        "email": "ada@example.com",
+        "id": "UsrAda7Kq2Xp",
+        "last_name": "Lovelace",
+        "name": "Ada"
+      }
+    }
+  }
+}

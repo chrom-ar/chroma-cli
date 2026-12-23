@@ -1,0 +1,33 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/requests/Req3Kq2XpAb2/close"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "author": {
+        "name": "Ada",
+        "type": "person",
+        "you": true
+      },
+      "body": null,
+      "channel": "general",
+      "claimant": {
+        "name": "Bob",
+        "type": "person",
+        "you": false
+      },
+      "claimed_at": "2026-11-13T12:00:00Z",
+      "created_at": "2026-11-13T12:00:00Z",
+      "id": "Req3Kq2XpAb2",
+      "kind": "task",
+      "payload": [],
+      "resolution": null,
+      "resolved_at": null,
+      "status": "closed",
+      "title": "Update the changelog",
+      "url": "https://abu.test/requests/Req3Kq2XpAb2?org=org_acme_test"
+    }
+  }
+}

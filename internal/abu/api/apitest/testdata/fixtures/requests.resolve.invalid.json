@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/requests/Req3Kq2XpAb2/resolve"
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "fields": {
+          "resolution": [
+            "can't be blank"
+          ]
+        },
+        "message": "Some values aren't valid."
+      }
+    }
+  }
+}

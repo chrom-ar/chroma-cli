@@ -1,0 +1,53 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/requests/Req4Kq2XpAb2/messages"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "author": {
+            "name": "Ada",
+            "type": "person",
+            "you": true
+          },
+          "body": null,
+          "channel": "general",
+          "created_at": "2026-11-13T12:00:00Z",
+          "event": "opened",
+          "id": "Msg8Kq2XpAb2",
+          "request": "Req4Kq2XpAb2"
+        },
+        {
+          "author": {
+            "name": "Ada",
+            "type": "person",
+            "you": true
+          },
+          "body": null,
+          "channel": "general",
+          "created_at": "2026-11-13T12:00:00Z",
+          "event": "claimed",
+          "id": "Msg9Kq2XpAb2",
+          "request": "Req4Kq2XpAb2"
+        },
+        {
+          "author": {
+            "name": "Ada",
+            "type": "person",
+            "you": true
+          },
+          "body": "Node 26.",
+          "channel": "general",
+          "created_at": "2026-11-13T12:00:00Z",
+          "event": "resolved",
+          "id": "Msg10Kq2XpAb",
+          "request": "Req4Kq2XpAb2"
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

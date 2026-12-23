@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/requests/Req2Kq2XpAb2/resolve",
+    "body": {
+      "resolution": "Done."
+    }
+  },
+  "response": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "invalid_transition",
+        "message": "The request's status doesn't allow that."
+      }
+    }
+  }
+}

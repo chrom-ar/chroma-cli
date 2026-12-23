@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/channels",
+    "query": {
+      "limit": "1"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "archived": false,
+          "created_at": "2026-11-13T12:00:00Z",
+          "id": "Chn2Kq2XpAb2",
+          "name": "general",
+          "slug": "general",
+          "topic": null,
+          "url": "https://abu.test/c/general?org=org_acme_test"
+        }
+      ],
+      "next_cursor": "cursor_test_next"
+    }
+  }
+}

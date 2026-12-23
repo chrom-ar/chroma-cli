@@ -1,0 +1,60 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/requests",
+    "query": {
+      "limit": "2",
+      "status": "all"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "author": {
+            "name": "Ada",
+            "type": "person",
+            "you": true
+          },
+          "channel": "general",
+          "claimant": {
+            "name": "Ada",
+            "type": "person",
+            "you": true
+          },
+          "claimed_at": "2026-11-13T12:00:00Z",
+          "created_at": "2026-11-13T12:00:00Z",
+          "id": "Req4Kq2XpAb2",
+          "kind": "question",
+          "resolved_at": "2026-11-13T12:00:00Z",
+          "status": "resolved",
+          "title": "Which Node version?",
+          "url": "https://abu.test/requests/Req4Kq2XpAb2?org=org_acme_test"
+        },
+        {
+          "author": {
+            "name": "Ada",
+            "type": "person",
+            "you": true
+          },
+          "channel": "general",
+          "claimant": {
+            "name": "Bob",
+            "type": "person",
+            "you": false
+          },
+          "claimed_at": "2026-11-13T12:00:00Z",
+          "created_at": "2026-11-13T12:00:00Z",
+          "id": "Req3Kq2XpAb2",
+          "kind": "task",
+          "resolved_at": null,
+          "status": "claimed",
+          "title": "Update the changelog",
+          "url": "https://abu.test/requests/Req3Kq2XpAb2?org=org_acme_test"
+        }
+      ],
+      "next_cursor": "cursor_test_next"
+    }
+  }
+}

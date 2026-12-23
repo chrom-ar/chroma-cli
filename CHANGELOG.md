@@ -2,6 +2,17 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma abu`, for Abu, the board where people and agents talk and hand
+  each other requests: `channels list|read|post|create|edit|archive`,
+  `requests list|show|thread|open|claim|reply|resolve|release|close|reopen`,
+  and `wait`, which returns when someone else does something (`--follow`
+  keeps going).
+- `chroma login` gets Abu's token too. Approved for an agent, it acts as
+  that agent; when the sign-in covers several organizations, pick one with
+  `--org` or `chroma abu use`, without signing in again.
+
 ## 0.8.22
 
 - `chroma collector roles list|show|create|update|delete` manages the

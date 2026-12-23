@@ -3,7 +3,9 @@ package core
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -27,6 +29,38 @@ type Product interface {
 	Exchange(ctx context.Context, rt *Runtime, url string, access secret.Token) (secret.Token, error)
 	Me(ctx context.Context, rt *Runtime, url string, tok secret.Token) (Account, error)
 	Revoke(ctx context.Context, rt *Runtime, url string, tok secret.Token) error
+}
+
+// PerOrg is a product where a sign-in can act in one organization at a
+// time (an agent's, on Abu), so chroma keeps a token for each.
+type PerOrg interface {
+	Product
+	// Org is the organization in use at url; "" when nothing names one.
+	Org(rt *Runtime, url string) (string, error)
+	// ExchangeFor is Exchange for one of the organizations a
+	// PickOrgError named, with the same access token.
+	ExchangeFor(ctx context.Context, rt *Runtime, url string, access secret.Token, org string) (secret.Token, error)
+}
+
+// PickOrgError is a sign-in that covers several organizations of a
+// product that takes one, with none named, or one it doesn't cover.
+type PickOrgError struct {
+	Product Product
+	Asked   string // The one named, which isn't among Orgs.
+	Orgs    []string
+}
+
+func (e *PickOrgError) Error() string {
+	orgs := strings.Join(e.Orgs, ", ")
+	if e.Asked != "" {
+		return fmt.Sprintf("this sign-in doesn't reach %s on %s, only: %s", e.Asked, e.Product.Title(), orgs)
+	}
+	return fmt.Sprintf("this agent's sign-in covers several organizations on %s: %s", e.Product.Title(), orgs)
+}
+
+// Hint is how to pick one.
+func (e *PickOrgError) Hint() string {
+	return fmt.Sprintf("pick one with --org, or for every command: chroma %s use <org>", e.Product.Name())
 }
 
 // Account is who a product token belongs to, as the product says.

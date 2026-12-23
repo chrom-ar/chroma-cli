@@ -1,0 +1,15 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/requests/Req3Kq2XpAb2/release"
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "Your role doesn't allow it, or the request isn't yours to move."
+      }
+    }
+  }
+}

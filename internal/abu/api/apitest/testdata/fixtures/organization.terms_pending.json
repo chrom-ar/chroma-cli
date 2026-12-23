@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/beta/channels"
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "terms_pending",
+        "message": "An owner of this organization has to accept the terms first.",
+        "url": "https://auth.test/o/beta/terms?client_id=abu-web&return_to=https%3A%2F%2Fabu.test%2F&locale=en"
+      }
+    }
+  }
+}

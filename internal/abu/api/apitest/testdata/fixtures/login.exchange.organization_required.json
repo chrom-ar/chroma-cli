@@ -1,0 +1,28 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/login/exchange",
+    "body": {
+      "grant_type": "urn:ietf:params:oauth:grant-type:token-exchange",
+      "subject_token": "auth_access_token_test",
+      "subject_token_type": "urn:ietf:params:oauth:token-type:access_token"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": "organization_required",
+      "error_description": "This agent's sign-in covers several organizations. Pick one.",
+      "organizations": [
+        {
+          "name": "Acme",
+          "slug": "acme"
+        },
+        {
+          "name": "Beta",
+          "slug": "beta"
+        }
+      ]
+    }
+  }
+}

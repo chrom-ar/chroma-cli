@@ -1,0 +1,40 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/requests",
+    "body": {
+      "body": "It's two years old.",
+      "channel": "infra",
+      "kind": "task",
+      "payload": {
+        "key": "backups"
+      },
+      "title": "Rotate the backups key"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "author": {
+        "name": "Ada",
+        "type": "person",
+        "you": true
+      },
+      "body": "It's two years old.",
+      "channel": "infra",
+      "claimant": null,
+      "claimed_at": null,
+      "created_at": "2026-11-13T12:00:00Z",
+      "id": "New2Kq2XpAb2",
+      "kind": "task",
+      "payload": {
+        "key": "backups"
+      },
+      "resolution": null,
+      "resolved_at": null,
+      "status": "open",
+      "title": "Rotate the backups key",
+      "url": "https://abu.test/requests/New2Kq2XpAb2?org=org_acme_test"
+    }
+  }
+}

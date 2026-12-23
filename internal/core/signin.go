@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -204,7 +205,7 @@ func (rt *Runtime) kept(ctx context.Context, p Product, url string) (secret.Toke
 	if err != nil {
 		return "", nil, err
 	}
-	tok, err := store.Get(auth.Key{Product: p.Name(), URL: url})
+	tok, _, err := rt.stored(store, p, url)
 	if err == nil {
 		return tok, nil, nil
 	}
@@ -254,7 +255,11 @@ func (rt *Runtime) Renew(ctx context.Context, p Product, url string) (bool, erro
 	if err != nil {
 		return false, err
 	}
-	if err := store.Delete(auth.Key{Product: p.Name(), URL: url}); err != nil {
+	_, key, err := rt.stored(store, p, url)
+	if err != nil && !errors.Is(err, auth.ErrNoToken) {
+		return false, err
+	}
+	if err := store.Delete(key); err != nil {
 		return false, err
 	}
 	_, err = rt.ProductToken(ctx, p, url)
@@ -296,7 +301,7 @@ func (rt *Runtime) issue(ctx context.Context, p Product, url string, reuse bool)
 	// first's while it's in use.
 	err = rt.locked(ctx, func() error {
 		if reuse {
-			if kept, err := store.Get(auth.Key{Product: p.Name(), URL: url}); err == nil {
+			if kept, _, err := rt.stored(store, p, url); err == nil {
 				tok = kept
 				return nil
 			}
@@ -310,12 +315,26 @@ func (rt *Runtime) issue(ctx context.Context, p Product, url string, reuse bool)
 		if err := rt.trusts(ctx, e, p, url); err != nil {
 			return err
 		}
-		if tok, err = p.Exchange(ctx, rt, url, access); err != nil {
+		var org string
+		if tok, org, err = rt.exchange(ctx, p, url, access); err != nil {
+			if errors.As(err, new(*PickOrgError)) {
+				// What's kept is from an earlier sign-in: using it would act
+				// as whoever that was.
+				_ = rt.forget(ctx, p, auth.Key{Product: p.Name(), URL: url})
+				cfg, _, cfgErr := rt.Config()
+				if cfgErr != nil {
+					return cfgErr
+				}
+				cfg.AddProductURL(p.Name(), url)
+				if saveErr := rt.SaveConfig(); saveErr != nil {
+					return saveErr
+				}
+			}
 			return err
 		}
 		account, err = p.Me(ctx, rt, url, tok)
 		if err == nil {
-			err = rt.keep(ctx, p, url, tok)
+			err = rt.keep(ctx, p, url, org, tok)
 		}
 		if err != nil {
 			_ = p.Revoke(ctx, rt, url, tok) // Not kept, so it mustn't stay valid.
@@ -326,6 +345,48 @@ func (rt *Runtime) issue(ctx context.Context, p Product, url string, reuse bool)
 		return "", Account{}, err
 	}
 	return tok, account, nil
+}
+
+// exchange trades access for p's token, and names the organization it's
+// for when the sign-in covers several and p takes one at a time.
+func (rt *Runtime) exchange(ctx context.Context, p Product, url string, access secret.Token) (secret.Token, string, error) {
+	tok, err := p.Exchange(ctx, rt, url, access)
+	var pick *PickOrgError
+	per, ok := p.(PerOrg)
+	if !ok || !errors.As(err, &pick) {
+		return tok, "", notOn(p, err)
+	}
+	org, orgErr := per.Org(rt, url)
+	if orgErr != nil {
+		return "", "", orgErr
+	}
+	if org == "" || !slices.Contains(pick.Orgs, org) {
+		pick.Asked = org
+		return "", "", &exit.Err{Code: exit.Usage, Kind: "organization_required", Err: pick, Hint: pick.Hint()}
+	}
+	tok, err = per.ExchangeFor(ctx, rt, url, access, org)
+	return tok, org, notOn(p, err)
+}
+
+// stored is the token kept for p at url and its key: the organization in
+// use's own, else the one for all. With neither, the key is the latter's.
+func (rt *Runtime) stored(store auth.TokenStore, p Product, url string) (secret.Token, auth.Key, error) {
+	key := auth.Key{Product: p.Name(), URL: url}
+	if per, ok := p.(PerOrg); ok {
+		org, err := per.Org(rt, url)
+		if err != nil {
+			return "", key, err
+		}
+		if org != "" {
+			own := auth.Key{Product: p.Name(), URL: url, Org: org}
+			tok, err := store.Get(own)
+			if !errors.Is(err, auth.ErrNoToken) {
+				return tok, own, err
+			}
+		}
+	}
+	tok, err := store.Get(key)
+	return tok, key, err
 }
 
 func (rt *Runtime) locked(ctx context.Context, f func() error) error {
@@ -369,17 +430,33 @@ func (rt *Runtime) refresh(ctx context.Context, e auth.Endpoints, resource strin
 	return tokens.Access, ctx.Err()
 }
 
-func (rt *Runtime) keep(ctx context.Context, p Product, url string, tok secret.Token) error {
+// keep stores tok, for org alone when it's set. One sign-in has either a
+// token for all of p or one for each organization, so the other kind is an
+// earlier sign-in's and goes.
+func (rt *Runtime) keep(ctx context.Context, p Product, url, org string, tok secret.Token) error {
 	cfg, store, err := rt.Config()
 	if err != nil {
 		return err
 	}
-	key := auth.Key{Product: p.Name(), URL: url}
+	key := auth.Key{Product: p.Name(), URL: url, Org: org}
 	previous, _ := store.Get(key)
 	if err := store.Set(key, tok); err != nil {
 		return err
 	}
 	cfg.AddProductURL(p.Name(), url)
+	orgs := cfg.ProductOrgs(p.Name(), url)
+	if org == "" {
+		for _, o := range orgs {
+			_ = rt.forget(ctx, p, auth.Key{Product: p.Name(), URL: url, Org: o})
+		}
+		orgs = nil
+	} else {
+		_ = rt.forget(ctx, p, auth.Key{Product: p.Name(), URL: url})
+		if !slices.Contains(orgs, org) {
+			orgs = append(orgs, org)
+		}
+	}
+	cfg.SetProductOrgs(p.Name(), url, orgs)
 	if err := rt.SaveConfig(); err != nil {
 		return err
 	}
@@ -389,25 +466,67 @@ func (rt *Runtime) keep(ctx context.Context, p Product, url string, tok secret.T
 	return nil
 }
 
-// ForgetProduct revokes and forgets p's token at url; false if none was kept.
+// ForgetProduct revokes and forgets p's tokens at url; false if none was
+// kept.
 func (rt *Runtime) ForgetProduct(ctx context.Context, p Product, url string) (bool, error) {
 	_, store, err := rt.Config()
 	if err != nil {
 		return false, err
 	}
 	key := auth.Key{Product: p.Name(), URL: url}
-	tok, err := store.Get(key)
-	if errors.Is(err, auth.ErrNoToken) {
-		return false, nil
+	_, err = store.Get(key)
+	if err != nil && !errors.Is(err, auth.ErrNoToken) {
+		return false, err
 	}
+	kept := err == nil
+	if kept {
+		if err := rt.forget(ctx, p, key); err != nil {
+			return true, err
+		}
+	}
+	orgs, err := rt.ForgetOrgs(ctx, p, url)
+	return kept || orgs, err
+}
+
+// ForgetOrgs revokes and forgets the tokens p has at url for single
+// organizations; false if there were none. A new sign-in starts with it:
+// they're the last one's.
+func (rt *Runtime) ForgetOrgs(ctx context.Context, p Product, url string) (bool, error) {
+	cfg, _, err := rt.Config()
 	if err != nil {
 		return false, err
 	}
-	if err := p.Revoke(ctx, rt, url, tok); err != nil {
-		rt.Warn("couldn't revoke the token on %s (%s); it may still be valid: revoke it in %s's settings.",
-			url, render.Safe(err.Error()), p.Title())
+	orgs := cfg.ProductOrgs(p.Name(), url)
+	if len(orgs) == 0 {
+		return false, nil
 	}
-	return true, store.Delete(key)
+	for _, org := range orgs {
+		if err := rt.forget(ctx, p, auth.Key{Product: p.Name(), URL: url, Org: org}); err != nil {
+			return true, err
+		}
+	}
+	cfg.SetProductOrgs(p.Name(), url, nil)
+	return true, rt.SaveConfig()
+}
+
+// forget revokes and forgets the token kept under key, if there's one.
+func (rt *Runtime) forget(ctx context.Context, p Product, key auth.Key) error {
+	_, store, err := rt.Config()
+	if err != nil {
+		return err
+	}
+	tok, err := store.Get(key)
+	if errors.Is(err, auth.ErrNoToken) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := p.Revoke(ctx, rt, key.URL, tok); err != nil {
+		rt.Warn("couldn't revoke the token on %s (%s); it may still be valid: revoke it in %s's settings.",
+			key.URL, render.Safe(err.Error()), p.Title())
+	}
+	return store.Delete(key)
 }
 
 // asExit gives sign-in failures their exit codes.
