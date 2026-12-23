@@ -12,14 +12,16 @@
           "id": "UsrAda7Kq2Xp",
           "last_name": "Lovelace",
           "name": "Ada",
-          "role": "owner"
+          "role": "owner",
+          "role_id": "RxwAda7Kq2Xp"
         },
         {
           "email": "bob@example.com",
           "id": "UsrBob8Mn3Yq",
           "last_name": "Smith",
           "name": "Bob",
-          "role": "member"
+          "role": "member",
+          "role_id": "RxmBob8Mn3Yq"
         }
       ],
       "next_cursor": null

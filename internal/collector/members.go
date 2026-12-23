@@ -66,29 +66,18 @@ func (a *app) member(ctx context.Context, cl *api.Client, org, who string) (*api
 		Message: fmt.Sprintf("%s isn't a member of %s", render.Safe(who), render.Safe(org))}
 }
 
-var roles = map[string]bool{"member": true, "admin": true, "owner": true}
-
-func checkRole(role string) error {
-	if !roles[role] {
-		return usageError{fmt.Errorf("unknown role %q: use member, admin or owner", role)}
-	}
-	return nil
-}
-
 func newMembersInviteCmd(a *app) *cobra.Command {
 	var role string
 	c := &cobra.Command{
 		Use:   "invite <email>...",
-		Short: "Invite people, by email (owners and admins)",
+		Short: "Invite people, by email (needs members: manage)",
 		Long: "Invite people to the organization; each gets an email with a link that\n" +
 			"lasts seven days. Inviting an address again replaces its pending\n" +
-			"invitation.",
+			"invitation. --role is any role the organization has, no further\n" +
+			"reaching than yours: chroma collector roles list.",
 		Example: "  chroma collector members invite new@example.com\n  chroma collector members invite ana@example.com bo@example.com --role admin",
 		Args:    argsBetween(1, 100),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := checkRole(role); err != nil {
-				return err
-			}
 			ctx := cmd.Context()
 			cl, org, err := a.orgClient(ctx)
 			if err != nil {
@@ -101,7 +90,7 @@ func newMembersInviteCmd(a *app) *cobra.Command {
 			})
 		},
 	}
-	c.Flags().StringVar(&role, "role", "member", "member, admin or owner")
+	c.Flags().StringVar(&role, "role", "member", "the role they get: its name, id or key")
 	return c
 }
 
@@ -142,15 +131,12 @@ func (a *app) each(ctx context.Context, args []string, do func(arg string) ([]by
 
 func newMembersRoleCmd(a *app) *cobra.Command {
 	return &cobra.Command{
-		Use:     "role <email> <member|admin|owner>",
-		Short:   "Change someone's role (owners and admins)",
-		Long:    "Change someone's role. The web app's rules apply: owners change anyone;\nadmins change admins and members, never owners; nobody changes their own.",
-		Example: "  chroma collector members role bob@example.com admin",
+		Use:     "role <email> <role>",
+		Short:   "Change someone's role (needs members: change)",
+		Long:    "Change someone's role to another the organization has, by name, id or a\nstarting role's key (owner, admin or member): chroma collector roles\nlist. Nobody gives or takes away a role that reaches further than their\nown, only owners make or change an owner, and nobody changes their own.",
+		Example: "  chroma collector members role bob@example.com admin\n  chroma collector members role bob@example.com \"Front desk\"",
 		Args:    argsBetween(2, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := checkRole(args[1]); err != nil {
-				return err
-			}
 			ctx := cmd.Context()
 			cl, org, err := a.orgClient(ctx)
 			if err != nil {
@@ -178,7 +164,7 @@ func newMembersRemoveCmd(a *app) *cobra.Command {
 	var yes bool
 	c := &cobra.Command{
 		Use:     "remove <email>",
-		Short:   "Remove someone from the organization (owners and admins)",
+		Short:   "Remove someone from the organization (needs members: manage)",
 		Example: "  chroma collector members remove bob@example.com\n  chroma collector members remove bob@example.com --yes",
 		Args:    argsBetween(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -218,7 +204,7 @@ func newMembersLeaveCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := a.confirm(yes, fmt.Sprintf("Leave %s? Only an owner or admin can bring you back.", render.Safe(org))); err != nil {
+			if err := a.confirm(yes, fmt.Sprintf("Leave %s? Only someone who may invite people can bring you back.", render.Safe(org))); err != nil {
 				return err
 			}
 			if _, err := cl.Send(ctx, http.MethodDelete, api.OrgPath(org)+"/members/me", nil, nil, nil); err != nil {

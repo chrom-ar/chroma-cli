@@ -23,7 +23,7 @@ func newSourcesListCmd(a *app) *cobra.Command {
 	var l listFlags
 	c := &cobra.Command{
 		Use:     "list",
-		Short:   "The project's identity sources and whether events arrive (owners and admins)",
+		Short:   "The project's identity sources and whether events arrive (needs keys: read)",
 		Example: "  chroma collector sources list\n  chroma collector sources list --project shop --json",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

@@ -46,8 +46,12 @@ func newProjectsListCmd(a *app) *cobra.Command {
 			return printList(ctx, a, cl, &l, api.OrgPath(org)+"/projects", nil, func(ps []api.Project) string {
 				rows := make([][]string, 0, len(ps))
 				for _, p := range ps {
+					unresolved := ""
+					if p.UnresolvedCount != nil {
+						unresolved = strconv.Itoa(*p.UnresolvedCount)
+					}
 					rows = append(rows, []string{p.Slug, p.Name, strings.Join(p.Platforms, ", "),
-						strconv.Itoa(p.UnresolvedCount), render.Ago(p.CreatedAt, now)})
+						unresolved, render.Ago(p.CreatedAt, now)})
 				}
 				return render.Table([]string{"SLUG", "NAME", "PLATFORMS", "UNRESOLVED", "CREATED"}, rows)
 			}, "No projects in "+render.Safe(org)+".")
@@ -166,7 +170,7 @@ func newProjectsEditCmd(a *app) *cobra.Command {
 	var name string
 	c := &cobra.Command{
 		Use:     "edit [<project>] --name <name>",
-		Short:   "Rename it (owners and admins); the slug stays",
+		Short:   "Rename it (needs projects: change); the slug stays",
 		Example: "  chroma collector projects edit shop --name Storefront",
 		Args:    argsBetween(0, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {

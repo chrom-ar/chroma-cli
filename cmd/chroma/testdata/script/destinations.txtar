@@ -64,7 +64,7 @@ stderr '^  url: must be an incoming webhook URL from Slack$'
 env COLLECTOR_TOKEN=cltp_test_token_bob
 fake-collector destinations.list.forbidden
 exits 1 chroma collector destinations list
-stderr '^ask an owner or admin of acme$'
+stderr '^it needs destinations: read; ask an owner of acme for a role with it$'
 env COLLECTOR_TOKEN=cltp_test_token_laptop
 
 # Usage mistakes are caught before calling Collector.

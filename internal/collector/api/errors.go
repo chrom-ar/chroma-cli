@@ -26,6 +26,8 @@ type Error struct {
 	Message    string              // For people, shown as given.
 	Fields     map[string][]string // Per-field messages on 422.
 	Accepted   map[string][]string // The values a field takes, when a 400 named them.
+	Area       string              // On a 403 for one's role: the area it needs,
+	Level      string              // and the level in it.
 	RetryAfter time.Duration       // From Retry-After, when given.
 }
 

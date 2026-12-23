@@ -345,6 +345,8 @@ func (c *Client) parseError(resp *reply, data []byte) *Error {
 		Message  string              `json:"message"`
 		Fields   map[string][]string `json:"fields"`
 		Accepted map[string][]string `json:"accepted"`
+		Area     string              `json:"area"`
+		Level    string              `json:"level"`
 	}
 	var rfc string
 	switch {
@@ -352,6 +354,7 @@ func (c *Client) parseError(resp *reply, data []byte) *Error {
 		e.Code = ""
 	case json.Unmarshal(env.Error, &obj) == nil && obj.Message != "":
 		e.Code, e.Message, e.Fields, e.Accepted = obj.Code, obj.Message, obj.Fields, obj.Accepted
+		e.Area, e.Level = obj.Area, obj.Level
 		if e.Code == "" {
 			e.Code = "http_error"
 		}

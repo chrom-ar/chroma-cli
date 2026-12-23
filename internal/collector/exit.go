@@ -1,8 +1,10 @@
 package collector
 
 import (
+	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/spf13/cobra"
@@ -12,6 +14,7 @@ import (
 	"github.com/chrom-ar/chroma-cli/internal/collector/target"
 	"github.com/chrom-ar/chroma-cli/internal/core"
 	"github.com/chrom-ar/chroma-cli/internal/exit"
+	"github.com/chrom-ar/chroma-cli/internal/render"
 )
 
 // usageError marks an error caused by how the command was invoked.
@@ -96,10 +99,11 @@ func (a *app) hint(err error) string {
 		// The client already waited as told, several times.
 		return "Collector still asked to wait after several tries: run fewer commands against this organization at once, then try again"
 	case errors.As(err, &apiErr) && apiErr.Code == "forbidden":
-		if a.org != "" {
-			return "ask an owner or admin of " + a.org
+		ask := "ask an owner of " + cmp.Or(a.org, "the organization")
+		if apiErr.Area != "" && apiErr.Level != "" {
+			return fmt.Sprintf("it needs %s: %s; %s for a role with it", render.Safe(apiErr.Area), render.Safe(apiErr.Level), ask)
 		}
-		return "ask an owner or admin of the organization"
+		return ask
 	}
 	return ""
 }

@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/orgs/acme/roles/owner",
+    "body": {
+      "permissions": {
+        "logs": "none"
+      }
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "message": "Owner always allows everything, and only owners decide who else is one."
+      }
+    }
+  }
+}

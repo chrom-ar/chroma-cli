@@ -10,7 +10,9 @@
     "status": 403,
     "body": {
       "error": {
+        "area": "members",
         "code": "forbidden",
+        "level": "change",
         "message": "Your role here doesn't allow it."
       }
     }

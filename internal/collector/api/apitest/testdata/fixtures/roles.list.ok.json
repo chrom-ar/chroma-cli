@@ -1,0 +1,94 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/roles"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "description": "Everything. Held by the organization's owners at auth.chrom.ar.",
+          "holders": 1,
+          "id": "RxwAda7Kq2Xp",
+          "key": "owner",
+          "name": "Owner",
+          "permissions": {
+            "audit": "read",
+            "blocks": "change",
+            "destinations": "delete",
+            "issues": "delete",
+            "keys": "delete",
+            "logs": "read",
+            "members": "manage",
+            "organization": "change",
+            "projects": "delete",
+            "roles": "manage",
+            "threats": "manage"
+          }
+        },
+        {
+          "description": "Everything but deleting projects and renaming the organization.",
+          "holders": 0,
+          "id": "RxaAda7Kq2Xp",
+          "key": "admin",
+          "name": "Admin",
+          "permissions": {
+            "audit": "read",
+            "blocks": "change",
+            "destinations": "delete",
+            "issues": "delete",
+            "keys": "delete",
+            "logs": "read",
+            "members": "manage",
+            "organization": "read",
+            "projects": "change",
+            "roles": "manage",
+            "threats": "manage"
+          }
+        },
+        {
+          "description": "Sees the projects, and works on issues, threats and incidents.",
+          "holders": 1,
+          "id": "RxmBob8Mn3Yq",
+          "key": "member",
+          "name": "Member",
+          "permissions": {
+            "audit": "none",
+            "blocks": "read",
+            "destinations": "none",
+            "issues": "change",
+            "keys": "none",
+            "logs": "read",
+            "members": "read",
+            "organization": "read",
+            "projects": "read",
+            "roles": "none",
+            "threats": "change"
+          }
+        },
+        {
+          "description": null,
+          "holders": 0,
+          "id": "Rxt7Kq2XpAb2",
+          "key": null,
+          "name": "Triage",
+          "permissions": {
+            "audit": "none",
+            "blocks": "none",
+            "destinations": "none",
+            "issues": "change",
+            "keys": "none",
+            "logs": "read",
+            "members": "none",
+            "organization": "read",
+            "projects": "read",
+            "roles": "none",
+            "threats": "none"
+          }
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

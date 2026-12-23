@@ -10,7 +10,9 @@
     "status": 403,
     "body": {
       "error": {
+        "area": "threats",
         "code": "forbidden",
+        "level": "manage",
         "message": "Your role here doesn't allow it."
       }
     }

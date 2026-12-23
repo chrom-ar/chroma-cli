@@ -37,7 +37,7 @@ stderr '"code":"never_block"'
 stderr '203\.0\.113\.0/24'
 fake-collector actions.block.forbidden
 exits 1 chroma collector actions block 203.0.113.9
-stderr 'ask an owner or admin of acme'
+stderr 'it needs blocks: change; ask an owner of acme for a role with it'
 fake-collector actions.block.read_only
 exits 3 chroma collector actions block 203.0.113.9
 
@@ -78,7 +78,7 @@ exits 0 chroma collector never-block remove Nbk7Kq2XpAb2
 stdout '^Removed Nbk7Kq2XpAb2 from the never-block list\.$'
 fake-collector never_block.list.forbidden
 exits 1 chroma collector never-block list
-stderr 'ask an owner or admin of acme'
+stderr 'it needs blocks: change; ask an owner of acme for a role with it'
 
 # A request the app refused for a block says so.
 fake-collector logs.list.blocked

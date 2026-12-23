@@ -210,6 +210,16 @@ func TestKeepsFields(t *testing.T) {
 	}
 }
 
+// A 403 for one's role names the area and the level it needs.
+func TestKeepsWhatA403Needs(t *testing.T) {
+	f := newFake(t, map[string][]*answer{"GET /orgs/a/roles": {{status: 403, body: `{"error":{"code":"forbidden","message":"No.","area":"roles","level":"read"}}`}}})
+	c, _ := f.client(t)
+	_, err := c.Get(context.Background(), "/orgs/a/roles", nil, nil)
+	if e := asError(t, err); e.Area != "roles" || e.Level != "read" {
+		t.Errorf("error = %+v", e)
+	}
+}
+
 func TestNonJSONErrorGivesStatusLine(t *testing.T) {
 	f := newFake(t, map[string][]*answer{"GET /me": {{status: 502, body: "<html>bad</html>", headers: map[string]string{"Content-Type": "text/html"}}}})
 	c, _ := f.client(t, func(o *Options) { o.MaxRetries = -1 })

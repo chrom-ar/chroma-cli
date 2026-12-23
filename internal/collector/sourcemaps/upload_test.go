@@ -421,9 +421,9 @@ func TestUploadRefusals(t *testing.T) {
 		{
 			name:      "personal forbidden",
 			project:   "acme/web",
-			reply:     reply{status: 403, body: v1Error("forbidden", "Only owners and admins upload.")},
+			reply:     reply{status: 403, body: v1Error("forbidden", "Your role here doesn't allow it.")},
 			maps:      2,
-			wantError: "HTTP 403: Only owners and admins upload. Uploading needs an owner or admin: ask an owner or admin of acme",
+			wantError: "HTTP 403: Your role here doesn't allow it. Uploading needs keys: change; ask an owner of acme for a role with it",
 			wantSent:  1,
 		},
 		{

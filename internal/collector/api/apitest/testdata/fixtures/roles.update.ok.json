@@ -1,0 +1,35 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/orgs/acme/roles/Rxt7Kq2XpAb2",
+    "body": {
+      "name": "Support",
+      "permissions": {
+        "threats": "read"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "description": null,
+      "holders": 0,
+      "id": "Rxt7Kq2XpAb2",
+      "key": null,
+      "name": "Support",
+      "permissions": {
+        "audit": "none",
+        "blocks": "none",
+        "destinations": "none",
+        "issues": "change",
+        "keys": "none",
+        "logs": "read",
+        "members": "none",
+        "organization": "read",
+        "projects": "read",
+        "roles": "none",
+        "threats": "read"
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/roles",
+    "body": {
+      "description": "First look at what breaks",
+      "name": "Triage",
+      "permissions": {
+        "issues": "change",
+        "logs": "read"
+      }
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "description": "First look at what breaks",
+      "holders": 0,
+      "id": "Rxt7Kq2XpAb2",
+      "key": null,
+      "name": "Triage",
+      "permissions": {
+        "audit": "none",
+        "blocks": "none",
+        "destinations": "none",
+        "issues": "change",
+        "keys": "none",
+        "logs": "read",
+        "members": "none",
+        "organization": "read",
+        "projects": "read",
+        "roles": "none",
+        "threats": "none"
+      }
+    }
+  }
+}

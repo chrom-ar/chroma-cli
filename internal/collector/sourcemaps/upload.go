@@ -402,7 +402,7 @@ func personalRefusal(status int, code, message, project string) (string, bool) {
 	case code == "read_only":
 		return text + ". This token is read-only; create one with write access, or run: chroma login", true
 	case status == http.StatusForbidden:
-		return text + ". Uploading needs an owner or admin: ask an owner or admin of " + org, true
+		return text + ". Uploading needs keys: change; ask an owner of " + org + " for a role with it", true
 	case status == http.StatusBadRequest || status == http.StatusNotFound:
 		return message, true
 	}

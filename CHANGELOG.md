@@ -2,6 +2,20 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma collector roles list|show|create|update|delete` manages the
+  organization's roles, a level in each area: `--allow
+  issues=change,logs=read`, and `--from member` to start from another's.
+- `members role` and `members invite --role` take any role the
+  organization has, by name, id or key, not only member, admin and owner.
+  An unknown one is Collector's refusal now, exit 1 instead of 2.
+- `orgs show` says what you may do in each area, and a refusal says the
+  level it needed: "it needs keys: change; ask an owner of acme for a
+  role with it".
+- `projects list` leaves the unresolved count empty when your role
+  doesn't see issues, instead of saying 0.
+
 ## 0.8.21
 
 - `chroma hkr scans show` and `scans follow` say when a scan finished as

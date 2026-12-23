@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -68,6 +69,15 @@ func (a *app) orgArg(ctx context.Context, args []string) (*api.Client, string, e
 func (a *app) printOrg(o *api.Org) {
 	a.out("%s (%s)", render.Safe(o.Name), render.Safe(o.Slug))
 	a.out("Your role: %s", render.Safe(o.Role))
+	var may []string
+	for _, area := range areasOf(o.Permissions) {
+		if level := o.Permissions[area]; level != "none" {
+			may = append(may, area+" "+level)
+		}
+	}
+	if len(may) > 0 {
+		a.out("You may: %s", render.Safe(strings.Join(may, ", ")))
+	}
 	a.out("%s", render.Safe(o.URL))
 }
 
@@ -100,7 +110,7 @@ func newOrgsEditCmd(a *app) *cobra.Command {
 	var name, slug string
 	c := &cobra.Command{
 		Use:   "edit [<org>]",
-		Short: "Rename it, or change its slug (owners)",
+		Short: "Rename it, or change its slug (needs organization: change)",
 		Long: "Rename the organization, or change its slug. A new slug changes its\n" +
 			"URLs, and the old one stops working: update --org and COLLECTOR_ORG.",
 		Example: "  chroma collector orgs edit acme --name \"Acme Labs\"\n  chroma collector orgs edit acme --slug acme-labs",

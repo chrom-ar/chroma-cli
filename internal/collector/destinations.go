@@ -92,7 +92,7 @@ func newDestinationsListCmd(a *app) *cobra.Command {
 	)
 	c := &cobra.Command{
 		Use:   "list",
-		Short: "The project's destinations, or the organization's (owners and admins)",
+		Short: "The project's destinations, or the organization's (needs destinations: read)",
 		Long: "The project's own destinations, or with --org-wide the organization's,\n" +
 			"which reach all its projects or the ones picked. A chat app's URL is\n" +
 			"masked: anyone with it can post to the channel.",

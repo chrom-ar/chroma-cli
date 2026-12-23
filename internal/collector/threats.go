@@ -307,7 +307,7 @@ func newThreatRulesWriteCmd(a *app, rewrite bool) *cobra.Command {
 			"Without a terminal: --dry-run only checks (--json prints Collector's\n" +
 			"answer, its token and spec included). --continue <token> goes on from\n" +
 			"that check with more words, or with none turns exactly that version on.\n" +
-			"Owners and admins only.",
+			"Needs threats: manage.",
 		Example: example,
 		Args:    argsBetween(minArgs, 1000),
 		RunE: func(cmd *cobra.Command, args []string) error {

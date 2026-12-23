@@ -49,5 +49,5 @@ stderr '^error: That doesn''t exist'
 env COLLECTOR_TOKEN=cltp_test_token_bob
 fake-collector sources.list.forbidden
 exits 1 chroma collector sources list
-stderr '^ask an owner or admin of acme$'
+stderr '^it needs keys: read; ask an owner of acme for a role with it$'
 

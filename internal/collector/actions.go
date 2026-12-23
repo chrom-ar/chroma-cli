@@ -281,7 +281,7 @@ func newNeverBlockListCmd(a *app) *cobra.Command {
 	var l listFlags
 	c := &cobra.Command{
 		Use:     "list",
-		Short:   "The never-block list, oldest first (owners and admins)",
+		Short:   "The never-block list, oldest first (needs blocks: change)",
 		Example: "  chroma collector never-block list\n  chroma collector never-block list --json",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

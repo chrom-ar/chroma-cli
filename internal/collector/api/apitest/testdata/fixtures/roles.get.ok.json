@@ -1,0 +1,29 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/roles/Rxt7Kq2XpAb2"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "description": null,
+      "holders": 0,
+      "id": "Rxt7Kq2XpAb2",
+      "key": null,
+      "name": "Triage",
+      "permissions": {
+        "audit": "none",
+        "blocks": "none",
+        "destinations": "none",
+        "issues": "change",
+        "keys": "none",
+        "logs": "read",
+        "members": "none",
+        "organization": "read",
+        "projects": "read",
+        "roles": "none",
+        "threats": "none"
+      }
+    }
+  }
+}

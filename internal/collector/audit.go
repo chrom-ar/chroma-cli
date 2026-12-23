@@ -19,7 +19,7 @@ func newAuditCmd(a *app) *cobra.Command {
 		Use:   "audit",
 		Short: "Who did what in the organization, newest first",
 		Long: "The organization's audit log, newest first: who did what, to what, and\n" +
-			"how (the web app, or \"CLI: <token name>\"). Owners and admins.",
+			"how (the web app, or \"CLI: <token name>\"). Needs audit: read.",
 		Example: "  chroma collector audit\n  chroma collector audit --org acme --limit 20\n  chroma collector audit --all --json",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

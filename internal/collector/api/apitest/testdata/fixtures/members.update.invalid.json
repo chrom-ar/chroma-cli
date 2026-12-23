@@ -13,7 +13,7 @@
         "code": "invalid",
         "fields": {
           "role": [
-            "must be member, admin or owner"
+            "must be one of owner, admin, member"
           ]
         },
         "message": "Some values aren't valid."

@@ -2,15 +2,19 @@ env COLLECTOR_TOKEN=cltp_test_token_laptop
 env COLLECTOR_ORG=acme
 
 # An email is resolved to the member's id through the list.
-fake-collector members.list.ok members.update.ok members.update.forbidden members.remove.ok members.leave.ok invitations.create.ok invitations.create.invalid me.ok
+fake-collector members.list.ok members.update.ok members.update.custom_role members.update.invalid members.update.forbidden members.remove.ok members.leave.ok invitations.create.ok invitations.create.invalid me.ok
 exits 0 chroma collector members role bob@example.com admin
 stdout '^bob@example\.com is now admin in acme\.$'
+
+# Any role the organization has, as typed: Collector knows which.
+exits 0 chroma collector members role bob@example.com triage
+stdout '^bob@example\.com is now Triage in acme\.$'
 
 exits 1 chroma collector members role ada@example.com member
 stderr '^error: Your role here doesn''t allow it\.$'
 
-exits 2 chroma collector members role bob@example.com boss
-stderr 'unknown role "boss"'
+exits 1 chroma collector members role bob@example.com boss
+stderr '^  role: must be one of owner, admin, member$'
 
 exits 1 chroma collector members role nobody@example.com admin
 stderr 'nobody@example\.com isn''t a member of acme'

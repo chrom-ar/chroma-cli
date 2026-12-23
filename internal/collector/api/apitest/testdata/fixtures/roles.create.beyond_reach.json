@@ -1,0 +1,21 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/roles",
+    "body": {
+      "name": "Triage",
+      "permissions": {
+        "logs": "read"
+      }
+    }
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "forbidden",
+        "message": "That role reaches further than yours. Ask someone whose role does."
+      }
+    }
+  }
+}

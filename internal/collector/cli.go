@@ -1,5 +1,5 @@
 // Package collector is chroma's collector command: Collector's
-// projects and their secrets, issues and logs, source maps, members and
+// projects and their secrets, issues and logs, source maps, members, roles and
 // the rest. It stays thin: the work is done by the packages it wires
 // together.
 package collector
@@ -88,7 +88,7 @@ func newRootCmd(a *app) *cobra.Command {
 	add("setup", newProjectsCmd(a), newDSNCmd(a), newSecretsCmd(a, uploadTokens), newSecretsCmd(a, serverKeys), newSourcesCmd(a), newDestinationsCmd(a), newOriginsCmd(a), newNeverBlockCmd(a))
 	add("work", newIssuesCmd(a), newLogsCmd(a), newThreatsCmd(a), newThreatRulesCmd(a), newActionsCmd(a))
 	add("ci", newUploadCmd(a), newTestCmd(a))
-	add("more", newOrgsCmd(a), newMembersCmd(a), newInvitationsCmd(a), newAuditCmd(a), newSpeedCmd(a), newSignalsCmd(a), newOpenCmd(a), newAPICmd(a), newGuideCmd(a))
+	add("more", newOrgsCmd(a), newMembersCmd(a), newRolesCmd(a), newInvitationsCmd(a), newAuditCmd(a), newSpeedCmd(a), newSignalsCmd(a), newOpenCmd(a), newAPICmd(a), newGuideCmd(a))
 	root.SetHelpCommandGroupID("more")
 	wrapErrors(root, a)
 

@@ -50,7 +50,7 @@ type Project struct {
 	Slug            string   `json:"slug"`
 	Name            string   `json:"name"`
 	Platforms       []string `json:"platforms"`
-	UnresolvedCount int      `json:"unresolved_count"`
+	UnresolvedCount *int     `json:"unresolved_count"` // nil: the caller's role doesn't see issues.
 	CreatedAt       string   `json:"created_at"`
 	URL             string   `json:"url"`
 	DSN             *string  `json:"dsn"`
@@ -159,6 +159,8 @@ type Org struct {
 	Role      string `json:"role"`
 	CreatedAt string `json:"created_at"`
 	URL       string `json:"url"`
+	// The caller's; lists leave it out.
+	Permissions Permissions `json:"permissions"`
 }
 
 // Invitation is a pending invitation to an organization.

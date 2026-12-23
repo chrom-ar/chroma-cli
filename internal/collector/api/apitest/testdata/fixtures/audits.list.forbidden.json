@@ -7,7 +7,9 @@
     "status": 403,
     "body": {
       "error": {
+        "area": "audit",
         "code": "forbidden",
+        "level": "read",
         "message": "Your role here doesn't allow it."
       }
     }

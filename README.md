@@ -150,7 +150,7 @@ chroma collector projects mute web                 # its issue emails off, for y
 ```sh
 chroma collector orgs list
 chroma collector orgs show acme
-chroma collector orgs edit acme --name "Acme Labs"          # owners; --slug changes its URLs
+chroma collector orgs edit acme --name "Acme Labs"          # --slug changes its URLs
 
 chroma collector members list
 chroma collector members invite ana@example.com --role admin
@@ -158,12 +158,23 @@ chroma collector members role bob@example.com admin
 chroma collector members remove bob@example.com             # asks first, or --yes
 chroma collector members leave acme                         # asks first, or --yes
 
+chroma collector roles list                                 # the starting ones and your own, and how many have each
+chroma collector roles show Support                         # its level in each area
+chroma collector roles create Support --allow issues=change,logs=read
+chroma collector roles create Triage --from member --allow threats=none  # a role's levels, changed
+chroma collector roles update Support --allow threats=read  # the other areas stay
+chroma collector roles delete Support                       # refused while someone has it
+
 chroma collector invitations list
 chroma collector invitations resend <id>
 chroma collector invitations revoke <id>
 
-chroma collector audit                                      # who did what (owners, admins)
+chroma collector audit                                      # who did what (needs audit: read)
 ```
+
+What each command needs is a level in an area, like `members: manage`;
+`chroma collector orgs show` says yours. `--role` takes any role the
+organization has.
 
 Which organization and project a command works on, strongest first:
 
@@ -257,8 +268,8 @@ chroma collector threat-rules threshold d-account-brute-force 30   # or default
 the rule in one sentence, what it would have caught over the last day and
 the records it matches. Then they ask before turning it on; type a change
 instead of `y` to tell Collector more. `--name` and `--description`
-replace the suggested ones, and `--yes` doesn't ask. Writing rules is for
-owners and admins.
+replace the suggested ones, and `--yes` doesn't ask. Writing rules
+needs `threats: manage`.
 
 Without a terminal, `--dry-run` only checks (with `--json`, Collector's
 answer, the rule as it runs it included), and `--continue <token>` goes
@@ -273,8 +284,8 @@ chroma collector threat-rules add --continue <token> --name 'Password guessing' 
 ### Actions
 
 What Collector asked your app to do about a threat: block an IP, or cut
-a user's or an account's sessions. Everyone reads them; owners and admins
-act.
+a user's or an account's sessions. Reading them needs
+`blocks: read`; acting, `blocks: change`.
 
 ```sh
 chroma collector actions list                                 # newest first; --active for standing blocks
@@ -349,7 +360,7 @@ COLLECTOR_UPLOAD_TOKEN=cltu_… COLLECTOR_DSN=https://clt_…@app.clt.chrom.ar \
   a file. Keep it in your CI's secrets.
 - The **DSN** (`--dsn` or `COLLECTOR_DSN`) says where Collector is.
 - Or, instead of both, a **personal token** (`chroma login`, or
-  `COLLECTOR_TOKEN`) of an owner or admin of the project, with `--org` and
+  `COLLECTOR_TOKEN`) of someone whose role has `keys: change`, with `--org` and
   `--project`. An upload token, when set, always wins.
 - The **release** is the same string your app reports.
 

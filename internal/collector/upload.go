@@ -46,8 +46,8 @@ func newUploadCmd(a *app) *cobra.Command {
 			"with a warning, and --delete leaves these alone.\n\n" +
 			"Credentials: COLLECTOR_UPLOAD_TOKEN, read only from the environment\n" +
 			"(create one with chroma collector upload-tokens create). Without it, a personal\n" +
-			"token of an owner or admin (chroma login, or COLLECTOR_TOKEN) with\n" +
-			"--org and --project.\n\n" +
+			"token (chroma login, or COLLECTOR_TOKEN) of someone whose role has\n" +
+			"keys: change, with --org and --project.\n\n" +
 			"Exit codes: 0 everything uploaded, 1 something failed, 2 wrong usage.",
 		Example: "  COLLECTOR_UPLOAD_TOKEN=cltu_… chroma collector upload ./dist --release \"$GIT_SHA\" --dsn \"$COLLECTOR_DSN\"\n" +
 			"  chroma collector upload ./dist --release 1.4.2 --url-prefix /assets --delete\n" +

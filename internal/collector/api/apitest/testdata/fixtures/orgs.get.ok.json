@@ -8,7 +8,21 @@
     "body": {
       "created_at": "2026-11-13T12:00:00Z",
       "name": "Acme",
+      "permissions": {
+        "audit": "read",
+        "blocks": "change",
+        "destinations": "delete",
+        "issues": "delete",
+        "keys": "delete",
+        "logs": "read",
+        "members": "manage",
+        "organization": "change",
+        "projects": "delete",
+        "roles": "manage",
+        "threats": "manage"
+      },
       "role": "owner",
+      "role_id": "RxwAda7Kq2Xp",
       "slug": "acme",
       "url": "http://clt.test/o/acme"
     }

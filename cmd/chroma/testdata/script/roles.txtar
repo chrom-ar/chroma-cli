@@ -1,0 +1,63 @@
+env COLLECTOR_TOKEN=cltp_test_token_laptop
+env COLLECTOR_ORG=acme
+
+# The starting roles and the organization's own. KEY is what members and
+# invitations call a starting role, whatever its name is now.
+fake-collector roles.list.ok roles.get.ok roles.create.ok roles.update.ok roles.delete.ok
+exits 0 chroma collector roles list
+stdout '^NAME    KEY     PEOPLE  DESCRIPTION$'
+stdout '^Owner   owner   1       Everything\. Held by the organization''s owners at auth\.chrom\.ar\.$'
+stdout '^Triage          0$'
+exits 0 chroma collector roles list --json
+stdout '"key": "owner"'
+
+exits 0 chroma collector roles show Rxt7Kq2XpAb2
+stdout '^Triage \(Rxt7Kq2XpAb2\)$'
+stdout '^People: 0$'
+stdout '^AREA          LEVEL$'
+stdout '^issues        change$'
+stdout '^logs          read$'
+stdout '^threats       none$'
+exits 0 chroma collector roles show Rxt7Kq2XpAb2 --json
+stdout '"holders": 0'
+
+# Levels come as area=level, in a list or one by one.
+exits 0 chroma collector roles create Triage --description 'First look at what breaks' --allow issues=change --allow logs=read
+stdout '^Created role "Triage" \(Rxt7Kq2XpAb2\)\.$'
+stderr '^Give it to someone: chroma collector members role <email> Rxt7Kq2XpAb2$'
+exits 0 chroma collector roles create Triage --description 'First look at what breaks' --allow issues=change,logs=read --json
+stdout '"name": "Triage"'
+
+# Only what's given changes.
+exits 0 chroma collector roles update Rxt7Kq2XpAb2 --name Support --allow threats=read
+stdout '^Updated "Support" \(Rxt7Kq2XpAb2\)\.$'
+
+exits 0 chroma collector roles delete Rxt7Kq2XpAb2
+stdout '^Deleted\.$'
+
+# Collector's refusals, as it words them.
+fake-collector roles.create.invalid roles.delete.in_use roles.update.owner roles.get.not_found
+exits 1 chroma collector roles create Admin
+stderr '^  name: is one of the starting roles'' names$'
+exits 1 chroma collector roles delete Rxt7Kq2XpAb2
+stderr '^error: Someone has this role\. Give them another one first\.$'
+exits 1 chroma collector roles update owner --allow logs=none
+stderr '^error: Owner always allows everything, and only owners decide who else is one\.$'
+exits 1 chroma collector roles show Nope7Kq2XpAb
+stderr '^error: That doesn''t exist'
+
+# A 403 says what it needs when Collector does.
+fake-collector roles.list.forbidden roles.create.beyond_reach
+exits 1 chroma collector roles list
+stderr '^it needs roles: read; ask an owner of acme for a role with it$'
+exits 1 chroma collector roles create Triage --allow logs=read
+stderr '^error: That role reaches further than yours\. Ask someone whose role does\.$'
+stderr '^ask an owner of acme$'
+
+# Usage mistakes are caught before calling Collector.
+exits 2 chroma collector roles create Triage --allow issues
+stderr '--allow takes area=level, like issues=change; got "issues"'
+exits 2 chroma collector roles update Triage
+stderr 'update needs something to change: --name, --description or --allow'
+exits 2 chroma collector roles create
+stderr 'missing arguments: chroma collector roles create <name>'

@@ -10,11 +10,13 @@
         {
           "name": "Acme",
           "role": "owner",
+          "role_id": "RxwAda7Kq2Xp",
           "slug": "acme"
         },
         {
           "name": "Globex",
           "role": "admin",
+          "role_id": "RxgAda7Kq2Xp",
           "slug": "globex"
         }
       ],

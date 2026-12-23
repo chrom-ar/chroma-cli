@@ -18,7 +18,7 @@ env COLLECTOR_TOKEN=cltp_test_token_bob
 fake-collector audits.list.forbidden
 exits 1 chroma collector audit
 stderr '^error: Your role here doesn''t allow it'
-stderr '^ask an owner or admin of acme$'
+stderr '^it needs audit: read; ask an owner of acme for a role with it$'
 
 # The audit log takes no filters.
 exits 2 chroma collector audit --actor ada@example.com
