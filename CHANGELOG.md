@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.26
 
 - `chroma hkr alerts create|update --live-scans` works now: each scan gets
   a thread in the organization's Abu, and `chroma hkr scans show` links to
