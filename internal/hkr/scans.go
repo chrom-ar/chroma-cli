@@ -201,6 +201,7 @@ func (a *app) scanText(s *api.Scan, domain string, steps []api.Step, detail stri
 	}
 	line("Error", render.Safe(s.ErrorText))
 	line("URL", render.Safe(s.URL))
+	line("Abu", render.Safe(abuText(s.AbuRequest)))
 	var shown []string
 	for _, st := range steps {
 		if detail != "all" && (st.Importance == "noise" || (detail == "key" && st.Importance != "key")) {

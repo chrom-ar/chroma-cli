@@ -327,9 +327,7 @@ func (a *app) findingText(f *api.Finding) string {
 	line("Target", f.Target)
 	line("Found", render.Time(f.FirstSeenAt, a.env.Location, "2 Jan 2006 15:04"))
 	line("URL", f.URL)
-	if r := f.AbuRequest; r != nil {
-		line("Abu", r.Status+": "+r.URL)
-	}
+	line("Abu", abuText(f.AbuRequest))
 	if s := f.SuggestedFixed; s != nil {
 		fmt.Fprintf(&b, "\nHKr thinks this is fixed: %s\n", render.Safe(s.Reason))
 		if s.URL != "" {

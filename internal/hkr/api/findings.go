@@ -62,7 +62,8 @@ type Finding struct {
 }
 
 // AbuRequest is the request HKr opened in the organization's Abu, for a
-// finding it can't fix itself. Status is open, claimed, resolved or closed.
+// finding it can't fix itself or as a scan's thread. Status is open,
+// claimed, resolved or closed.
 type AbuRequest struct {
 	URL    string `json:"url"`
 	Status string `json:"status"`

@@ -67,7 +67,7 @@ func TestAlertsCreateAbuAsks(t *testing.T) {
 	if code != ExitOK || !strings.Contains(stdout, "Created alert AbuTeam7Kq2X: Abu (abu).") {
 		t.Errorf("exit %d: %s%s", code, stdout, stderr)
 	}
-	for _, want := range []string{"in Abu's infra channel", "already confirmed", "everyone in acme's Abu", "[y/N]", "it won't show"} {
+	for _, want := range []string{"in Abu's infra channel", "already confirmed", "a thread for each scan", "Everyone in acme's Abu", "[y/N]", "it won't show"} {
 		if !strings.Contains(stderr, want) {
 			t.Errorf("stderr lacks %q: %s", want, stderr)
 		}
@@ -169,6 +169,14 @@ func TestAlertsAbuStates(t *testing.T) {
 				t.Errorf("list:\n%s", stdout)
 			}
 		})
+	}
+}
+
+func TestScanAbuThread(t *testing.T) {
+	a := newTestApp(Env{})
+	s := &api.Scan{Number: 3, AbuRequest: &api.AbuRequest{URL: "https://abu.test/requests/R1", Status: "resolved"}}
+	if got := a.scanText(s, "shop.example.com", nil, ""); !strings.Contains(got, "\nAbu       resolved: https://abu.test/requests/R1") {
+		t.Error(got)
 	}
 }
 

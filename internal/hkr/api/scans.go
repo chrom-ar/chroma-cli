@@ -35,6 +35,8 @@ type Scan struct {
 	Instruction string `json:"instruction"`
 	Completion  string `json:"completion"`
 	ErrorText   string `json:"error_text"`
+	// AbuRequest is the scan's thread in Abu. Only a scan read alone has it.
+	AbuRequest *AbuRequest `json:"abu_request"`
 
 	Raw json.RawMessage `json:"-"` // As HKr sent it.
 }

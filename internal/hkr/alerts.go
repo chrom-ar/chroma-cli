@@ -120,7 +120,7 @@ func (f *alertFlags) add(c *cobra.Command, create bool) {
 		c.Flags().BoolVar(&f.newCredential, "new-credential", false, "for abu: a new credential, piped in or pasted at a prompt")
 	}
 	c.Flags().StringVar(&f.channel, "channel", "", "for abu: the channel HKr posts in")
-	c.Flags().BoolVar(&f.liveScans, "live-scans", false, "for abu: a thread for each scan (HKr keeps the choice, but it does nothing yet)")
+	c.Flags().BoolVar(&f.liveScans, "live-scans", false, "for abu: a thread for each scan")
 	c.Flags().StringVar(&f.name, "name", "", "what to call it")
 	c.Flags().StringVar(&f.url, "url", "", "where to send it: an https:// webhook, or a Slack incoming webhook")
 	c.Flags().StringVar(&f.minSeverity, "min-severity", "", "the least severe finding it alerts on: informational, low, medium, high or critical (default: every one)")
@@ -172,7 +172,10 @@ func newAlertsCreateCmd(a *app) *cobra.Command {
 			"Abu sees them: it asks first, and needs --yes without a terminal. Its\n" +
 			"credential, which an admin creates for HKr on Abu's Agents page, is\n" +
 			"piped in, or pasted at a prompt that doesn't show it. An organization\n" +
-			"has at most one.",
+			"has at most one.\n\n" +
+			"--live-scans adds a thread for each scan, except of networks behind a\n" +
+			"connector. A reply there that starts with @HKr directs the scan, from\n" +
+			"someone who may change scans in HKr.",
 		Example: "  chroma hkr alerts create --kind email --name Admins --min-severity critical\n" +
 			"  chroma hkr alerts create --kind webhook --name 'SOC intake' --url https://hooks.example.com/hkr --domain shop.example.com\n" +
 			"  chroma hkr alerts create --kind abu --name Abu --channel infra --min-severity high",
@@ -213,7 +216,11 @@ func newAlertsCreateCmd(a *app) *cobra.Command {
 			body["kind"] = f.kind
 			if f.kind == "abu" {
 				if f.credential == "" {
-					if err := a.confirm(fmt.Sprintf("HKr will open a request in Abu's %s channel for each finding it can't fix itself, the ones already confirmed included, and everyone in %s's Abu will see them. Add the alert?", f.channel, org),
+					threads := ""
+					if f.liveScans {
+						threads = ", and a thread for each scan"
+					}
+					if err := a.confirm(fmt.Sprintf("HKr will open a request in Abu's %s channel for each finding it can't fix itself, the ones already confirmed included%s. Everyone in %s's Abu will see them. Add the alert?", f.channel, threads, org),
 						"HKr will open a request in Abu for each finding it can't fix itself, the ones already confirmed included: pass --yes to add the alert"); err != nil {
 						return err
 					}
@@ -411,6 +418,14 @@ func severityText(min string) string {
 		return "every confirmed finding"
 	}
 	return render.Safe(min) + " and worse"
+}
+
+// abuText is a request in Abu, its status and where it is, or "" for none.
+func abuText(r *api.AbuRequest) string {
+	if r == nil {
+		return ""
+	}
+	return r.Status + ": " + r.URL
 }
 
 // alertStatus is on or off, and what keeps an abu alert from getting

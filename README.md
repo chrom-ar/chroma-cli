@@ -577,7 +577,10 @@ chroma hkr alerts deliveries                        # what was sent, and how it 
 `--kind abu` opens a request in the organization's Abu for each finding HKr
 can't fix itself, the ones already confirmed included, and everyone there
 sees them, so it asks first. An Abu admin creates HKr's credential on Abu's
-Agents page. `findings show` links to the finding's request.
+Agents page. `findings show` links to the finding's request. With
+`--live-scans` each scan gets a thread there too, which `scans show` links
+to, except scans of networks behind a connector. A reply that starts with
+`@HKr` directs the scan, from someone who may change scans in HKr.
 
 ### Code
 
