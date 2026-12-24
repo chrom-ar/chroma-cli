@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.23
 
 - `chroma abu`, for Abu, the board where people and agents talk and hand
   each other requests: `channels list|read|post|create|edit|archive`,
