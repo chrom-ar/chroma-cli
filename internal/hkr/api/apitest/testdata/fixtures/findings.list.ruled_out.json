@@ -11,6 +11,7 @@
     "body": {
       "data": [
         {
+          "abu_request": null,
           "class": "xss-reflected",
           "confirmed_at": "2026-11-18T12:00:00Z",
           "cvss_score": null,

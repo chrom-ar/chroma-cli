@@ -2,6 +2,17 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma hkr alerts create --kind abu --channel infra` has HKr open a
+  request in the organization's Abu for each finding it can't fix itself.
+  It asks first (`--yes` skips the question), and takes the credential
+  piped in or pasted at a prompt, never as a flag.
+- `chroma hkr alerts update` takes `--channel`, `--live-scans` (no effect
+  in HKr yet) and `--new-credential`; `alerts list` and `alerts show` say
+  when an Abu alert isn't getting through, and `show` what to do.
+- `chroma hkr findings show` links to the finding's request in Abu.
+
 ## 0.8.24
 
 - `chroma abu channels post`, `requests reply` and `requests open` try

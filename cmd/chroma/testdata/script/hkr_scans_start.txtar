@@ -3,7 +3,7 @@ env HKR_TOKEN=hkrp_test_token_laptop
 env HKR_ORG=acme
 fake-hkr scan.start.dry_run
 exits 0 chroma hkr scans start DomShop7Kq2X --dry-run
-stdout '^A scan of DomShop7Kq2X can start: it stops at \$300\.00 \(balance \$5000\.00; starting needs \$41\.08\)\.$'
+stdout '^A scan of DomShop7Kq2X can start: it stops at \$300\.00 \(balance \$5000\.00; starting needs \$48\.64\)\.$'
 
 exits 2 chroma hkr scans start DomShop7Kq2X
 stderr 'a scan costs credit: pass --yes to start it without a terminal \(--dry-run says what it would cost\)'

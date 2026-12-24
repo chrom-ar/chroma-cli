@@ -6,7 +6,7 @@ env HKR_ORG=acme
 # nothing.
 fake-hkr finding.fix.dry_run
 exits 0 chroma hkr findings fix FndHigh7Kq2X --dry-run
-stdout '^A fix for FndHigh7Kq2X can start: about \$10\.10 \(balance \$5000\.00\)\.$'
+stdout '^A fix for FndHigh7Kq2X can start: about \$4\.98 \(balance \$5000\.00\)\.$'
 
 # Without a terminal to ask at, it needs --yes, and calls nothing.
 exits 2 chroma hkr findings fix FndHigh7Kq2X

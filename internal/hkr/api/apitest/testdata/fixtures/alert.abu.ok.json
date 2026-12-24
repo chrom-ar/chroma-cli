@@ -1,0 +1,33 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/alerts",
+    "body": {
+      "channel": "infra",
+      "credential": "abup_test_not_a_real_one",
+      "kind": "abu",
+      "live_scans": true,
+      "min_severity": "high",
+      "name": "Abu"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "channel": "infra",
+      "created_at": "2026-11-18T12:00:00Z",
+      "credential": "••••••al_one",
+      "destination": null,
+      "domain_ids": [],
+      "enabled": true,
+      "id": "AbuTeam7Kq2X",
+      "kind": "abu",
+      "live_scans": true,
+      "min_severity": "high",
+      "name": "Abu",
+      "signing_secret": null,
+      "state": "ok",
+      "updated_at": "2026-11-18T12:00:00Z"
+    }
+  }
+}

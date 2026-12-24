@@ -6,6 +6,7 @@
   "response": {
     "status": 200,
     "body": {
+      "abu_request": null,
       "accepted": null,
       "affected": "https://api.shop.example.com/orders/:id",
       "class": "idor",

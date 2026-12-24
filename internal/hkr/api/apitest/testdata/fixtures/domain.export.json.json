@@ -8,6 +8,7 @@
     "body": {
       "data": [
         {
+          "abu_request": null,
           "accepted": null,
           "affected": "https://api.shop.example.com/orders/:id",
           "class": "idor",
@@ -52,6 +53,7 @@
           "verification_state": "pending"
         },
         {
+          "abu_request": null,
           "accepted": null,
           "affected": "https://app.example.com/search?q=",
           "class": "xss-reflected",

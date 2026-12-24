@@ -567,10 +567,17 @@ chroma hkr alerts list
 chroma hkr alerts create --kind email --name Admins --min-severity critical
 chroma hkr alerts create --kind webhook --name 'SOC intake' --url https://hooks.example.com/hkr  # prints its signing secret, once
 chroma hkr alerts create --kind slack --name Security --url https://hooks.slack.com/services/…
+chroma hkr alerts create --kind abu --name Abu --channel infra < abu-credential.txt --yes  # or paste it at the prompt
 chroma hkr alerts update AwhSoc7Kq2Xp --disable
+chroma hkr alerts update AbuTeam7Kq2X --new-credential  # when Abu refuses the old one
 chroma hkr alerts delete AwhSoc7Kq2Xp
 chroma hkr alerts deliveries                        # what was sent, and how it went
 ```
+
+`--kind abu` opens a request in the organization's Abu for each finding HKr
+can't fix itself, the ones already confirmed included, and everyone there
+sees them, so it asks first. An Abu admin creates HKr's credential on Abu's
+Agents page. `findings show` links to the finding's request.
 
 ### Code
 

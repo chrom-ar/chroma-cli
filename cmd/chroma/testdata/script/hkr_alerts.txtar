@@ -31,11 +31,22 @@ stderr '^HKr shows it only now: keep it where the webhook''s receiver checks sig
 exits 1 chroma hkr alerts create --kind webhook --name Inside --url https://169.254.169.254/latest
 stderr '^  url: points at a private or internal network$'
 exits 2 chroma hkr alerts create --kind pager --name X
-stderr 'invalid --kind "pager": email, webhook or slack'
+stderr 'invalid --kind "pager": email, webhook, slack or abu'
 exits 2 chroma hkr alerts create --kind webhook --name X
 stderr '--url is needed for a webhook'
 exits 2 chroma hkr alerts create --kind email --name X --min-severity huge
 stderr 'invalid --min-severity "huge"'
+
+# Abu: findings already confirmed go there too, so it takes --yes here, and
+# the credential comes on stdin.
+fake-hkr alert.abu.ok
+exits 2 chroma hkr alerts create --kind abu --name Abu --channel infra --min-severity high --live-scans
+stderr 'pass --yes to add the alert'
+stdin credential.txt
+exits 0 chroma hkr alerts create --kind abu --name Abu --channel infra --min-severity high --live-scans --yes
+stdout '^Created alert AbuTeam7Kq2X: Abu \(abu\)\.$'
+! stdout abup_test
+! stderr abup_test
 
 # update and delete.
 fake-hkr alert.update.ok alert.delete.ok
@@ -58,3 +69,6 @@ stderr '^ask an admin of acme for the right to read alerts$'
 exits 1 chroma hkr alerts list --json
 stderr '"area":"alerts"'
 stderr '"right":"read"'
+
+-- credential.txt --
+abup_test_not_a_real_one

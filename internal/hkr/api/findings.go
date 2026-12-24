@@ -16,24 +16,25 @@ type DomainRef struct {
 // Finding is a finding as lists and changes show it. Detail fields come
 // with one finding (GET …/findings/:id).
 type Finding struct {
-	ID             string     `json:"id"`
-	Ref            string     `json:"ref"`
-	Title          string     `json:"title"`
-	Severity       string     `json:"severity"`
-	Status         string     `json:"status"`
-	State          string     `json:"state"`
-	Class          string     `json:"class"`
-	Source         string     `json:"source"`
-	CVSSScore      *float64   `json:"cvss_score"`
-	CVSSVector     string     `json:"cvss_vector"`
-	Domain         DomainRef  `json:"domain"`
-	Target         string     `json:"target"`
-	FixLivesIn     string     `json:"fix_lives_in"`
-	SuggestedFixed *Suggested `json:"suggested_fixed"`
-	FirstSeenAt    string     `json:"first_seen_at"`
-	ConfirmedAt    string     `json:"confirmed_at"`
-	UpdatedAt      string     `json:"updated_at"`
-	URL            string     `json:"url"`
+	ID             string      `json:"id"`
+	Ref            string      `json:"ref"`
+	Title          string      `json:"title"`
+	Severity       string      `json:"severity"`
+	Status         string      `json:"status"`
+	State          string      `json:"state"`
+	Class          string      `json:"class"`
+	Source         string      `json:"source"`
+	CVSSScore      *float64    `json:"cvss_score"`
+	CVSSVector     string      `json:"cvss_vector"`
+	Domain         DomainRef   `json:"domain"`
+	Target         string      `json:"target"`
+	FixLivesIn     string      `json:"fix_lives_in"`
+	SuggestedFixed *Suggested  `json:"suggested_fixed"`
+	AbuRequest     *AbuRequest `json:"abu_request"`
+	FirstSeenAt    string      `json:"first_seen_at"`
+	ConfirmedAt    string      `json:"confirmed_at"`
+	UpdatedAt      string      `json:"updated_at"`
+	URL            string      `json:"url"`
 	// VerificationState is HKr reading the saved evidence itself: verified,
 	// unverified, not_assessed, blocked, pending, or "" never confirmed.
 	VerificationState string `json:"verification_state"`
@@ -58,6 +59,13 @@ type Finding struct {
 	VerificationCheckedAt string   `json:"verification_checked_at"`
 
 	Raw json.RawMessage `json:"-"` // As HKr sent it.
+}
+
+// AbuRequest is the request HKr opened in the organization's Abu, for a
+// finding it can't fix itself. Status is open, claimed, resolved or closed.
+type AbuRequest struct {
+	URL    string `json:"url"`
+	Status string `json:"status"`
 }
 
 // Suggested is HKr's suggestion that a change fixed the finding, waiting

@@ -12,6 +12,7 @@
   "response": {
     "status": 200,
     "body": {
+      "abu_request": null,
       "class": "idor",
       "confirmed_at": "2026-11-18T12:00:00Z",
       "cvss_score": 7.5,
