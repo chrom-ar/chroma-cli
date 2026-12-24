@@ -6,6 +6,10 @@
   "response": {
     "status": 200,
     "body": {
+      "abu_request": {
+        "status": "claimed",
+        "url": "https://app.abu.chrom.ar/requests/Req1Kq2XpAb2?org=org_acme"
+      },
       "completion": null,
       "cost_usd": "0.00",
       "created_at": "2026-11-18T12:00:00Z",

@@ -6,6 +6,7 @@
   "response": {
     "status": 200,
     "body": {
+      "abu_request": null,
       "completion": "released",
       "cost_usd": "0.00",
       "created_at": "2026-11-18T12:00:00Z",

@@ -17,6 +17,8 @@ stdout '^TIMELINE$'
 stdout '^12:00  Mapped the orders API$'
 stdout '^12:00  Read another customer''s order$'
 
+exits 0 chroma hkr scans show DomShop7Kq2X 1
+stdout '^Abu       claimed: https://app\.abu\.chrom\.ar/requests/Req1Kq2XpAb2\?org=org_acme$'
 exits 0 chroma hkr scans show DomShop7Kq2X 1 --json
 stdout '"number": 1'
 
