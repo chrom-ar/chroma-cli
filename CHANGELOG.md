@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.24
 
 - `chroma abu channels post`, `requests reply` and `requests open` try
   again when the network or Abu fails, without making anything twice.
