@@ -20,6 +20,11 @@ type Detection struct {
 	// gives them; empty when no longer kept.
 	Records []json.RawMessage `json:"records"`
 	URL     string            `json:"url"`
+	// Pentest is the authorized pentest that set it off; nil for a real one.
+	Pentest *struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"pentest"`
 }
 
 // Evidence is a record behind a detection.

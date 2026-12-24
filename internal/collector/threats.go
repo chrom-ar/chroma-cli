@@ -44,32 +44,38 @@ func number(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
 
 func newThreatsListCmd(a *app) *cobra.Command {
 	var (
-		l      listFlags
-		status string
+		l               listFlags
+		status, pentest string
 	)
 	c := &cobra.Command{
 		Use:   "list",
 		Short: "Detections, last seen first",
 		Long: "Detections, last seen first: each is one subject (an IP, an account)\n" +
-			"firing one threat rule. Without --status, the open ones.",
-		Example: "  chroma collector threats list\n  chroma collector threats list --status all --json",
+			"firing one threat rule. Without --status, the open ones. What an\n" +
+			"authorized pentest set off is left out: --pentest lists one's.",
+		Example: "  chroma collector threats list\n  chroma collector threats list --pentest Pnt7Kq2XpAb2\n  chroma collector threats list --status all --json",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if pentest != "" && status != "" {
+				return usageError{errors.New("--pentest lists everything it set off: drop --status")}
+			}
 			ctx := cmd.Context()
 			cl, org, project, err := a.project(ctx, "")
 			if err != nil {
 				return err
 			}
 			empty := "No open threats."
-			switch status {
-			case "":
-			case "all":
+			switch {
+			case pentest != "":
+				empty = "That pentest set off nothing."
+			case status == "":
+			case status == "all":
 				empty = "No threats caught yet."
 			default:
 				empty = "No " + render.Safe(status) + " threats."
 			}
 			now := a.env.Now()
-			return printList(ctx, a, cl, &l, api.ProjectPath(org, project)+"/detections", api.Query{"status": status}, func(ds []api.Detection) string {
+			return printList(ctx, a, cl, &l, api.ProjectPath(org, project)+"/detections", api.Query{"status": status, "pentest": pentest}, func(ds []api.Detection) string {
 				rows := make([][]string, 0, len(ds))
 				for _, d := range ds {
 					rows = append(rows, []string{d.ID, d.Severity, d.Status, render.Clip(render.Safe(d.RuleName), 50),
@@ -80,6 +86,7 @@ func newThreatsListCmd(a *app) *cobra.Command {
 		},
 	}
 	c.Flags().StringVar(&status, "status", "", "open (default), resolved or all")
+	c.Flags().StringVar(&pentest, "pentest", "", "what this pentest set off, by its id")
 	l.add(c)
 	return c
 }
@@ -113,6 +120,9 @@ func newThreatsShowCmd(a *app) *cobra.Command {
 				d.RuleName + ": " + subjectText(d.Subject),
 				facts,
 				fmt.Sprintf("First seen %s · last seen %s", render.Ago(d.FirstSeenAt, now), render.Ago(d.LastSeenAt, now)),
+			}
+			if d.Pentest != nil {
+				lines = append(lines, fmt.Sprintf("From the pentest %q (%s): nothing to resolve", d.Pentest.Name, d.Pentest.ID))
 			}
 			for _, l := range lines {
 				a.out("%s", render.Safe(l))

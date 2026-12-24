@@ -1,6 +1,7 @@
 package collector
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -21,32 +22,50 @@ func parseWhen(s string, now time.Time, loc *time.Location, flag string) (string
 	bad := func(why string) error {
 		return usageError{fmt.Errorf("%s %q: %s; use 15m, 2h, 1d or an ISO time like 2026-11-13T09:00:00Z", flag, s, why)}
 	}
-	if m := relative.FindStringSubmatch(s); m != nil {
-		n, err := strconv.ParseInt(m[1], 10, 64)
-		if err != nil || n < 1 {
-			return "", bad("not a span")
-		}
-		unit := map[string]time.Duration{"s": time.Second, "m": time.Minute, "h": time.Hour, "d": 24 * time.Hour}[m[2]]
-		if n > math.MaxInt64/int64(unit) || n*int64(unit) > int64(100*365*24*time.Hour) {
-			return "", bad("too long ago")
-		}
-		return iso(now.Add(-time.Duration(n) * unit)), nil
+	span, ok, err := parseSpan(s)
+	switch {
+	case errors.Is(err, errTooLong):
+		return "", bad("too long ago")
+	case err != nil:
+		return "", bad(err.Error())
+	case ok:
+		return iso(now.Add(-span)), nil
 	}
+	t, ok := parseTime(s, loc)
+	if !ok {
+		return "", bad("not a time")
+	}
+	return iso(t), nil
+}
+
+var errTooLong = errors.New("too long")
+
+// parseSpan reads 30s, 15m, 2h or 1d; ok says s has that shape, and err
+// what's wrong with one that does.
+func parseSpan(s string) (span time.Duration, ok bool, err error) {
+	m := relative.FindStringSubmatch(s)
+	if m == nil {
+		return 0, false, nil
+	}
+	n, err := strconv.ParseInt(m[1], 10, 64)
+	if err != nil || n < 1 {
+		return 0, true, errors.New("not a span")
+	}
+	unit := map[string]time.Duration{"s": time.Second, "m": time.Minute, "h": time.Hour, "d": 24 * time.Hour}[m[2]]
+	if n > math.MaxInt64/int64(unit) || n*int64(unit) > int64(100*365*24*time.Hour) {
+		return 0, true, errTooLong
+	}
+	return time.Duration(n) * unit, true, nil
+}
+
+// parseTime reads an ISO 8601 time or date, in loc when it has no zone.
+func parseTime(s string, loc *time.Location) (time.Time, bool) {
 	for _, layout := range isoLayouts {
-		var (
-			t   time.Time
-			err error
-		)
-		if layout == time.RFC3339Nano {
-			t, err = time.Parse(layout, s)
-		} else {
-			t, err = time.ParseInLocation(layout, s, loc)
-		}
-		if err == nil {
-			return iso(t), nil
+		if t, err := time.ParseInLocation(layout, s, loc); err == nil {
+			return t, true
 		}
 	}
-	return "", bad("not a time")
+	return time.Time{}, false
 }
 
 func iso(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000Z07:00") }

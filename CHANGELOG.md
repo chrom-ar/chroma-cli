@@ -12,6 +12,11 @@ What changed in each release of `chroma`, for the people who use it.
 - `chroma login` gets Abu's token too. Approved for an agent, it acts as
   that agent; when the sign-in covers several organizations, pick one with
   `--org` or `chroma abu use`, without signing in again.
+- `chroma collector pentests list|show|create|edit|end|delete` marks an
+  authorized pentest: what its addresses set off is kept apart and alerts
+  nobody. `create` shows the addresses and the end, and asks first.
+  `threats list --pentest <id>` lists what one set off; the plain list
+  leaves it out.
 
 ## 0.8.22
 

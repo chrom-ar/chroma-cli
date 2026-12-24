@@ -286,6 +286,25 @@ chroma collector threat-rules add 'Make it 30' --continue <token> --dry-run
 chroma collector threat-rules add --continue <token> --name 'Password guessing' --yes
 ```
 
+### Pentests
+
+Mark an authorized pentest, and what its addresses set off is kept apart
+and alerts nobody, until it ends.
+
+```sh
+chroma collector pentests create 'External audit' --address 203.0.113.9 --address 198.51.100.0/28 --ends 3d
+chroma collector pentests list
+chroma collector pentests show Pnt7Kq2XpAb2            # how many rules caught it
+chroma collector threats list --pentest Pnt7Kq2XpAb2  # what it set off
+chroma collector pentests edit Pnt7Kq2XpAb2 --ends 2026-12-24T09:00:00Z
+chroma collector pentests end Pnt7Kq2XpAb2             # now; delete takes one that hasn't started
+```
+
+`create` shows the addresses and until when, and asks; `--yes` doesn't.
+It starts now unless `--starts` says when. `--ends` takes a time, or how
+long after the start (`8h`, `3d`), up to 30 days. Changing pentests needs
+`threats: manage`.
+
 ### Actions
 
 What Collector asked your app to do about a threat: block an IP, or cut

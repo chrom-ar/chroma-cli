@@ -23,6 +23,7 @@
           "id": "Det8Mn3YqBc3",
           "last_measure": 4,
           "last_seen_at": "2026-11-13T12:00:00Z",
+          "pentest": null,
           "rule_key": "d:probing",
           "rule_name": "Probing known paths",
           "severity": "medium",
