@@ -328,6 +328,34 @@ func TestWritesDontRetryServerErrors(t *testing.T) {
 	}
 }
 
+// With a key Abu makes one thing however often it's sent, so a create is
+// retried like a GET: the same key and body each time.
+func TestCreateRetriesWithItsKey(t *testing.T) {
+	f := newFake(t, map[string][]*answer{"POST /x": {{status: 502}, nil, {status: 200, body: `{"ok":1}`}}})
+	c, sleeps := f.client(t)
+	var out map[string]int
+	if _, err := c.Create(context.Background(), "/x", "key-1", map[string]string{"body": "Hi"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	if out["ok"] != 1 || len(f.calls) != 3 || len(*sleeps) != 2 {
+		t.Errorf("out = %v, calls = %d, sleeps = %v", out, len(f.calls), *sleeps)
+	}
+	for _, c := range f.calls {
+		if c.Header.Get("Idempotency-Key") != "key-1" || c.Body != `{"body":"Hi"}` {
+			t.Errorf("sent key %q, body %s", c.Header.Get("Idempotency-Key"), c.Body)
+		}
+	}
+}
+
+func TestCreateDoesntRetryRefusals(t *testing.T) {
+	f := newFake(t, map[string][]*answer{"POST /x": {v1Error(409, "key_reused", "Used already.")}})
+	c, _ := f.client(t)
+	_, err := c.Create(context.Background(), "/x", "key-1", map[string]string{}, nil)
+	if e := asError(t, err); e.Code != "key_reused" || len(f.calls) != 1 {
+		t.Errorf("code = %s, calls = %d", e.Code, len(f.calls))
+	}
+}
+
 func TestNetworkError(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
 	url := srv.URL

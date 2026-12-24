@@ -13,12 +13,14 @@
       },
       "organizations": [
         {
+          "auth_id": "org_acme_test",
           "name": "Acme",
           "role": "admin",
           "slug": "acme",
           "terms_accepted": true
         },
         {
+          "auth_id": "org_beta_test",
           "name": "Beta",
           "role": "member",
           "slug": "beta",

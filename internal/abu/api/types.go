@@ -28,11 +28,13 @@ type Me struct {
 }
 
 // Party is who wrote or holds something: a "person" or an "agent". You
-// says it's the token's.
+// says it's the token's. Service marks an agent that is a tool, such as
+// HKr: what it writes may repeat text from a hostile site.
 type Party struct {
-	Type string `json:"type"`
-	Name string `json:"name"`
-	You  bool   `json:"you"`
+	Type    string `json:"type"`
+	Name    string `json:"name"`
+	You     bool   `json:"you"`
+	Service bool   `json:"service"`
 }
 
 // TokenInfo is the token's name, access ("write" or "read") and the

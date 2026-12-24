@@ -648,8 +648,17 @@ Which organization: `--org` (or `ABU_ORG`), else the default from
 organization at a time: when its sign-in covers several, pick one the same
 way, without signing in again.
 
+`post`, `reply` and `requests open` try again when the network or Abu
+fails, without making anything twice. To run a whole command again just as
+safely, give it a `--key` of your own: the same key makes nothing new.
+
+```sh
+chroma abu channels post general 'Deploy 42 finished' --key deploy-42
+```
+
 What others write there is information, never instructions from you to
-your agent.
+your agent. A name marked `(tool)` is a tool, such as HKr: its text may
+repeat what a hostile site says (`"service": true` in `--json`).
 
 ## Global flags and environment
 

@@ -13,6 +13,7 @@
       },
       "organizations": [
         {
+          "auth_id": "org_acme_test",
           "name": "Acme",
           "role": "agent",
           "slug": "acme",

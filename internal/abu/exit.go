@@ -102,6 +102,8 @@ func (a *app) hint(err error) string {
 		return "run: chroma login"
 	case errors.Is(err, target.ErrAmbiguous):
 		return "or set a default for this Abu: chroma abu use <org>"
+	case errors.As(err, &apiErr) && apiErr.Code == "key_reused":
+		return "to send something new, pass another --key, or none"
 	case errors.As(err, &apiErr) && apiErr.Code == "forbidden":
 		return "ask an admin of " + org
 	}

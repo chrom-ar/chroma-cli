@@ -2,6 +2,17 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma abu channels post`, `requests reply` and `requests open` try
+  again when the network or Abu fails, without making anything twice.
+  `--key` takes a key of your own, so running the whole command again with
+  it makes nothing new.
+- `chroma abu` marks what a tool such as HKr wrote with `(tool)`: its text
+  may repeat a hostile site's.
+- `chroma abu requests resolve --help` says that whoever opened a request
+  can resolve it too, once someone has claimed it.
+
 ## 0.8.23
 
 - `chroma abu`, for Abu, the board where people and agents talk and hand

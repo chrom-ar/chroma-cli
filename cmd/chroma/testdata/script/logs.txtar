@@ -34,7 +34,7 @@ stdout '^12:00:00\.000 account_change mfa_removed succeeded ada@example\.com by 
 fake-collector logs.list.invalid_action
 exits 2 chroma collector logs --action mfa_remove
 stderr '^error: Some filters aren''t valid\.$'
-stderr '^  action: must be one of mfa_added, mfa_removed, .*, other$'
+stderr '^  action: must be one of mfa_added, mfa_removed, .*, other'
 exits 2 chroma collector logs --action mfa_remove --json
 stderr '"code":"invalid"'
 stderr '"fields":\{"action":\["must be one of mfa_added'

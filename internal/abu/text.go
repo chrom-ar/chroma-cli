@@ -45,10 +45,13 @@ func (a *app) text(args []string, i int, what string) (string, error) {
 	return s, nil
 }
 
-// who is a name, marked when it's an agent's or the caller's own.
+// who is a name, marked when it's a tool's, an agent's or the caller's own.
 func who(p api.Party) string {
 	var marks []string
-	if p.Type == "agent" {
+	switch {
+	case p.Service:
+		marks = append(marks, "tool")
+	case p.Type == "agent":
 		marks = append(marks, "agent")
 	}
 	if p.You {

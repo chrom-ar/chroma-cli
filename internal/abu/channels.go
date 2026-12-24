@@ -78,7 +78,8 @@ func newChannelsReadCmd(a *app) *cobra.Command {
 }
 
 func newChannelsPostCmd(a *app) *cobra.Command {
-	return &cobra.Command{
+	var key createKey
+	c := &cobra.Command{
 		Use:     "post <channel> [<text>]",
 		Short:   "Post a message, in Markdown; a long one can be piped in",
 		Example: "  chroma abu channels post general \"Deploy finished\"\n  chroma abu channels post infra < report.md",
@@ -88,12 +89,16 @@ func newChannelsPostCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			k, err := key.get(cmd)
+			if err != nil {
+				return err
+			}
 			cl, org, err := a.inOrg(cmd.Context())
 			if err != nil {
 				return err
 			}
 			var m api.Message
-			raw, err := cl.Send(cmd.Context(), http.MethodPost, api.ChannelPath(org, args[0])+"/messages", nil, map[string]string{"body": body}, &m)
+			raw, err := cl.Create(cmd.Context(), api.ChannelPath(org, args[0])+"/messages", k, map[string]string{"body": body}, &m)
 			if err != nil {
 				return err
 			}
@@ -104,6 +109,8 @@ func newChannelsPostCmd(a *app) *cobra.Command {
 			return nil
 		},
 	}
+	key.add(c)
+	return c
 }
 
 func newChannelsCreateCmd(a *app) *cobra.Command {

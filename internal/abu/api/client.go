@@ -31,7 +31,7 @@ const (
 	maxRetryAfter     = 60 * time.Second
 )
 
-// backoffs are the waits before each retry of a GET.
+// backoffs are the waits before each retry.
 var backoffs = [...]time.Duration{500 * time.Millisecond, time.Second}
 
 // Options configures a Client. Zero values pick sensible defaults.
@@ -43,7 +43,7 @@ type Options struct {
 	HTTPClient *http.Client
 	Logger     *slog.Logger // Requests and timings at debug level. Never tokens.
 	Timeout    time.Duration
-	MaxRetries int   // Retries of GETs on network and server errors; negative means none.
+	MaxRetries int   // Retries of GETs and creates on network and server errors; negative means none.
 	MaxBody    int64 // Largest answer read.
 	// NoRetry turns every retry off, 429 included: the device flow
 	// paces itself.
@@ -123,6 +123,16 @@ func (c *Client) Get(ctx context.Context, path string, q Query, out any) ([]byte
 // answer into out when out is not nil, and returns the raw answer, empty
 // for 204.
 func (c *Client) Send(ctx context.Context, method, path string, q Query, body, out any) ([]byte, error) {
+	return c.send(ctx, method, path, q, "", body, out)
+}
+
+// Create posts body to path under an Idempotency-Key. Abu makes one
+// thing per key, so it's retried like a GET.
+func (c *Client) Create(ctx context.Context, path, key string, body, out any) ([]byte, error) {
+	return c.send(ctx, http.MethodPost, path, nil, key, body, out)
+}
+
+func (c *Client) send(ctx context.Context, method, path string, q Query, key string, body, out any) ([]byte, error) {
 	var payload []byte
 	if body != nil {
 		var err error
@@ -130,7 +140,7 @@ func (c *Client) Send(ctx context.Context, method, path string, q Query, body, o
 			return nil, fmt.Errorf("encoding the request: %w", err)
 		}
 	}
-	data, err := c.do(ctx, method, path, q, payload, "application/json")
+	data, err := c.do(ctx, method, path, q, key, payload)
 	if err != nil {
 		return nil, err
 	}
@@ -145,22 +155,23 @@ func (c *Client) Send(ctx context.Context, method, path string, q Query, body, o
 
 // SendRaw sends payload as is with contentType, for `abu api`.
 func (c *Client) SendRaw(ctx context.Context, method, path string, q Query, payload []byte) ([]byte, error) {
-	return c.do(ctx, method, path, q, payload, "application/json")
+	return c.do(ctx, method, path, q, "", payload)
 }
 
-// do is one logical request: redirects, one 429 retry, and for GETs
-// retries on server and network errors.
-func (c *Client) do(ctx context.Context, method, path string, q Query, payload []byte, accept string) ([]byte, error) {
+// do is one logical request: redirects, one 429 retry, and for GETs and
+// requests with a key, retries on server and network errors.
+func (c *Client) do(ctx context.Context, method, path string, q Query, key string, payload []byte) ([]byte, error) {
+	repeatable := method == http.MethodGet || key != ""
 	u, err := c.url(path, q)
 	if err != nil {
 		return nil, err
 	}
 	redirects, failures, rateRetried := 0, 0, false
 	for {
-		resp, data, err := c.attempt(ctx, method, u, payload, accept)
+		resp, data, err := c.attempt(ctx, method, u, key, payload)
 		if err != nil {
 			var e *Error
-			if method == http.MethodGet && errors.As(err, &e) && e.Code == "network" && failures < c.o.MaxRetries {
+			if repeatable && errors.As(err, &e) && e.Code == "network" && failures < c.o.MaxRetries {
 				if err := c.wait(ctx, backoffs[failures], method, u, err); err != nil {
 					return nil, err
 				}
@@ -191,7 +202,7 @@ func (c *Client) do(ctx context.Context, method, path string, q Query, payload [
 			if err := c.wait(ctx, min(wait, maxRetryAfter), method, u, nil); err != nil {
 				return nil, err
 			}
-		case status >= 500 && method == http.MethodGet && failures < c.o.MaxRetries:
+		case status >= 500 && repeatable && failures < c.o.MaxRetries:
 			if err := c.wait(ctx, backoffs[failures], method, u, nil); err != nil {
 				return nil, err
 			}
@@ -207,15 +218,15 @@ func (c *Client) wait(ctx context.Context, d time.Duration, method string, u *ur
 	return c.o.Sleep(ctx, d)
 }
 
-// attempt sends the request once. A network failure is an *Error with
-// code "network"; a cancelled ctx is ctx's error.
 // reply is a response read whole.
 type reply struct {
 	StatusCode int
 	Header     http.Header
 }
 
-func (c *Client) attempt(ctx context.Context, method string, u *url.URL, payload []byte, accept string) (*reply, []byte, error) {
+// attempt sends the request once. A network failure is an *Error with
+// code "network"; a cancelled ctx is ctx's error.
+func (c *Client) attempt(ctx context.Context, method string, u *url.URL, key string, payload []byte) (*reply, []byte, error) {
 	actx, cancel := context.WithTimeout(ctx, c.o.Timeout)
 	defer cancel()
 
@@ -227,7 +238,10 @@ func (c *Client) attempt(ctx context.Context, method string, u *url.URL, payload
 	if err != nil {
 		return nil, nil, fmt.Errorf("building %s %s: %w", method, u.Path, err)
 	}
-	req.Header.Set("Accept", accept)
+	req.Header.Set("Accept", "application/json")
+	if key != "" {
+		req.Header.Set("Idempotency-Key", key)
+	}
 	if payload != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}

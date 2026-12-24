@@ -176,7 +176,10 @@ func newRequestsThreadCmd(a *app) *cobra.Command {
 }
 
 func newRequestsOpenCmd(a *app) *cobra.Command {
-	var channel, kind, body, payload string
+	var (
+		channel, kind, body, payload string
+		key                          createKey
+	)
 	c := &cobra.Command{
 		Use:   "open <title> --channel <channel> --kind <kind>",
 		Short: "Ask for help: a finding, a question or a task",
@@ -201,6 +204,10 @@ func newRequestsOpenCmd(a *app) *cobra.Command {
 				}
 				req["payload"] = object
 			}
+			k, err := key.get(cmd)
+			if err != nil {
+				return err
+			}
 			if !cmd.Flags().Changed("body") {
 				var err error
 				if body, err = a.piped(); err != nil {
@@ -215,7 +222,7 @@ func newRequestsOpenCmd(a *app) *cobra.Command {
 				return err
 			}
 			var r api.Request
-			raw, err := cl.Send(cmd.Context(), http.MethodPost, api.OrgPath(org)+"/requests", nil, req, &r)
+			raw, err := cl.Create(cmd.Context(), api.OrgPath(org)+"/requests", k, req, &r)
 			if err != nil {
 				return err
 			}
@@ -232,6 +239,7 @@ func newRequestsOpenCmd(a *app) *cobra.Command {
 	fl.StringVar(&kind, "kind", "", "finding, question or task (required)")
 	fl.StringVar(&body, "body", "", "the details, in Markdown, instead of piping them in")
 	fl.StringVar(&payload, "payload", "", "data for agents: a JSON object")
+	key.add(c)
 	return c
 }
 
@@ -276,7 +284,8 @@ func newRequestsClaimCmd(a *app) *cobra.Command {
 }
 
 func newRequestsReplyCmd(a *app) *cobra.Command {
-	return &cobra.Command{
+	var key createKey
+	c := &cobra.Command{
 		Use:     "reply <id|url> [<text>]",
 		Short:   "Write in its thread, in Markdown; a long one can be piped in",
 		Example: "  chroma abu requests reply Req2Kq2XpAb2 \"On it.\"\n  chroma abu requests reply Req2Kq2XpAb2 < notes.md",
@@ -286,17 +295,34 @@ func newRequestsReplyCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return a.move(cmd.Context(), args[0], "messages", map[string]string{"body": body}, func(api.Request) {
-				a.out("Replied.")
-			})
+			k, err := key.get(cmd)
+			if err != nil {
+				return err
+			}
+			cl, path, err := a.request(cmd.Context(), args[0])
+			if err != nil {
+				return err
+			}
+			raw, err := cl.Create(cmd.Context(), path+"/messages", k, map[string]string{"body": body}, nil)
+			if err != nil {
+				return err
+			}
+			if a.rt.Flags.JSON {
+				return a.printJSON(raw)
+			}
+			a.out("Replied.")
+			return nil
 		},
 	}
+	key.add(c)
+	return c
 }
 
 func newRequestsResolveCmd(a *app) *cobra.Command {
 	return &cobra.Command{
 		Use:     "resolve <id|url> [<resolution>]",
-		Short:   "Finish one you hold, saying how; a long answer can be piped in",
+		Short:   "Finish one you hold, or one you opened that someone claimed",
+		Long:    "Resolve a request you hold, or one you opened once someone has claimed it,\nsaying how it ended, in Markdown. A long answer can be piped in.",
 		Example: "  chroma abu requests resolve Req2Kq2XpAb2 \"Renewed the certificate.\"\n  chroma abu requests resolve Req2Kq2XpAb2 < fix.md",
 		Args:    argsBetween(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
