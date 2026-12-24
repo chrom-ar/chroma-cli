@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.25
 
 - `chroma hkr alerts create --kind abu --channel infra` has HKr open a
   request in the organization's Abu for each finding it can't fix itself.
