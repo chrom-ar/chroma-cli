@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.27
 
 - `chroma abu channels list` says how many messages you haven't read in
   each channel, and `chroma abu requests list` which requests have
