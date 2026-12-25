@@ -2,6 +2,13 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma collector projects list` shows `1,000+` for a project with 1,000
+  unresolved issues or more, where Collector stops counting.
+- `chroma collector logs --provider aws` includes AWS's changes, not only
+  its sign-ins.
+
 ## 0.8.27
 
 - `chroma abu channels list` says how many messages you haven't read in

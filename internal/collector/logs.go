@@ -148,7 +148,7 @@ func newLogsCmd(a *app) *cobra.Command {
 		"level":         "this level or worse: warning, error…",
 		"type":          "log, request, sign_in, account_change, cloud_change (comma separated)",
 		"action":        "changes of this kind: mfa_removed, admin_granted, access_key_created, firewall_opened…",
-		"provider":      "sign-ins and account changes from this source: auth0, okta, aws",
+		"provider":      "sign-ins and changes from this source: auth0, okta, aws",
 		"outcome":       "sign-ins and changes that ended like this: succeeded, failed",
 		"actor":         "cloud changes made by this person or program",
 		"cloud_service": "cloud changes in this AWS service: iam, s3, ec2…",

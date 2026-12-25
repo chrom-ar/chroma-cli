@@ -50,7 +50,7 @@ type Project struct {
 	Slug            string   `json:"slug"`
 	Name            string   `json:"name"`
 	Platforms       []string `json:"platforms"`
-	UnresolvedCount *int     `json:"unresolved_count"` // nil: the caller's role doesn't see issues.
+	UnresolvedCount *int     `json:"unresolved_count"` // Up to 1000, which means that or more. nil: the caller's role doesn't see issues.
 	CreatedAt       string   `json:"created_at"`
 	URL             string   `json:"url"`
 	DSN             *string  `json:"dsn"`

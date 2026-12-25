@@ -46,12 +46,8 @@ func newProjectsListCmd(a *app) *cobra.Command {
 			return printList(ctx, a, cl, &l, api.OrgPath(org)+"/projects", nil, func(ps []api.Project) string {
 				rows := make([][]string, 0, len(ps))
 				for _, p := range ps {
-					unresolved := ""
-					if p.UnresolvedCount != nil {
-						unresolved = strconv.Itoa(*p.UnresolvedCount)
-					}
 					rows = append(rows, []string{p.Slug, p.Name, strings.Join(p.Platforms, ", "),
-						unresolved, render.Ago(p.CreatedAt, now)})
+						unresolvedText(p.UnresolvedCount), render.Ago(p.CreatedAt, now)})
 				}
 				return render.Table([]string{"SLUG", "NAME", "PLATFORMS", "UNRESOLVED", "CREATED"}, rows)
 			}, "No projects in "+render.Safe(org)+".")
@@ -229,4 +225,17 @@ func newProjectsMuteCmd(a *app, mute bool) *cobra.Command {
 			return nil
 		},
 	}
+}
+
+// maxUnresolved is where Collector stops counting: that many or more.
+const maxUnresolved = 1000
+
+func unresolvedText(count *int) string {
+	switch {
+	case count == nil:
+		return ""
+	case *count >= maxUnresolved:
+		return "1,000+"
+	}
+	return strconv.Itoa(*count)
 }
