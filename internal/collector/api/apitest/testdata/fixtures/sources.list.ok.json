@@ -21,6 +21,7 @@
           "name": "Okta",
           "provider": "okta",
           "refused": null,
+          "regions": [],
           "url": "http://clt.test/api/sources/Src7Kq2XpAb2"
         }
       ],

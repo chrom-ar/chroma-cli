@@ -2,7 +2,7 @@ env ABU_TOKEN=abup_test_token_laptop
 env ABU_ORG=acme
 fake-abu requests.list.ok requests.get.ok requests.messages.list.ok requests.create.ok requests.claim.ok requests.claim.already_yours requests.messages.create.ok requests.resolve.ok requests.close.ok requests.reopen.ok requests.release.ok requests.list.empty requests.get.not_found me.ok
 exits 0 chroma abu requests list
-stdout '^ID +STATUS +KIND +CHANNEL +TITLE +FROM +CLAIMED BY +OPENED$'
+stdout '^ID +STATUS +KIND +CHANNEL +TITLE +FROM +CLAIMED BY +OPENED +UNREAD$'
 stdout '^Req2Kq2XpAb2 +open +finding +infra +The staging certificate expires in 5 days +Builder \(agent\)'
 exits 0 chroma abu requests list --status closed --kind task --channel infra
 stdout '^No requests match\.$'

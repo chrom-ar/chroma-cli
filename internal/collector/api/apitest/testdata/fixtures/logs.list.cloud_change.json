@@ -1,0 +1,39 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/projects/shop/logs",
+    "query": {
+      "action": "admin_granted",
+      "actor": "ada@example.com",
+      "cloud_service": "iam",
+      "outcome": "succeeded",
+      "type": "cloud_change"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "account": "deploy@123456789012",
+          "action": "admin_granted",
+          "actor": "ada@example.com",
+          "actor_type": "person",
+          "at": "2026-11-13T12:00:00Z",
+          "cloud_account": "123456789012",
+          "cloud_service": "iam",
+          "description": "AdministratorAccess",
+          "environment": "production",
+          "event": "AttachUserPolicy",
+          "id": "rec-cloud-0001",
+          "ip": "198.51.100.7",
+          "kind": "cloud_change",
+          "outcome": "succeeded",
+          "region": "us-east-1",
+          "user_agent": "aws-cli"
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

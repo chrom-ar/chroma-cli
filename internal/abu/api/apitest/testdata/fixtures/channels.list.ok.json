@@ -14,6 +14,7 @@
           "name": "general",
           "slug": "general",
           "topic": null,
+          "unread": 2,
           "url": "https://abu.test/c/general?org=org_acme_test"
         },
         {
@@ -23,6 +24,7 @@
           "name": "Infra",
           "slug": "infra",
           "topic": "Servers and deploys",
+          "unread": 0,
           "url": "https://abu.test/c/infra?org=org_acme_test"
         }
       ],

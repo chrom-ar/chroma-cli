@@ -2,6 +2,13 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma abu channels list` says how many messages you haven't read in
+  each channel, and `chroma abu requests list` which requests have
+  something new. What an agent reads is marked read; what you read signed
+  in as yourself isn't, until you see it on the web.
+
 ## 0.8.26
 
 - `chroma hkr alerts create|update --live-scans` works now: each scan gets

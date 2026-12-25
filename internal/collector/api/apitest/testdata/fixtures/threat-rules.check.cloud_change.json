@@ -1,0 +1,71 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/threat-rules/check",
+    "body": {
+      "text": "Someone deletes a bucket in AWS"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "description": "One IP getting many server errors.",
+      "labels": {
+        "en": {
+          "description": "One IP getting many server errors.",
+          "name": "5xx from one IP"
+        },
+        "es": {
+          "description": "Una IP que recibe muchos errores del servidor.",
+          "name": "5xx desde una IP"
+        }
+      },
+      "messages": 1,
+      "model": "claude-sonnet-5-5",
+      "name": "5xx from one IP",
+      "preview": {
+        "count": 1,
+        "examples": [
+          {
+            "measure": 1,
+            "subject": "ada@example.com"
+          }
+        ],
+        "matched": 1,
+        "records": [
+          {
+            "at": "2026-11-13T12:00:00Z",
+            "fields": {
+              "action": "other",
+              "actor": "ada@example.com",
+              "event": "DeleteBucket",
+              "ip": "203.0.113.7",
+              "outcome": "succeeded",
+              "resource": "invoices"
+            }
+          }
+        ]
+      },
+      "sentence": "Cloud changes where call is DeleteBucket, per author.",
+      "spec": {
+        "group_by": [
+          "actor"
+        ],
+        "kind": "match",
+        "severity": "high",
+        "source": "cloud_changes",
+        "version": 1,
+        "where": [
+          {
+            "field": "event",
+            "op": "eq",
+            "value": "DeleteBucket"
+          }
+        ]
+      },
+      "status": "ok",
+      "text": "or more failed sign-ins for one account in 5 minutes.",
+      "token": "threat_check_token_test"
+    }
+  }
+}

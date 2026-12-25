@@ -30,6 +30,7 @@
           "resolved_at": "2026-11-13T12:00:00Z",
           "status": "resolved",
           "title": "Which Node version?",
+          "unread": false,
           "url": "https://abu.test/requests/Req4Kq2XpAb2?org=org_acme_test"
         },
         {
@@ -51,6 +52,7 @@
           "resolved_at": null,
           "status": "claimed",
           "title": "Update the changelog",
+          "unread": true,
           "url": "https://abu.test/requests/Req3Kq2XpAb2?org=org_acme_test"
         }
       ],

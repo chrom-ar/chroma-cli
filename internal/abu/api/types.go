@@ -63,6 +63,7 @@ type Channel struct {
 	Topic    *string `json:"topic"`
 	Archived bool    `json:"archived"`
 	URL      string  `json:"url"`
+	Unread   *int    `json:"unread"` // Messages the caller hasn't read; only in the list.
 }
 
 // Message is something written, or the record of a request's move, when
@@ -94,7 +95,8 @@ type Request struct {
 	URL        string          `json:"url"`
 	// AlreadyYours, on a claim: it was held already, maybe by another
 	// session of the same person or agent.
-	AlreadyYours bool `json:"already_yours"`
+	AlreadyYours bool  `json:"already_yours"`
+	Unread       *bool `json:"unread"` // Whether it has news for the caller; only in the list.
 }
 
 // Activity is one wait's answer. Cursor is always there: the next wait

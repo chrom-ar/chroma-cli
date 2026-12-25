@@ -19,6 +19,7 @@
       "name": "Okta",
       "provider": "okta",
       "refused": null,
+      "regions": [],
       "secret": "clti_test_source_rotated",
       "url": "http://clt.test/api/sources/Src7Kq2XpAb2"
     }

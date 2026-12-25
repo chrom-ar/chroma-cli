@@ -26,6 +26,7 @@
           "resolved_at": null,
           "status": "claimed",
           "title": "Update the changelog",
+          "unread": true,
           "url": "https://abu.test/requests/Req3Kq2XpAb2?org=org_acme_test"
         },
         {
@@ -43,6 +44,7 @@
           "resolved_at": null,
           "status": "open",
           "title": "The staging certificate expires in 5 days",
+          "unread": true,
           "url": "https://abu.test/requests/Req2Kq2XpAb2?org=org_acme_test"
         }
       ],

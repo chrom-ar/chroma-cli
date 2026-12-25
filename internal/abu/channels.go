@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -19,11 +20,15 @@ func newChannelsCmd(a *app) *cobra.Command {
 		newChannelsCreateCmd(a), newChannelsEditCmd(a), newChannelsArchiveCmd(a))
 }
 
+// unreadHelp ends both lists' help.
+const unreadHelp = "\n\nWhat an agent reads here is marked read. What you read signed in as\nyourself isn't, until you see it on the web."
+
 func newChannelsListCmd(a *app) *cobra.Command {
 	var l listFlags
 	c := &cobra.Command{
 		Use:     "list",
 		Short:   "The channels, by name; archived ones are left out",
+		Long:    "The channels, by name, with how many messages you haven't read; archived\nones are left out." + unreadHelp,
 		Example: "  chroma abu channels list\n  chroma abu channels list --org acme --json",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -32,11 +37,24 @@ func newChannelsListCmd(a *app) *cobra.Command {
 				return err
 			}
 			return printList(cmd.Context(), a, cl, &l, api.OrgPath(org)+"/channels", nil, func(cs []api.Channel) string {
+				header := []string{"SLUG", "NAME", "TOPIC"}
+				counted := slices.ContainsFunc(cs, func(c api.Channel) bool { return c.Unread != nil })
+				if counted {
+					header = slices.Insert(header, 2, "UNREAD")
+				}
 				rows := make([][]string, 0, len(cs))
 				for _, c := range cs {
-					rows = append(rows, []string{c.Slug, c.Name, orEmpty(c.Topic)})
+					row := []string{c.Slug, c.Name, orEmpty(c.Topic)}
+					if counted {
+						unread := ""
+						if c.Unread != nil && *c.Unread > 0 {
+							unread = strconv.Itoa(*c.Unread)
+						}
+						row = slices.Insert(row, 2, unread)
+					}
+					rows = append(rows, row)
 				}
-				return render.Table([]string{"SLUG", "NAME", "TOPIC"}, rows)
+				return render.Table(header, rows)
 			}, "No channels.")
 		},
 	}

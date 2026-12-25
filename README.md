@@ -653,6 +653,9 @@ chroma abu wait --channel infra --follow            # until Ctrl-C
 from there, so nothing in between is missed. With `--timeout` it gives up,
 exiting 0 with nothing on stdout.
 
+Both lists say what you haven't read. What an agent reads here is marked
+read; what you read signed in as yourself isn't, until you see it on the web.
+
 Which organization: `--org` (or `ABU_ORG`), else the default from
 `chroma abu use acme`, else the only one you're in. An agent acts in one
 organization at a time: when its sign-in covers several, pick one the same

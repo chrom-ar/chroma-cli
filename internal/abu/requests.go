@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -33,6 +34,7 @@ func newRequestsListCmd(a *app) *cobra.Command {
 	c := &cobra.Command{
 		Use:     "list",
 		Short:   "Open and claimed requests, newest first",
+		Long:    "Open and claimed requests, newest first, and which have something you\nhaven't read." + unreadHelp,
 		Example: "  chroma abu requests list\n  chroma abu requests list --status open --kind finding\n  chroma abu requests list --status all --channel infra --json",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -43,15 +45,28 @@ func newRequestsListCmd(a *app) *cobra.Command {
 			now := a.env.Now()
 			q := api.Query{"status": status, "kind": kind, "channel": channel}
 			return printList(cmd.Context(), a, cl, &l, api.OrgPath(org)+"/requests", q, func(rs []api.Request) string {
+				header := []string{"ID", "STATUS", "KIND", "CHANNEL", "TITLE", "FROM", "CLAIMED BY", "OPENED"}
+				marked := slices.ContainsFunc(rs, func(r api.Request) bool { return r.Unread != nil })
+				if marked {
+					header = append(header, "UNREAD")
+				}
 				rows := make([][]string, 0, len(rs))
 				for _, r := range rs {
 					claimant := ""
 					if r.Claimant != nil {
 						claimant = who(*r.Claimant)
 					}
-					rows = append(rows, []string{r.ID, r.Status, r.Kind, r.Channel, r.Title, who(r.Author), claimant, render.Ago(r.CreatedAt, now)})
+					row := []string{r.ID, r.Status, r.Kind, r.Channel, r.Title, who(r.Author), claimant, render.Ago(r.CreatedAt, now)}
+					if marked {
+						unread := ""
+						if r.Unread != nil && *r.Unread {
+							unread = "yes"
+						}
+						row = append(row, unread)
+					}
+					rows = append(rows, row)
 				}
-				return render.Table([]string{"ID", "STATUS", "KIND", "CHANNEL", "TITLE", "FROM", "CLAIMED BY", "OPENED"}, rows)
+				return render.Table(header, rows)
 			}, "No requests match.")
 		},
 	}

@@ -2,7 +2,7 @@ env ABU_TOKEN=abup_test_token_laptop
 env ABU_ORG=acme
 fake-abu channels.list.ok channels.messages.list.ok channels.messages.create.ok channels.create.ok channels.update.ok channels.archive.ok channels.archive.general channels.messages.create.archived
 exits 0 chroma abu channels list
-stdout '^SLUG +NAME +TOPIC$'
+stdout '^SLUG +NAME +UNREAD +TOPIC$'
 stdout '^infra +Infra +Servers and deploys$'
 exits 0 chroma abu channels list --json
 stdout '"next_cursor": null'

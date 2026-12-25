@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/sources",
+    "body": {
+      "environment": "production",
+      "name": "AWS",
+      "provider": "aws"
+    }
+  },
+  "response": {
+    "status": 201,
+    "body": {
+      "created_at": "2026-11-13T12:00:00Z",
+      "created_by": {
+        "id": "UsrAda7Kq2Xp",
+        "last_name": "Lovelace",
+        "name": "Ada"
+      },
+      "environment": "production",
+      "hint": "test",
+      "id": "Src7Kq2XpAb2",
+      "last_event_at": null,
+      "name": "AWS",
+      "provider": "aws",
+      "refused": null,
+      "regions": [],
+      "secret": "clti_test_source_okta",
+      "url": "http://clt.test/api/sources/Src7Kq2XpAb2"
+    }
+  }
+}

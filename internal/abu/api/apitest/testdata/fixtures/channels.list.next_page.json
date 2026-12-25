@@ -17,6 +17,7 @@
           "name": "general",
           "slug": "general",
           "topic": null,
+          "unread": 2,
           "url": "https://abu.test/c/general?org=org_acme_test"
         }
       ],
