@@ -8,7 +8,7 @@
     "body": {
       "error": {
         "code": "already_claimed",
-        "message": "Bob already holds this request."
+        "message": "\"Bob\" already holds this request."
       }
     }
   }

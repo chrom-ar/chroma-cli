@@ -45,7 +45,7 @@ stdout '^Released '
 
 fake-abu requests.claim.already_claimed requests.resolve.invalid_transition requests.release.forbidden requests.create.invalid requests.list.invalid
 exits 1 chroma abu requests claim Req3Kq2XpAb2
-stderr 'Bob already holds this request'
+stderr '"Bob" already holds this request'
 exits 1 chroma abu requests resolve Req2Kq2XpAb2 Done.
 stderr 'status doesn''t allow that'
 exits 1 chroma abu requests release Req3Kq2XpAb2
