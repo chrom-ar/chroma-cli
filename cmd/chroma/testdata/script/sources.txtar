@@ -32,11 +32,20 @@ stderr '^This is the only time it''s shown\. The previous secret works for 24 ho
 exits 0 chroma collector sources delete Src7Kq2XpAb2
 stdout '^Deleted\.$'
 
+# AWS: a secret for its template, not a header; regions report by themselves.
+fake-collector sources.create.aws sources.list.aws
+exits 0 chroma collector sources create AWS --provider aws --env production
+stdout '^Secret  clti_test_source_okta$'
+! stdout 'Authorization|URL'
+stderr '^AWS source "AWS" \(Src7Kq2XpAb2\), for production\. The template \(CloudFormation or OpenTofu\) and its steps are on the project''s Sources page; it asks for this secret:$'
+exits 0 chroma collector sources list
+stdout '2 regions, no events yet \(is CloudTrail on\?\), eu-west-1 quiet since 5m ago'
+
 # Usage mistakes are caught before calling Collector.
 exits 2 chroma collector sources create Okta --env production
-stderr 'create needs --provider: auth0 or okta'
+stderr 'create needs --provider: auth0, okta or aws'
 exits 2 chroma collector sources create Okta --provider okta
-stderr 'create needs --env: the environment its sign-ins belong to \(prod, staging…\)'
+stderr 'create needs --env: the environment its events belong to \(prod, staging…\)'
 exits 2 chroma collector sources create --provider okta --env production
 
 # Collector's refusals.

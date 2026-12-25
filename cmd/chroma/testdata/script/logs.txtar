@@ -25,6 +25,11 @@ fake-collector logs.list.unavailable
 exits 1 chroma collector logs
 stderr '^error: Logs can''t be read right now'
 
+# Changes in a cloud account, by who, where and how they ended.
+fake-collector logs.list.cloud_change
+exits 0 chroma collector logs --type cloud_change --action admin_granted --actor ada@example.com --cloud-service iam --outcome succeeded
+stdout '^12:00:00\.000 cloud_change admin_granted succeeded iam AttachUserPolicy us-east-1 deploy@123456789012 by ada@example\.com 198\.51\.100\.7 AdministratorAccess$'
+
 # Account changes, by what changed and where.
 fake-collector logs.list.account_change
 exits 0 chroma collector logs --type account_change --action mfa_removed --provider okta

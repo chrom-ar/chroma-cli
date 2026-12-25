@@ -224,6 +224,25 @@ func TestFollowJoinRefusedNamesTheField(t *testing.T) {
 	}
 }
 
+// A change in a cloud account says what was done and which call did it;
+// one Collector doesn't name shows only its call. Any field may be missing.
+func TestCloudChangeLines(t *testing.T) {
+	a := newTestApp(Env{
+		Location: time.UTC,
+		Now:      func() time.Time { return time.Date(2026, 11, 13, 0, 5, 0, 0, time.UTC) },
+	})
+	for in, want := range map[string]string{
+		`{"kind":"cloud_change","at":"2026-11-13T00:00:01Z","action":"admin_granted","outcome":"succeeded","cloud_service":"iam","event":"AttachUserPolicy","region":"us-east-1","account":"deploy@123456789012","actor":"ada@example.com","ip":"198.51.100.7","description":"AdministratorAccess"}`: "00:00:01.000 cloud_change admin_granted succeeded iam AttachUserPolicy us-east-1 deploy@123456789012 by ada@example.com 198.51.100.7 AdministratorAccess",
+		`{"kind":"cloud_change","at":"2026-11-13T00:00:02Z","action":"other","outcome":"failed","error":"AccessDenied","cloud_service":"s3","event":"DeleteBucket","resource":"invoices"}`:                                                                                                           "00:00:02.000 cloud_change failed AccessDenied s3 DeleteBucket invoices",
+		`{"kind":"cloud_change","at":"2026-11-13T00:00:03Z"}`: "00:00:03.000 cloud_change",
+	} {
+		p := a.recordPrinter(false)
+		if got := p.line(decodeRecords([]json.RawMessage{[]byte(in)})[0]); got != want {
+			t.Errorf("line = %q\nwant   %q", got, want)
+		}
+	}
+}
+
 func TestRecordLines(t *testing.T) {
 	a := newTestApp(Env{
 		Location: time.UTC,

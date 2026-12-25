@@ -131,6 +131,7 @@ chroma collector server-keys create "API servers"  # for sending logs; prints th
 chroma collector server-keys list
 chroma collector server-keys revoke <id>
 chroma collector sources create Okta --provider okta --env prod  # Auth0/Okta sign-ins; prints the URL and secret once
+chroma collector sources create AWS --provider aws --env prod  # an AWS account's changes; prints the secret its template asks for
 chroma collector sources list                      # waiting, receiving, or refusing and why
 chroma collector sources rotate <id>               # new secret once; the previous one works for a day
 chroma collector sources delete <id>
@@ -237,6 +238,7 @@ chroma collector logs --since 15m                             # the last 15 minu
 chroma collector logs --request F3xAbCdEfGh                   # one request: the id on its error
 chroma collector logs --ip 203.0.113.9 --since 1d             # what one address did
 chroma collector logs --status 5xx --env prod
+chroma collector logs --type cloud_change --cloud-service iam  # what changed in AWS; also --actor, --outcome
 chroma collector logs timeout                                 # words search messages, paths, accounts
 chroma collector logs -f --level warning                      # follow new records live
 ```

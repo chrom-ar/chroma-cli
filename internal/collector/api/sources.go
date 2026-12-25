@@ -2,8 +2,8 @@ package api
 
 import "github.com/chrom-ar/chroma-cli/internal/secret"
 
-// Source is an identity provider (Auth0, Okta) that posts a project's
-// sign-ins and account changes to URL.
+// Source is an identity provider (Auth0, Okta) or an AWS account that
+// posts a project's sign-ins, account changes and cloud changes to URL.
 type Source struct {
 	ID          string   `json:"id"`
 	Provider    string   `json:"provider"`
@@ -15,8 +15,17 @@ type Source struct {
 	Refused     *Refusal `json:"refused"` // What was refused since the last event stored, or nil.
 	CreatedBy   *User    `json:"created_by"`
 	CreatedAt   string   `json:"created_at"`
+	// Regions are AWS's that report, whether or not an event came from them.
+	Regions []SourceRegion `json:"regions"`
 	// Only in the answers to create and rotate, once.
 	Secret secret.Token `json:"secret"`
+}
+
+// SourceRegion is an AWS region that reports. Quiet is one that stopped.
+type SourceRegion struct {
+	Region     string  `json:"region"`
+	LastSeenAt *string `json:"last_seen_at"`
+	Quiet      bool    `json:"quiet"`
 }
 
 // Refusal counts a source's refused events: unauthorized, invalid,

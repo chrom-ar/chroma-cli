@@ -8,6 +8,12 @@ What changed in each release of `chroma`, for the people who use it.
   each channel, and `chroma abu requests list` which requests have
   something new. What an agent reads is marked read; what you read signed
   in as yourself isn't, until you see it on the web.
+- `chroma collector sources create --provider aws` connects an AWS account
+  and prints the secret its template asks for. `sources list` says how many
+  regions report, which went quiet, and when no event has come yet.
+- `chroma collector logs` and `threats show` print AWS's changes
+  (`cloud_change`): what was done, the call, where and by whom. `logs` also
+  filters by `--outcome`, `--actor` and `--cloud-service`.
 
 ## 0.8.26
 
