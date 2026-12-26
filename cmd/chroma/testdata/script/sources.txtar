@@ -41,6 +41,11 @@ stderr '^AWS source "AWS" \(Src7Kq2XpAb2\), for production\. The template \(Clou
 exits 0 chroma collector sources list
 stdout '2 regions, no events yet \(is CloudTrail on\?\), eu-west-1 quiet since 5m ago'
 
+# A firewall: how many events were too many to keep today.
+fake-collector sources.list.aws_waf
+exits 0 chroma collector sources list
+stdout '^Src7Kq2XpAb2 +Firewall +aws_waf +production +clti_…test +waiting · 12000 left out today \(too many at once\) '
+
 # Usage mistakes are caught before calling Collector.
 exits 2 chroma collector sources create Okta --env production
 stderr 'create needs --provider: auth0, okta, aws or aws_waf'

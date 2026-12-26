@@ -133,7 +133,7 @@ chroma collector server-keys revoke <id>
 chroma collector sources create Okta --provider okta --env prod  # Auth0/Okta sign-ins; prints the URL and secret once
 chroma collector sources create AWS --provider aws --env prod  # an AWS account's changes; prints the secret its template asks for
 chroma collector sources create Firewall --provider aws_waf --env prod  # what AWS WAF stops; the same
-chroma collector sources list                      # waiting, receiving, or refusing and why
+chroma collector sources list                      # waiting, receiving, or refusing and why; what a firewall left out today
 chroma collector sources rotate <id>               # new secret once; the previous one works for a day
 chroma collector sources delete <id>
 chroma collector destinations create '#alerts' --kind slack --kinds issues,threats < slack-url.txt  # the URL piped in or pasted, never a flag

@@ -19,6 +19,7 @@ func TestSourceStatus(t *testing.T) {
 	now := time.Date(2026, 11, 13, 12, 5, 0, 0, time.UTC)
 	last := "2026-11-13T12:00:00Z"
 	heard := api.SourceRegion{Region: "us-east-1", LastSeenAt: &last}
+	leftOut := func(n int) *int { return &n }
 	quiet := func(name string) api.SourceRegion {
 		return api.SourceRegion{Region: name, LastSeenAt: &last, Quiet: true}
 	}
@@ -37,6 +38,10 @@ func TestSourceStatus(t *testing.T) {
 		{api.Source{LastEventAt: &last, Regions: []api.SourceRegion{quiet("a"), quiet("b"), quiet("c"), quiet("d"), quiet("e")}},
 			"receiving · 5m ago · 5 regions, a quiet since 5m ago, b quiet since 5m ago, c quiet since 5m ago and 2 more quiet"},
 		{api.Source{Regions: []api.SourceRegion{{Region: "a", Quiet: true}}}, "1 region, no events yet (is CloudTrail on?), a quiet"},
+		// A firewall: what was over the budget doesn't come later.
+		{api.Source{LastEventAt: &last, LeftOutToday: leftOut(12000)}, "receiving · 5m ago · 12000 left out today (too many at once)"},
+		{api.Source{LastEventAt: &last, LeftOutToday: leftOut(0)}, "receiving · 5m ago"},
+		{api.Source{LeftOutToday: leftOut(1)}, "waiting · 1 left out today (too many at once)"},
 	} {
 		if got := sourceStatus(tt.s, now); got != tt.want {
 			t.Errorf("sourceStatus(%+v) = %q, want %q", tt.s, got, tt.want)

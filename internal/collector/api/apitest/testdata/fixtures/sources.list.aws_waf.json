@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/projects/shop/sources"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "created_at": "2026-11-13T12:00:00Z",
+          "created_by": {
+            "id": "UsrAda7Kq2Xp",
+            "last_name": "Lovelace",
+            "name": "Ada"
+          },
+          "environment": "production",
+          "hint": "test",
+          "id": "Src7Kq2XpAb2",
+          "last_event_at": null,
+          "left_out_today": 12000,
+          "name": "Firewall",
+          "provider": "aws_waf",
+          "refused": null,
+          "regions": [],
+          "url": "http://clt.test/api/sources/Src7Kq2XpAb2"
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

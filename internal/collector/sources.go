@@ -22,8 +22,12 @@ func newSourcesCmd(a *app) *cobra.Command {
 func newSourcesListCmd(a *app) *cobra.Command {
 	var l listFlags
 	c := &cobra.Command{
-		Use:     "list",
-		Short:   "The project's sources and whether events arrive (needs keys: read)",
+		Use:   "list",
+		Short: "The project's sources and whether events arrive (needs keys: read)",
+		Long: "The project's sources and whether events arrive. Needs keys: read.\n\n" +
+			"left out today: firewall events that were too many to keep, which don't\n" +
+			"arrive later. It counts from midnight UTC and for the whole project, so\n" +
+			"two firewalls show the same number.",
 		Example: "  chroma collector sources list\n  chroma collector sources list --project shop --json",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -53,8 +57,17 @@ func newSourcesListCmd(a *app) *cobra.Command {
 
 // sourceStatus is waiting (nothing yet), receiving (with the last
 // event), or refusing (why, how many, since when). An AWS one adds its
-// regions, which report before any event comes.
+// regions, which report before any event comes, and a firewall what was
+// left out today.
 func sourceStatus(s api.Source, now time.Time) string {
+	status := arrivals(s, now)
+	if s.LeftOutToday != nil && *s.LeftOutToday > 0 {
+		status += fmt.Sprintf(" · %d left out today (too many at once)", *s.LeftOutToday)
+	}
+	return status
+}
+
+func arrivals(s api.Source, now time.Time) string {
 	switch {
 	case s.Refused != nil:
 		return fmt.Sprintf("refusing: %s (%d, %s)", strings.ReplaceAll(s.Refused.Reason, "_", " "), s.Refused.Count, render.Ago(s.Refused.At, now))

@@ -17,6 +17,10 @@ type Source struct {
 	CreatedAt   string   `json:"created_at"`
 	// Regions are AWS's that report, whether or not an event came from them.
 	Regions []SourceRegion `json:"regions"`
+	// LeftOutToday is how many firewall events were too many to keep since
+	// midnight UTC: the whole project's, the same on each of its firewalls.
+	// Nil for other providers.
+	LeftOutToday *int `json:"left_out_today"`
 	// Only in the answers to create and rotate, once.
 	Secret secret.Token `json:"secret"`
 }
