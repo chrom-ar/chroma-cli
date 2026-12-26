@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.29
 
 - `chroma collector sources list` says how many firewall events were too
   many to keep today.
