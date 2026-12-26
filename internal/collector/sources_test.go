@@ -1,10 +1,16 @@
 package collector
 
 import (
+	"bytes"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/chrom-ar/chroma-cli/internal/collector/api"
+	"github.com/chrom-ar/chroma-cli/internal/exit"
 )
 
 // A source says whether events arrive: none yet, the last one, or why
@@ -34,6 +40,32 @@ func TestSourceStatus(t *testing.T) {
 	} {
 		if got := sourceStatus(tt.s, now); got != tt.want {
 			t.Errorf("sourceStatus(%+v) = %q, want %q", tt.s, got, tt.want)
+		}
+	}
+}
+
+// A firewall's source is set up with a template, as an AWS account's:
+// what it needs is the secret alone, not a URL and a header.
+func TestFirewallSourceSecret(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":"Src7Kq2XpAb2","name":"Edge","provider":"aws_waf","environment":"prod","secret":"clti_test_waf","url":"https://clt.test/api/sources/Src7Kq2XpAb2"}`)
+	}))
+	t.Cleanup(srv.Close)
+	vars := map[string]string{"COLLECTOR_URL": srv.URL, "COLLECTOR_TOKEN": "cltp_test", "COLLECTOR_ORG": "acme", "COLLECTOR_PROJECT": "shop"}
+	for _, tt := range []struct {
+		args []string
+		says string
+	}{
+		{[]string{"create", "Edge", "--provider", "aws_waf", "--env", "prod"}, `AWS WAF source "Edge" (Src7Kq2XpAb2), for prod. The template`},
+		{[]string{"rotate", "Src7Kq2XpAb2"}, "Update its template with it, in every region where you applied it:"},
+	} {
+		var stdout, stderr bytes.Buffer
+		code := Run(t.Context(), append([]string{"sources"}, tt.args...), Env{
+			Stdout: &stdout, Stderr: &stderr, Getenv: func(k string) string { return vars[k] }, ConfigDir: t.TempDir(),
+		})
+		if code != exit.OK || stdout.String() != "Secret  clti_test_waf\n" || !strings.Contains(stderr.String(), tt.says) {
+			t.Errorf("%v: exit %d, stdout %q, stderr %q", tt.args, code, stdout.String(), stderr.String())
 		}
 	}
 }

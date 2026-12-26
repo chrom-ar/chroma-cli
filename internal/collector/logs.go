@@ -16,7 +16,7 @@ import (
 )
 
 // logFilters are the flags sent under the endpoint's own names.
-var logFilterNames = []string{"env", "server", "service", "request", "user", "ip", "account", "status", "path", "level", "type", "action", "provider", "outcome", "actor", "cloud_service"}
+var logFilterNames = []string{"env", "server", "service", "request", "user", "ip", "account", "status", "path", "level", "type", "action", "provider", "outcome", "actor", "cloud_service", "rule", "host"}
 
 type logsFlags struct {
 	l                listFlags
@@ -58,16 +58,19 @@ func newLogsCmd(a *app) *cobra.Command {
 	f := &logsFlags{filters: map[string]*string{}}
 	c := &cobra.Command{
 		Use:   "logs [words...]",
-		Short: "Log lines, requests, sign-ins, account and cloud changes, oldest at the top",
+		Short: "Log lines, requests, sign-ins, changes and firewall events, oldest at the top",
 		Long: "What a project's servers and sources sent: log lines, requests, sign-ins,\n" +
-			"account changes and cloud changes (AWS), in one timeline, oldest at the top. Words search messages,\n" +
-			"paths and accounts.\n\n" +
+			"account changes, cloud changes (AWS) and firewall events (AWS WAF), in one\n" +
+			"timeline, oldest at the top. Words search messages, paths and accounts.\n\n" +
+			"A firewall event is a request a rule acted on: blocked and challenged ones\n" +
+			"never reached the application; counted ones went through.\n\n" +
 			"One page at a time (Older: --cursor … for the next), or --all. --follow\n" +
 			"streams new records live until Ctrl-C; with --json, one record per line.",
 		Example: "  chroma collector logs --since 15m\n" +
 			"  chroma collector logs --request F3xAbCdEfGh --markdown\n" +
 			"  chroma collector logs --status 5xx --env prod\n" +
 			"  chroma collector logs --type cloud_change --cloud-service iam --since 1d\n" +
+			"  chroma collector logs --type firewall_event --host shop.example.com\n" +
 			"  chroma collector logs -f --level warning",
 		Args: argsBetween(0, 100),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -141,17 +144,19 @@ func newLogsCmd(a *app) *cobra.Command {
 		"service":       "only this OpenTelemetry service.name",
 		"request":       "only this request (the id on its error)",
 		"user":          "only this user",
-		"ip":            "requests, sign-ins and changes from this address, and their lines",
+		"ip":            "requests, sign-ins, changes and firewall events from this address, and their lines",
 		"account":       "sign-ins and changes of this account, or cloud changes it made",
 		"status":        "requests with this status: 404, 5xx…",
 		"path":          "requests to this path",
 		"level":         "this level or worse: warning, error…",
-		"type":          "log, request, sign_in, account_change, cloud_change (comma separated)",
-		"action":        "changes of this kind: mfa_removed, admin_granted, access_key_created, firewall_opened…",
-		"provider":      "sign-ins and changes from this source: auth0, okta, aws",
+		"type":          "log, request, sign_in, account_change, cloud_change, firewall_event (comma separated)",
+		"action":        "changes of this kind: mfa_removed, admin_granted, protection_removed…; or firewall events: blocked, challenged, counted",
+		"provider":      "what this source sent: auth0, okta, aws, aws_waf",
 		"outcome":       "sign-ins and changes that ended like this: succeeded, failed",
 		"actor":         "cloud changes made by this person or program",
 		"cloud_service": "cloud changes in this AWS service: iam, s3, ec2…",
+		"rule":          "firewall events this rule stopped or counted, by its whole name",
+		"host":          "firewall events for this site, by its whole name",
 	}
 	for _, name := range logFilterNames {
 		f.filters[name] = fl.String(strings.ReplaceAll(name, "_", "-"), "", help[name])
@@ -222,6 +227,11 @@ type record struct {
 	Region       string `json:"region"`
 	Resource     string `json:"resource"`
 	Error        any    `json:"error"`
+	// For a firewall event.
+	Host     string `json:"host"`
+	Rule     string `json:"rule"`
+	Firewall string `json:"firewall"`
+	Country  string `json:"country"`
 }
 
 func decodeRecords(raw []json.RawMessage) []record {
@@ -303,6 +313,9 @@ func (p *recordPrinter) line(r record) string {
 		failure, _ := r.Error.(string)
 		parts = append(parts, "cloud_change", action, r.Outcome, failure, r.CloudService, r.Event, r.Region,
 			r.Resource, r.Account, by, r.IP, render.Clip(r.Description, 200))
+	case "firewall_event":
+		parts = append(parts, "firewall_event", r.Action, r.Method, render.Clip(r.Host+r.Path, 200),
+			render.Clip(r.Rule, 200), r.Firewall, r.Country, r.IP)
 	default:
 		parts = append(parts, r.Level, render.Clip(r.Message, 200), r.RequestID)
 	}

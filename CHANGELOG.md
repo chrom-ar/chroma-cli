@@ -8,6 +8,13 @@ What changed in each release of `chroma`, for the people who use it.
   unresolved issues or more, where Collector stops counting.
 - `chroma collector logs --provider aws` includes AWS's changes, not only
   its sign-ins.
+- `chroma collector logs` and `threats show` print what a firewall (AWS WAF)
+  did (`firewall_event`): blocked, challenged or counted, the site and path,
+  the rule and the IP. `logs` also filters by `--rule` and `--host`.
+- `chroma collector threats list --rule` lists one rule's. Without it, the
+  IPs a firewall stopped are counted in one line instead of listed.
+- `chroma collector sources create --provider aws_waf` connects AWS WAF and
+  prints the secret its template asks for.
 
 ## 0.8.27
 

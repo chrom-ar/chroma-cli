@@ -30,6 +30,11 @@ fake-collector logs.list.cloud_change
 exits 0 chroma collector logs --type cloud_change --action admin_granted --actor ada@example.com --cloud-service iam --outcome succeeded
 stdout '^12:00:00\.000 cloud_change admin_granted succeeded iam AttachUserPolicy us-east-1 deploy@123456789012 by ada@example\.com 198\.51\.100\.7 AdministratorAccess$'
 
+# What a firewall stopped, by site and rule.
+fake-collector logs.list.firewall_event
+exits 0 chroma collector logs --type firewall_event --action blocked --host shop.example.com --rule 'core / NoUserAgent_HEADER'
+stdout '^12:00:00\.000 firewall_event blocked GET shop\.example\.com/wp-login\.php core / NoUserAgent_HEADER edge NL 198\.51\.100\.7$'
+
 # Account changes, by what changed and where.
 fake-collector logs.list.account_change
 exits 0 chroma collector logs --type account_change --action mfa_removed --provider okta

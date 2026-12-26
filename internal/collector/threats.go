@@ -42,22 +42,51 @@ func subjectText(s map[string]any) string {
 
 func number(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
 
+// firewallRule is the default rule on what a firewall stopped, by its
+// ref; its detections say it as d:firewall-stopped.
+const firewallRule = "d-firewall-stopped"
+
+// foldFirewall takes out what the firewall already stopped, one
+// detection per IP, which in a flood buries the threats that need
+// someone, and says how many there were and how to list them.
+func foldFirewall(ds []api.Detection, status string) (rest []api.Detection, line string) {
+	for _, d := range ds {
+		if d.RuleKey != "d:firewall-stopped" {
+			rest = append(rest, d)
+		}
+	}
+	n := len(ds) - len(rest)
+	if n == 0 {
+		return rest, ""
+	}
+	line = "The firewall stopped " + plural(n, "IP") + ", left out here: chroma collector threats list --rule " + firewallRule
+	if status != "" {
+		line += " --status " + render.Safe(status)
+	}
+	return rest, line
+}
+
 func newThreatsListCmd(a *app) *cobra.Command {
 	var (
-		l               listFlags
-		status, pentest string
+		l                     listFlags
+		status, pentest, rule string
 	)
 	c := &cobra.Command{
 		Use:   "list",
 		Short: "Detections, last seen first",
 		Long: "Detections, last seen first: each is one subject (an IP, an account)\n" +
 			"firing one threat rule. Without --status, the open ones. What an\n" +
-			"authorized pentest set off is left out: --pentest lists one's.",
-		Example: "  chroma collector threats list\n  chroma collector threats list --pentest Pnt7Kq2XpAb2\n  chroma collector threats list --status all --json",
+			"authorized pentest set off is left out: --pentest lists one's.\n\n" +
+			"The IPs a firewall stopped are counted in one line, not listed:\n" +
+			"--rule d-firewall-stopped lists them. --json has them all.",
+		Example: "  chroma collector threats list\n  chroma collector threats list --rule d-probing\n  chroma collector threats list --pentest Pnt7Kq2XpAb2\n  chroma collector threats list --status all --json",
 		Args:    noArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if pentest != "" && status != "" {
 				return usageError{errors.New("--pentest lists everything it set off: drop --status")}
+			}
+			if pentest != "" && rule != "" {
+				return usageError{errors.New("--pentest lists everything it set off: drop --rule")}
 			}
 			ctx := cmd.Context()
 			cl, org, project, err := a.project(ctx, "")
@@ -68,6 +97,10 @@ func newThreatsListCmd(a *app) *cobra.Command {
 			switch {
 			case pentest != "":
 				empty = "That pentest set off nothing."
+			case rule != "" && status == "all":
+				empty = "That rule caught nothing yet."
+			case rule != "":
+				empty = "No " + render.Safe(cmpOr(status, "open")) + " threats from that rule."
 			case status == "":
 			case status == "all":
 				empty = "No threats caught yet."
@@ -75,18 +108,30 @@ func newThreatsListCmd(a *app) *cobra.Command {
 				empty = "No " + render.Safe(status) + " threats."
 			}
 			now := a.env.Now()
-			return printList(ctx, a, cl, &l, api.ProjectPath(org, project)+"/detections", api.Query{"status": status, "pentest": pentest}, func(ds []api.Detection) string {
+			return printList(ctx, a, cl, &l, api.ProjectPath(org, project)+"/detections", api.Query{"status": status, "pentest": pentest, "rule": rule}, func(ds []api.Detection) string {
+				folded := ""
+				if rule == "" && pentest == "" {
+					ds, folded = foldFirewall(ds, status)
+				}
+				if len(ds) == 0 {
+					return folded
+				}
 				rows := make([][]string, 0, len(ds))
 				for _, d := range ds {
 					rows = append(rows, []string{d.ID, d.Severity, d.Status, render.Clip(render.Safe(d.RuleName), 50),
 						render.Clip(render.Safe(subjectText(d.Subject)), 50), strconv.Itoa(d.FiredCount), render.Ago(d.LastSeenAt, now)})
 				}
-				return render.Table([]string{"ID", "SEVERITY", "STATUS", "RULE", "SUBJECT", "FIRED", "LAST SEEN"}, rows)
+				table := render.Table([]string{"ID", "SEVERITY", "STATUS", "RULE", "SUBJECT", "FIRED", "LAST SEEN"}, rows)
+				if folded != "" {
+					table = strings.TrimRight(table, "\n") + "\n" + folded
+				}
+				return table
 			}, empty)
 		},
 	}
 	c.Flags().StringVar(&status, "status", "", "open (default), resolved or all")
 	c.Flags().StringVar(&pentest, "pentest", "", "what this pentest set off, by its id")
+	c.Flags().StringVar(&rule, "rule", "", "only this rule's, by its ref in threat-rules list")
 	l.add(c)
 	return c
 }

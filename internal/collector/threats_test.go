@@ -112,3 +112,57 @@ func TestThreatRulesAddTakesChangesAtThePrompt(t *testing.T) {
 		t.Errorf("stdout = %q", stdout.String())
 	}
 }
+
+// A flood gives hundreds of detections of what the firewall already
+// stopped: the table folds them into a line, unless they're what was
+// asked for. --json keeps every one.
+func TestThreatsListFoldsTheFirewall(t *testing.T) {
+	const probing = `{"id":"DetProbing","rule_key":"d:probing","rule_name":"Probing known paths","status":"open","severity":"medium","subject":{"ip":"203.0.113.9"},"fired_count":1,"last_seen_at":"2026-11-13T12:00:00Z"}`
+	const stopped = `{"id":"DetStopped","rule_key":"d:firewall-stopped","rule_name":"Stopped by the firewall","status":"open","severity":"low","subject":{"ip":"203.0.113.10"},"fired_count":1,"last_seen_at":"2026-11-13T12:00:00Z"}`
+	for name, tt := range map[string]struct {
+		data     []string
+		args     []string
+		has, not []string
+	}{
+		"among others": {
+			[]string{stopped, probing, stopped}, nil,
+			[]string{"DetProbing", "\nThe firewall stopped 2 IPs, left out here: chroma collector threats list --rule d-firewall-stopped\n"},
+			[]string{"DetStopped"},
+		},
+		"alone": {
+			[]string{stopped}, []string{"--status", "resolved"},
+			[]string{"The firewall stopped 1 IP, left out here: chroma collector threats list --rule d-firewall-stopped --status resolved\n"},
+			[]string{"DetStopped", "SEVERITY", "No resolved"},
+		},
+		"none":       {[]string{probing}, nil, []string{"DetProbing"}, []string{"firewall"}},
+		"by rule":    {[]string{stopped}, []string{"--rule", "d-firewall-stopped"}, []string{"DetStopped"}, []string{"left out"}},
+		"by pentest": {[]string{stopped}, []string{"--pentest", "Pnt7Kq2XpAb2"}, []string{"DetStopped"}, []string{"left out"}},
+		"json":       {[]string{stopped}, []string{"--json"}, []string{"DetStopped"}, []string{"left out"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"data":[`+strings.Join(tt.data, ",")+`],"next_cursor":null}`)
+			}))
+			t.Cleanup(srv.Close)
+			vars := map[string]string{"COLLECTOR_URL": srv.URL, "COLLECTOR_TOKEN": "cltp_test", "COLLECTOR_ORG": "acme", "COLLECTOR_PROJECT": "shop"}
+			var stdout, stderr bytes.Buffer
+			code := Run(t.Context(), append([]string{"threats", "list"}, tt.args...), Env{
+				Stdout: &stdout, Stderr: &stderr, Getenv: func(k string) string { return vars[k] }, ConfigDir: t.TempDir(),
+			})
+			if code != exit.OK {
+				t.Fatalf("exit %d: %s", code, stderr.String())
+			}
+			for _, s := range tt.has {
+				if !strings.Contains(stdout.String(), s) {
+					t.Errorf("no %q in %q", s, stdout.String())
+				}
+			}
+			for _, s := range tt.not {
+				if strings.Contains(stdout.String(), s) {
+					t.Errorf("%q in %q", s, stdout.String())
+				}
+			}
+		})
+	}
+}

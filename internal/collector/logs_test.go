@@ -243,6 +243,27 @@ func TestCloudChangeLines(t *testing.T) {
 	}
 }
 
+// A firewall's record says what was done to which request, and by which
+// rule. The site, path and rule are what an attacker sent: neutralized,
+// and cut before they push the rest off the screen.
+func TestFirewallEventLines(t *testing.T) {
+	a := newTestApp(Env{
+		Location: time.UTC,
+		Now:      func() time.Time { return time.Date(2026, 11, 13, 0, 5, 0, 0, time.UTC) },
+	})
+	for in, want := range map[string]string{
+		`{"kind":"firewall_event","at":"2026-11-13T00:00:01Z","action":"counted","method":"POST","host":"shop.example.com","path":"/login","rule":"rate-limit","firewall":"edge","country":"NL","ip":"198.51.100.7"}`: "00:00:01.000 firewall_event counted POST shop.example.com/login rate-limit edge NL 198.51.100.7",
+		`{"kind":"firewall_event","at":"2026-11-13T00:00:02Z","action":"blocked","host":"a\u001b[2J","path":"/\nx","ip":"198.51.100.7"}`:                                                                              "00:00:02.000 firewall_event blocked a�[2J/⏎x 198.51.100.7",
+		`{"kind":"firewall_event","at":"2026-11-13T00:00:03Z","action":"blocked","path":"/` + strings.Repeat("x", 300) + `","ip":"198.51.100.7"}`:                                                                     "00:00:03.000 firewall_event blocked /" + strings.Repeat("x", 198) + "… 198.51.100.7",
+		`{"kind":"firewall_event","at":"2026-11-13T00:00:04Z"}`: "00:00:04.000 firewall_event",
+	} {
+		p := a.recordPrinter(false)
+		if got := p.line(decodeRecords([]json.RawMessage{[]byte(in)})[0]); got != want {
+			t.Errorf("line = %q\nwant   %q", got, want)
+		}
+	}
+}
+
 func TestRecordLines(t *testing.T) {
 	a := newTestApp(Env{
 		Location: time.UTC,

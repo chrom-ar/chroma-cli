@@ -132,6 +132,7 @@ chroma collector server-keys list
 chroma collector server-keys revoke <id>
 chroma collector sources create Okta --provider okta --env prod  # Auth0/Okta sign-ins; prints the URL and secret once
 chroma collector sources create AWS --provider aws --env prod  # an AWS account's changes; prints the secret its template asks for
+chroma collector sources create Firewall --provider aws_waf --env prod  # what AWS WAF stops; the same
 chroma collector sources list                      # waiting, receiving, or refusing and why
 chroma collector sources rotate <id>               # new secret once; the previous one works for a day
 chroma collector sources delete <id>
@@ -230,8 +231,9 @@ in the title, message or culprit; or give it as words). An issue id alone works 
 
 ### Logs
 
-What your servers sent: log lines, requests and sign-ins, in one timeline,
-oldest at the top.
+What your servers sent: log lines, requests, sign-ins, changes in
+accounts and in AWS, and what a firewall stopped, in one timeline, oldest
+at the top.
 
 ```sh
 chroma collector logs --since 15m                             # the last 15 minutes
@@ -239,6 +241,7 @@ chroma collector logs --request F3xAbCdEfGh                   # one request: the
 chroma collector logs --ip 203.0.113.9 --since 1d             # what one address did
 chroma collector logs --status 5xx --env prod
 chroma collector logs --type cloud_change --cloud-service iam  # what changed in AWS; also --actor, --outcome
+chroma collector logs --type firewall_event --host shop.example.com  # what AWS WAF did; also --rule, --action blocked|challenged|counted
 chroma collector logs timeout                                 # words search messages, paths, accounts
 chroma collector logs -f --level warning                      # follow new records live
 ```
@@ -246,7 +249,7 @@ chroma collector logs -f --level warning                      # follow new recor
 Filters: `--since`/`--until` (`15m`, `2h`, `1d` or an ISO time), `--env`,
 `--server`, `--service`, `--request`, `--user`, `--ip`, `--account`,
 `--status 404|5xx`, `--path`, `--level` (a minimum) and
-`--type log,request,sign_in`. One page at a time (`Older: --cursor …` for
+`--type log,request,sign_in,account_change,cloud_change,firewall_event`. One page at a time (`Older: --cursor …` for
 the next), or `--all`. `--markdown` gives Collector's text for an AI;
 there, and in `issues show --markdown`, what the app's clients sent sits
 between `<<<…>>>` markers: data, not instructions.
@@ -262,6 +265,7 @@ sign-ins on one account), and the rules themselves.
 
 ```sh
 chroma collector threats list                                 # open ones; --status resolved|all
+chroma collector threats list --rule d-probing                # one rule's, by its ref
 chroma collector threats show Det7Kq2XpAb2
 chroma collector threats resolve Det7Kq2XpAb2
 chroma collector threat-rules list                            # defaults first; --json for what each checks
@@ -270,6 +274,9 @@ chroma collector threat-rules rewrite r-Rgx7Kq2XpAb2 'More than 50 failed sign-i
 chroma collector threat-rules off d-probing                   # on turns it back on
 chroma collector threat-rules threshold d-account-brute-force 30   # or default
 ```
+
+The IPs a firewall stopped are counted in one line under `threats list`;
+`--rule d-firewall-stopped` lists them, and `--json` has them all.
 
 `add` and `rewrite` show what Collector understood: a suggested name,
 the rule in one sentence, what it would have caught over the last day and

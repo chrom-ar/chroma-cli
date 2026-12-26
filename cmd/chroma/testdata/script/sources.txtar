@@ -43,7 +43,7 @@ stdout '2 regions, no events yet \(is CloudTrail on\?\), eu-west-1 quiet since 5
 
 # Usage mistakes are caught before calling Collector.
 exits 2 chroma collector sources create Okta --env production
-stderr 'create needs --provider: auth0, okta or aws'
+stderr 'create needs --provider: auth0, okta, aws or aws_waf'
 exits 2 chroma collector sources create Okta --provider okta
 stderr 'create needs --env: the environment its events belong to \(prod, staging…\)'
 exits 2 chroma collector sources create --provider okta --env production

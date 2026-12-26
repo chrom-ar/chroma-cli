@@ -14,7 +14,7 @@ import (
 )
 
 func newSourcesCmd(a *app) *cobra.Command {
-	return group(a, "sources", "Auth0, Okta and AWS accounts that send sign-ins and changes",
+	return group(a, "sources", "Auth0, Okta, AWS accounts and firewalls that send what happens in them",
 		"  chroma collector sources list\n  chroma collector sources create Okta --provider okta --env prod",
 		newSourcesListCmd(a), newSourcesCreateCmd(a), newSourcesRotateCmd(a), newSourcesDeleteCmd(a))
 }
@@ -44,7 +44,7 @@ func newSourcesListCmd(a *app) *cobra.Command {
 						sourceStatus(s, now), by, render.Ago(s.CreatedAt, now)})
 				}
 				return render.Table([]string{"ID", "NAME", "PROVIDER", "ENV", "SECRET", "STATUS", "CREATED BY", "CREATED"}, rows)
-			}, "No sources. Connect one with: chroma collector sources create <name> --provider auth0|okta|aws --env <environment>")
+			}, "No sources. Connect one with: chroma collector sources create <name> --provider auth0|okta|aws|aws_waf --env <environment>")
 		},
 	}
 	l.add(c)
@@ -112,29 +112,37 @@ func providerName(provider string) string {
 		return "Auth0"
 	case "aws":
 		return "AWS"
+	case "aws_waf":
+		return "AWS WAF"
 	}
 	return provider
 }
 
+// templated is whether a provider is set up with a template from the
+// source's page, which has the URL and asks only for the secret.
+func templated(provider string) bool { return provider == "aws" || provider == "aws_waf" }
+
 func newSourcesCreateCmd(a *app) *cobra.Command {
 	var provider, env string
 	c := &cobra.Command{
-		Use:   "create <name> --provider auth0|okta|aws --env <environment>",
+		Use:   "create <name> --provider auth0|okta|aws|aws_waf --env <environment>",
 		Short: "Connect one; prints its secret once",
-		Long: "Connect an identity provider or an AWS account: Collector stores what it\n" +
-			"sends under the environment given. For Auth0 and Okta it prints the URL\n" +
-			"and the Authorization header to paste into the provider (a log stream or\n" +
-			"an event hook). For AWS it prints the secret its template asks for: the\n" +
-			"template (CloudFormation or OpenTofu) and its steps are on the project's\n" +
-			"Sources page. The secret is shown only this once.",
+		Long: "Connect an identity provider, an AWS account or its firewalls (AWS WAF):\n" +
+			"Collector stores what it sends under the environment given. For Auth0 and\n" +
+			"Okta it prints the URL and the Authorization header to paste into the\n" +
+			"provider (a log stream or an event hook). For AWS and AWS WAF it prints\n" +
+			"the secret their template asks for: the template (CloudFormation or\n" +
+			"OpenTofu) and its steps are on the project's Sources page. The secret is\n" +
+			"shown only this once.",
 		Example: "  chroma collector sources create Okta --provider okta --env prod\n" +
 			"  chroma collector sources create 'Auth0 staging' --provider auth0 --env staging\n" +
-			"  chroma collector sources create AWS --provider aws --env prod",
+			"  chroma collector sources create AWS --provider aws --env prod\n" +
+			"  chroma collector sources create Firewall --provider aws_waf --env prod",
 		Args: argsBetween(1, 1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			switch {
 			case provider == "":
-				return usageError{errors.New("create needs --provider: auth0, okta or aws")}
+				return usageError{errors.New("create needs --provider: auth0, okta, aws or aws_waf")}
 			case strings.TrimSpace(env) == "":
 				return usageError{errors.New("create needs --env: the environment its events belong to (prod, staging…)")}
 			}
@@ -154,9 +162,9 @@ func newSourcesCreateCmd(a *app) *cobra.Command {
 				if err := a.printJSON(raw); err != nil {
 					return err
 				}
-			case s.Provider == "aws":
-				a.progress("AWS source %q (%s), for %s. The template (CloudFormation or OpenTofu) and its steps are on the project's Sources page; it asks for this secret:",
-					render.Safe(s.Name), render.Safe(s.ID), render.Safe(s.Environment))
+			case templated(s.Provider):
+				a.progress("%s source %q (%s), for %s. The template (CloudFormation or OpenTofu) and its steps are on the project's Sources page; it asks for this secret:",
+					providerName(s.Provider), render.Safe(s.Name), render.Safe(s.ID), render.Safe(s.Environment))
 				a.out("Secret  %s", render.Safe(s.Secret.Reveal()))
 			default:
 				a.progress("%s source %q (%s), for %s. Paste both into %s:", render.Safe(providerName(s.Provider)),
@@ -168,7 +176,7 @@ func newSourcesCreateCmd(a *app) *cobra.Command {
 			return nil
 		},
 	}
-	c.Flags().StringVar(&provider, "provider", "", "auth0, okta or aws (required)")
+	c.Flags().StringVar(&provider, "provider", "", "auth0, okta, aws or aws_waf (required)")
 	c.Flags().StringVar(&env, "env", "", "the environment its events belong to (required)")
 	return c
 }
@@ -178,7 +186,7 @@ func newSourcesRotateCmd(a *app) *cobra.Command {
 		Use:   "rotate <id>",
 		Short: "Make a new secret; prints it once, and the previous one works for a day",
 		Long: "Make a new secret for a source and print it once, for Auth0 and Okta as\n" +
-			"the Authorization header, for AWS alone, to update its template with.\n" +
+			"the Authorization header, for AWS and AWS WAF alone, to update the template with.\n" +
 			"The previous secret keeps working for 24 hours, so events the provider\n" +
 			"sends before you paste the new one still arrive.",
 		Example: "  chroma collector sources rotate Src7Kq2XpAb2",
@@ -199,8 +207,12 @@ func newSourcesRotateCmd(a *app) *cobra.Command {
 				if err := a.printJSON(raw); err != nil {
 					return err
 				}
-			case s.Provider == "aws":
-				a.progress("New secret for %q (%s). Update its template in AWS with it:", render.Safe(s.Name), render.Safe(s.ID))
+			case templated(s.Provider):
+				where := "Update its template in AWS with it:"
+				if s.Provider == "aws_waf" {
+					where = "Update its template with it, in every region where you applied it:"
+				}
+				a.progress("New secret for %q (%s). %s", render.Safe(s.Name), render.Safe(s.ID), where)
 				a.out("Secret  %s", render.Safe(s.Secret.Reveal()))
 			default:
 				a.progress("New secret for %q (%s). Paste it into %s:", render.Safe(s.Name), render.Safe(s.ID), providerPlace(s.Provider))

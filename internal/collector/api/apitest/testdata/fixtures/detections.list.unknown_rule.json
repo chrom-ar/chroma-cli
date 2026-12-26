@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/projects/shop/detections",
+    "query": {
+      "rule": "d-nope"
+    }
+  },
+  "response": {
+    "status": 400,
+    "body": {
+      "error": {
+        "code": "invalid",
+        "message": "rule must be the ref of one of the project's rules: see threat-rules."
+      }
+    }
+  }
+}

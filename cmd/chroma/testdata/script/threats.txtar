@@ -16,6 +16,15 @@ fake-collector detections.list.empty
 exits 0 chroma collector threats list
 stdout '^No open threats\.$'
 
+# One rule's, by its ref; one the project doesn't have is refused.
+fake-collector detections.list.rule detections.list.unknown_rule
+exits 0 chroma collector threats list --rule d-probing
+stdout '^Det7Kq2XpAb2 +medium +open +Probing known paths +ip: 203\.0\.113\.9 +1 +5m ago$'
+exits 2 chroma collector threats list --rule d-nope
+stderr '^error: rule must be the ref of one of the project''s rules: see threat-rules\.$'
+exits 2 chroma collector threats list --rule d-probing --pentest Pnt7Kq2XpAb2
+stderr 'drop --rule'
+
 # One detection.
 fake-collector detection.get.ok detection.get.not_found me.ok
 exits 0 chroma collector threats show Det7Kq2XpAb2
