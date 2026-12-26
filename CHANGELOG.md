@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.28
 
 - `chroma collector projects list` shows `1,000+` for a project with 1,000
   unresolved issues or more, where Collector stops counting.
