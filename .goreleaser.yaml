@@ -70,9 +70,8 @@ homebrew_casks:
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/chroma"]
           end
 
-changelog:
-  # Release notes come from CHANGELOG.md, written for the people who use chroma.
-  disable: true
+# Release notes come from CHANGELOG.md, through --release-notes. Don't set
+# changelog.disable: it makes GoReleaser ignore that file.
 
 release:
   github:
