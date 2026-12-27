@@ -2,7 +2,7 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
-## Unreleased
+## 0.8.30
 
 - `chroma collector incidents` lists and shows incidents, the detections
   that look like one attack: whether somebody got in, what happened, and
