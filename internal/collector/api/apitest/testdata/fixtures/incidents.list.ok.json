@@ -1,0 +1,32 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/projects/shop/incidents",
+    "query": {
+      "limit": "1"
+    }
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "assignee": null,
+          "detections_count": 1,
+          "got_in": null,
+          "got_in_state": "none",
+          "id": "Ncd8Mn3YqBc3",
+          "last_seen_at": "2026-11-13T12:00:00Z",
+          "number": 2,
+          "severity": "medium",
+          "status": "suggested",
+          "subjects": [
+            "203.0.113.10"
+          ],
+          "url": "http://clt.test/o/acme/p/shop/incidents/Ncd8Mn3YqBc3"
+        }
+      ],
+      "next_cursor": "cursor_test_incidents"
+    }
+  }
+}

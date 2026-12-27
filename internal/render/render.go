@@ -161,3 +161,15 @@ func Value(w io.Writer, v any) error {
 	enc.SetEscapeHTML(false)
 	return enc.Encode(v)
 }
+
+// Indented is a server's text of several lines for a terminal, each one
+// after by, so nothing in it passes for a line of ours.
+func Indented(s, by string) string {
+	lines := strings.Split(SafeText(strings.TrimRight(s, "\n")), "\n")
+	for i, l := range lines {
+		if l != "" {
+			lines[i] = by + l
+		}
+	}
+	return strings.Join(lines, "\n")
+}

@@ -142,11 +142,11 @@ func (a *app) requestText(r api.Request) string {
 	}
 	section := func(title, text string) {
 		if text != "" {
-			lines = append(lines, "", title+":", "", indented(text))
+			lines = append(lines, "", title+":", "", render.Indented(text, "  "))
 		}
 	}
 	if s := orEmpty(r.Body); s != "" {
-		lines = append(lines, "", indented(s))
+		lines = append(lines, "", render.Indented(s, "  "))
 	}
 	section("Data", payloadText(r.Payload))
 	section("Resolution", orEmpty(r.Resolution))

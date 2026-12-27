@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/projects/shop/incidents/Ncd7Kq2XpAb2/notes"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "at": "2026-11-13T12:00:00Z",
+          "author": {
+            "email": "ada@example.com",
+            "id": "UsrAda7Kq2Xp",
+            "last_name": "Lovelace",
+            "name": "Ada"
+          },
+          "body": "Looking into it.",
+          "id": "Nte7Kq2XpAb2"
+        }
+      ],
+      "next_cursor": null
+    }
+  }
+}

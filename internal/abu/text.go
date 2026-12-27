@@ -83,20 +83,9 @@ func (a *app) messageText(m api.Message, place bool) string {
 	}
 	text := render.Safe(head)
 	if m.Body != nil && *m.Body != "" {
-		text += "\n" + indented(*m.Body)
+		text += "\n" + render.Indented(*m.Body, "  ")
 	}
 	return text
-}
-
-// indented is a server's text for a terminal, two spaces in.
-func indented(s string) string {
-	lines := strings.Split(render.SafeText(strings.TrimRight(s, "\n")), "\n")
-	for i, l := range lines {
-		if l != "" {
-			lines[i] = "  " + l
-		}
-	}
-	return strings.Join(lines, "\n")
 }
 
 func (a *app) messagesText(ms []api.Message) string {

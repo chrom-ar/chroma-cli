@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/orgs/acme/projects/shop/incidents/Ncd7Kq2XpAb2",
+    "body": {
+      "status": "open"
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "not_suggested",
+        "message": "Only a suggested incident can be confirmed or dismissed."
+      }
+    }
+  }
+}

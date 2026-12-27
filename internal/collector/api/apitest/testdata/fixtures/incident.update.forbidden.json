@@ -1,0 +1,20 @@
+{
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/orgs/acme/projects/shop/incidents/Ncd7Kq2XpAb2",
+    "body": {
+      "status": "open"
+    }
+  },
+  "response": {
+    "status": 403,
+    "body": {
+      "error": {
+        "area": "threats",
+        "code": "forbidden",
+        "level": "change",
+        "message": "Your role here doesn't allow it."
+      }
+    }
+  }
+}

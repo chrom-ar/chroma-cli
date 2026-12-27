@@ -2,6 +2,13 @@
 
 What changed in each release of `chroma`, for the people who use it.
 
+## Unreleased
+
+- `chroma collector incidents` lists and shows incidents, the detections
+  that look like one attack: whether somebody got in, what happened, and
+  the notes. It also confirms or dismisses a suggested one (asking first),
+  assigns it and adds notes.
+
 ## 0.8.29
 
 - `chroma collector sources list` says how many firewall events were too

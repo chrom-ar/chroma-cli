@@ -1,0 +1,92 @@
+env COLLECTOR_TOKEN=cltp_test_token_laptop
+env COLLECTOR_ORG=acme
+env COLLECTOR_PROJECT=shop
+
+# What to look at, last seen first, with a More: line for the next page.
+fake-collector incidents.list.ok
+exits 0 chroma collector incidents list --limit 1
+stdout '^NUMBER +STATUS +SEVERITY +SUBJECTS +DETECTIONS +GOT IN +ASSIGNEE +LAST SEEN$'
+stdout '^2 +suggested +medium +203\.0\.113\.10 +1 +5m ago$'
+stderr '^More: --cursor cursor_test_incidents$'
+exits 0 chroma collector incidents list --limit 1 --json
+stdout '"next_cursor": "cursor_test_incidents"'
+
+fake-collector incidents.list.empty incidents.list.invalid
+exits 0 chroma collector incidents list
+stdout '^No suggested or open incidents\.$'
+exits 2 chroma collector incidents list --status nope
+stderr 'status must be suggested, open, closed, dismissed or all'
+
+# One, by its number, as people write it or not.
+fake-collector incident.get.ok incident.get.not_found me.ok
+exits 0 chroma collector incidents show 1
+stdout '^Incident \#1 · suggested · medium\nLast seen 5m ago · unassigned\nStill going\? Yes, last seen 5m ago\.\nGot in\? carol@example\.com signed in from 203\.0\.113\.9 5m ago\.\n\nWhat happened:\n  ip: 203\.0\.113\.9 · Probing known paths · 5m ago\n$'
+stdout '^Detections:\n  Det7Kq2XpAb2 · medium · Probing known paths · ip: 203\.0\.113\.9\n\nOpen and linked, not in it:\n  Det8Mn3YqBc3 · high · Brute force on one account · account: carol@example\.com, ip: 203\.0\.113\.9\n\nNotes, newest first:\n  Ada Lovelace, 5m ago:\n    Looking into it\.\n$'
+stdout '/o/acme/p/shop/incidents/Ncd7Kq2XpAb2$'
+stderr '^For an AI, with what was recorded marked as data: chroma collector incidents show 1 --markdown$'
+exits 0 chroma collector incidents show '#1'
+stdout '^Incident #1 · suggested · medium$'
+exits 0 chroma collector incidents show 1 --json
+stdout '"got_in_state": "in"'
+exits 1 chroma collector incidents show Nope7Kq2XpAb
+stderr 'doesn''t exist'
+
+# Somebody got in, but from the app's own proxy: it can't tell who.
+fake-collector incident.get.shared_address
+exits 0 chroma collector incidents show 1
+stdout '^Got in\? Somebody signed in from an internal address, probably your app''s own proxy, so it can''t tell who\.$'
+
+# Collector's text for an AI, its markers kept.
+fake-collector incident.get.markdown
+exits 0 chroma collector incidents show Ncd7Kq2XpAb2 --markdown
+stdout '^<<<signin:test-nonce>>>$'
+exits 2 chroma collector incidents show 1 --markdown --json
+exits 2 chroma collector incidents show 1 --markdown --all
+
+# Settling a suggestion asks: without a terminal, only with --yes.
+fake-collector incident.confirm.ok
+exits 2 chroma collector incidents confirm Ncd7Kq2XpAb2
+stderr 'pass --yes to confirm without a terminal to ask at'
+exits 0 chroma collector incidents confirm Ncd7Kq2XpAb2 --yes
+stdout '^Incident #1 is open\.$'
+fake-collector incident.dismiss.ok
+exits 2 chroma collector incidents dismiss Ncd7Kq2XpAb2
+stderr 'this can''t be undone: pass --yes'
+exits 0 chroma collector incidents dismiss Ncd7Kq2XpAb2 --yes
+stdout '^Incident #1 is dismissed\.$'
+
+# Assigning and noting don't.
+fake-collector incident.assign.ok incident.assign.not_member
+exits 0 chroma collector incidents assign Ncd7Kq2XpAb2 me
+stdout '^Incident #1 is assigned to ada@example\.com\.$'
+exits 1 chroma collector incidents assign Ncd7Kq2XpAb2 nobody@example.com
+stderr 'assignee: isn''t someone in this organization who sees threats'
+fake-collector incident.note.ok
+exits 0 chroma collector incidents note Ncd7Kq2XpAb2 'Blocked at the firewall.'
+stdout '^Noted\.$'
+stdin note.txt
+exits 0 chroma collector incidents note Ncd7Kq2XpAb2
+stdout '^Noted\.$'
+exits 0 chroma collector incidents note Ncd7Kq2XpAb2 'Blocked at the firewall.' --json
+stdout '"id": "Nte7Kq2XpAb2"'
+exits 2 chroma collector incidents note Ncd7Kq2XpAb2 ' '
+stderr 'the note is missing: pass it as the last argument, or pipe it in'
+
+# Collector's refusals.
+fake-collector incident.confirm.not_suggested incident.note.not_active
+exits 1 chroma collector incidents confirm Ncd7Kq2XpAb2 --yes
+stderr 'Only a suggested incident can be confirmed or dismissed'
+exits 1 chroma collector incidents note Ncd7Kq2XpAb2 'Too late.'
+stderr 'This incident is over'
+fake-collector incident.update.forbidden me.ok
+exits 1 chroma collector incidents confirm Ncd7Kq2XpAb2 --yes
+stderr 'threats: change'
+fake-collector incident.update.read_only me.ok
+exits 3 chroma collector incidents confirm Ncd7Kq2XpAb2 --yes
+stderr 'This token is read-only'
+
+exits 2 chroma collector incidents
+stderr 'incidents needs an action: assign, confirm, dismiss, list, note, show'
+
+-- note.txt --
+Blocked at the firewall.

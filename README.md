@@ -295,6 +295,24 @@ chroma collector threat-rules add 'Make it 30' --continue <token> --dry-run
 chroma collector threat-rules add --continue <token> --name 'Password guessing' --yes
 ```
 
+### Incidents
+
+Detections that look like one attack, together: Collector suggests them,
+and someone confirms, works and closes them.
+
+```sh
+chroma collector incidents list                    # suggested and open; --status closed|dismissed|all
+chroma collector incidents show 12                 # who got in, what happened, detections and notes; --all for a large one
+chroma collector incidents show 12 --markdown > incident.md  # Collector's text for an AI or a write-up
+chroma collector incidents confirm 12              # or dismiss
+chroma collector incidents assign 12 me            # or an email, or none
+chroma collector incidents note 12 'Blocked at the firewall.'  # or piped in
+```
+
+`confirm` and `dismiss` ask first; `--yes` doesn't. Changing them needs
+`threats: change`. Closing one, reopening it and moving detections in or
+out are done on its page.
+
 ### Pentests
 
 Mark an authorized pentest, and what its addresses set off is kept apart

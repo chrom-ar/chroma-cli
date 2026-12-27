@@ -1,0 +1,72 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/projects/shop/incidents/1"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "also_open": [],
+      "assignee": null,
+      "closed_at": null,
+      "closed_by": null,
+      "detections": {
+        "data": [
+          {
+            "evidence": [],
+            "fired_count": 1,
+            "first_seen_at": "2026-11-13T12:00:00Z",
+            "id": "Det8Mn3YqBc3",
+            "last_measure": 1,
+            "last_seen_at": "2026-11-13T12:00:00Z",
+            "pentest": null,
+            "rule_key": "d:ip-many-accounts",
+            "rule_name": "One IP trying many accounts",
+            "severity": "high",
+            "status": "open",
+            "subject": {
+              "ip": "100.64.0.4"
+            },
+            "url": "http://clt.test/o/acme/p/shop/threats/Det8Mn3YqBc3"
+          }
+        ],
+        "next_cursor": null
+      },
+      "detections_count": 1,
+      "dismissed_before": null,
+      "got_in": null,
+      "got_in_state": "shared_address",
+      "id": "Ncd7Kq2XpAb2",
+      "last_seen_at": "2026-11-13T12:00:00Z",
+      "notes": {
+        "data": [],
+        "next_cursor": null
+      },
+      "number": 1,
+      "severity": "high",
+      "status": "suggested",
+      "still_going": {
+        "at": "2026-11-13T12:00:00Z",
+        "state": "going"
+      },
+      "story": {
+        "data": [
+          {
+            "first_seen_at": "2026-11-13T12:00:00Z",
+            "rules": [
+              "One IP trying many accounts"
+            ],
+            "subject": {
+              "ip": "100.64.0.4"
+            }
+          }
+        ],
+        "next_cursor": null
+      },
+      "subjects": [
+        "100.64.0.4"
+      ],
+      "url": "http://clt.test/o/acme/p/shop/incidents/Ncd7Kq2XpAb2"
+    }
+  }
+}

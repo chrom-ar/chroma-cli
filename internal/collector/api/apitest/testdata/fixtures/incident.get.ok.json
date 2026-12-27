@@ -1,0 +1,115 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/orgs/acme/projects/shop/incidents/1"
+  },
+  "response": {
+    "status": 200,
+    "body": {
+      "also_open": [
+        {
+          "evidence": [],
+          "fired_count": 1,
+          "first_seen_at": "2026-11-13T12:00:00Z",
+          "id": "Det8Mn3YqBc3",
+          "last_measure": 1,
+          "last_seen_at": "2026-11-13T12:00:00Z",
+          "pentest": null,
+          "rule_key": "d:account-brute-force",
+          "rule_name": "Brute force on one account",
+          "severity": "high",
+          "status": "open",
+          "subject": {
+            "account": "carol@example.com",
+            "ip": "203.0.113.9"
+          },
+          "url": "http://clt.test/o/acme/p/shop/threats/Det8Mn3YqBc3"
+        }
+      ],
+      "assignee": null,
+      "closed_at": null,
+      "closed_by": null,
+      "detections": {
+        "data": [
+          {
+            "evidence": [
+              {
+                "at": "2026-11-13T12:00:00Z",
+                "id": "rec-request-0001",
+                "kind": "request"
+              }
+            ],
+            "fired_count": 1,
+            "first_seen_at": "2026-11-13T12:00:00Z",
+            "id": "Det7Kq2XpAb2",
+            "last_measure": 4,
+            "last_seen_at": "2026-11-13T12:00:00Z",
+            "pentest": null,
+            "rule_key": "d:probing",
+            "rule_name": "Probing known paths",
+            "severity": "medium",
+            "status": "open",
+            "subject": {
+              "ip": "203.0.113.9"
+            },
+            "url": "http://clt.test/o/acme/p/shop/threats/Det7Kq2XpAb2"
+          }
+        ],
+        "next_cursor": null
+      },
+      "detections_count": 1,
+      "dismissed_before": null,
+      "got_in": {
+        "account": "carol@example.com",
+        "at": "2026-11-13T12:00:00Z",
+        "failures": 0,
+        "id": "rec-sign-in-0001",
+        "ip": "203.0.113.9"
+      },
+      "got_in_state": "in",
+      "id": "Ncd7Kq2XpAb2",
+      "last_seen_at": "2026-11-13T12:00:00Z",
+      "notes": {
+        "data": [
+          {
+            "at": "2026-11-13T12:00:00Z",
+            "author": {
+              "email": "ada@example.com",
+              "id": "UsrAda7Kq2Xp",
+              "last_name": "Lovelace",
+              "name": "Ada"
+            },
+            "body": "Looking into it.",
+            "id": "Nte7Kq2XpAb2"
+          }
+        ],
+        "next_cursor": null
+      },
+      "number": 1,
+      "severity": "medium",
+      "status": "suggested",
+      "still_going": {
+        "at": "2026-11-13T12:00:00Z",
+        "state": "going"
+      },
+      "story": {
+        "data": [
+          {
+            "first_seen_at": "2026-11-13T12:00:00Z",
+            "rules": [
+              "Probing known paths"
+            ],
+            "subject": {
+              "ip": "203.0.113.9"
+            }
+          }
+        ],
+        "next_cursor": null
+      },
+      "subjects": [
+        "203.0.113.9"
+      ],
+      "url": "http://clt.test/o/acme/p/shop/incidents/Ncd7Kq2XpAb2"
+    }
+  }
+}

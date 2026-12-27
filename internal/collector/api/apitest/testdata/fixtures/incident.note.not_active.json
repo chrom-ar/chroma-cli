@@ -1,0 +1,18 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/orgs/acme/projects/shop/incidents/Ncd7Kq2XpAb2/notes",
+    "body": {
+      "body": "Too late."
+    }
+  },
+  "response": {
+    "status": 422,
+    "body": {
+      "error": {
+        "code": "not_active",
+        "message": "This incident is over: it takes no more notes or assignees."
+      }
+    }
+  }
+}
