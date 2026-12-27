@@ -3,14 +3,14 @@ module github.com/chrom-ar/chroma-cli
 go 1.27.5
 
 require (
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/google/go-cmp v0.7.0
 	github.com/rogpeppe/go-internal v1.16.0
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
-	github.com/zalando/go-keyring v0.2.8
-	golang.org/x/sys v0.50.0
-	golang.org/x/term v0.48.0
+	github.com/zalando/go-keyring v0.2.9
+	golang.org/x/sys v0.51.0
+	golang.org/x/term v0.49.0
 )
 
 require (
