@@ -311,6 +311,48 @@
         },
         {
           "default": true,
+          "description": "Someone made a key: after a takeover, attackers often make one to keep access.",
+          "enabled": true,
+          "labels": {
+            "en": {
+              "description": "Someone made a key: after a takeover, attackers often make one to keep access.",
+              "name": "Key created"
+            },
+            "es": {
+              "description": "Alguien creó una clave: tras tomar una cuenta, los atacantes suelen crear una para conservar el acceso.",
+              "name": "Clave creada"
+            }
+          },
+          "name": "Key created",
+          "paused": false,
+          "ref": "d-key-created",
+          "sentence": "Account changes where action is key_created and outcome is succeeded, per account.",
+          "severity": "low",
+          "spec": {
+            "group_by": [
+              "account"
+            ],
+            "kind": "match",
+            "severity": "low",
+            "source": "account_changes",
+            "version": 1,
+            "where": [
+              {
+                "field": "action",
+                "op": "eq",
+                "value": "key_created"
+              },
+              {
+                "field": "outcome",
+                "op": "eq",
+                "value": "succeeded"
+              }
+            ]
+          },
+          "text": null
+        },
+        {
+          "default": true,
           "description": "Several password resets asked for one account within an hour.",
           "enabled": true,
           "labels": {

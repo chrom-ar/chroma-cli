@@ -24,6 +24,9 @@
             "admin_granted",
             "admin_revoked",
             "sessions_ended",
+            "key_created",
+            "key_revoked",
+            "member_removed",
             "other",
             "access_key_created",
             "user_created",
@@ -42,7 +45,7 @@
         "code": "invalid",
         "fields": {
           "action": [
-            "must be one of mfa_added, mfa_removed, password_changed, password_reset_requested, email_changed, account_created, account_deleted, account_blocked, account_unblocked, admin_granted, admin_revoked, sessions_ended, other, access_key_created, user_created, password_set, trust_changed, logging_stopped, protection_removed, firewall_opened, made_public, key_deletion_scheduled, blocked, challenged, counted"
+            "must be one of mfa_added, mfa_removed, password_changed, password_reset_requested, email_changed, account_created, account_deleted, account_blocked, account_unblocked, admin_granted, admin_revoked, sessions_ended, key_created, key_revoked, member_removed, other, access_key_created, user_created, password_set, trust_changed, logging_stopped, protection_removed, firewall_opened, made_public, key_deletion_scheduled, blocked, challenged, counted"
           ]
         },
         "message": "Some filters aren't valid."
