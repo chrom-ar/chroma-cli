@@ -1,10 +1,10 @@
 name: release
 
-# Pushing a tag like v1.2.3 builds and publishes a release: binaries for
-# macOS, Linux and Windows (amd64, arm64), .deb/.rpm/.apk packages,
-# checksums, a signed provenance attestation, and the Homebrew cask in
-# chrom-ar/homebrew-tap, then has chrom-ar/packages rebuild the apt and
-# dnf repositories. Release notes are the tag's section of CHANGELOG.md.
+# Pushing a tag like v1.2.3 builds a draft release: binaries for macOS,
+# Linux and Windows (amd64, arm64), .deb/.rpm/.apk packages, checksums and a
+# signed provenance attestation. Release notes are the tag's section of
+# CHANGELOG.md. A person signs and publishes it with chrom-ar/packages'
+# scripts/sign-release.sh, which then updates Homebrew, apt and dnf.
 
 on:
   push:
@@ -48,16 +48,7 @@ jobs:
       - name: GoReleaser
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: go tool -modfile=tools/go.mod goreleaser release --clean --release-notes "$RUNNER_TEMP/notes.md"
       - uses: actions/attest-build-provenance@v4
         with:
           subject-checksums: dist/checksums.txt
-      # Rebuilds the apt and dnf repositories at packages.chrom.ar
-      # (chrom-ar/packages), so Linux users get this release with their
-      # usual upgrade. The tap's token also has Contents write on
-      # chrom-ar/packages.
-      - name: Update the apt and dnf repositories
-        env:
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-        run: gh api repos/chrom-ar/packages/dispatches -f event_type=release

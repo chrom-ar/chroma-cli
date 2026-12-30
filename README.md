@@ -29,7 +29,8 @@ brew install chrom-ar/tap/chroma                           # or Homebrew
 go install github.com/chrom-ar/chroma-cli/cmd/chroma@latest
 ```
 
-The installer checks the download against the release's checksums and
+The installer checks that Chroma signed the release, with `ssh-keygen`
+(OpenSSH 8.1 or later; without it, it stops and says what to install), and
 puts `chroma` in `/usr/local/bin` when it can, else `~/.local/bin`
 (`CHROMA_INSTALL_DIR` picks another). Run it again to upgrade.
 At a terminal, `chroma` says when a new version is out, at most once a
@@ -740,7 +741,7 @@ make build          # bin/chroma
 make fixtures-check # the API fixtures match Collector's (../clt) and HKr's (../../vora/hkr)
 make fixtures-sync  # copy them over
 make update         # latest dependencies and tools, then make check
-make release        # tag the next patch version (BUMP=minor|major, or V=1.2.3); CI publishes
+make release        # tag the next patch version (BUMP=minor|major, or V=1.2.3); CI builds a draft to sign
 ```
 
 The tests run against a fake auth and fake products built from fixtures

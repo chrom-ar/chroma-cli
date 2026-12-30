@@ -51,29 +51,14 @@ nfpms:
     file_name_template: "{{ .PackageName }}_{{ .Os }}_{{ .Arch }}{{ .ConventionalExtension }}"
     bindir: /usr/bin
 
-homebrew_casks:
-  - name: chroma
-    repository:
-      owner: chrom-ar
-      name: homebrew-tap
-      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
-    homepage: https://github.com/chrom-ar/chroma-cli
-    description: "Chroma from the terminal: Collector's issues, logs and source maps, HKr's findings and scans, and Abu's requests"
-    commit_author:
-      name: chroma-bot
-      email: admin@chrom.ar
-    hooks:
-      post:
-        # Release binaries are not notarized; let macOS run them.
-        install_steps: |
-          on_macos do
-            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/chroma"]
-          end
-
 # Release notes come from CHANGELOG.md, through --release-notes. Don't set
 # changelog.disable: it makes GoReleaser ignore that file.
 
+# A draft: chrom-ar/packages' scripts/sign-release.sh signs and publishes it,
+# then updates the Homebrew cask.
 release:
+  draft: true
+  replace_existing_draft: true
   github:
     owner: chrom-ar
     name: chroma-cli
